@@ -1083,6 +1083,13 @@ BUILDING_TERRITORY = (OWN_HALF_BUILDINGS, BUILDINGS_IN_TROOP_RECTS)
 NO_DEPLOY_REFUSED = "refuse"
 ROLLING_SKIPS_NO_DEPLOY = "client16635_can_place_on_buildings"
 SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = (NO_DEPLOY_REFUSED, ROLLING_SKIPS_NO_DEPLOY)
+#: placement.TAP_REFUSAL arms the mask implements (a royalesim setting after 0.1.59). Under
+#: "touched_cells" a troop or building tap is judged by every half-cell it touches and by its
+#: territory, the rule above. The engine's "client16635_own_cell" (client 16.635) refuses a tap
+#: only on its own water or no-deploy half-cell and moves every other illegal one; the mask does
+#: not implement it, so a ledger at it is refused here and an override of it by RustEngine.
+TOUCHED_CELLS = "touched_cells"
+TAP_REFUSAL = (TOUCHED_CELLS,)
 #: placement.ILLEGAL_TROOP_TAP arms (RoyaleSim 0.1.29). Under the clamp the engine accepts a TROOP
 #: card (by kind) tapped out of its territory, moving the tap back along its tile column to the
 #: first legal tile; the mask keeps refusing such taps (``action.mask_disagreements``).
@@ -1245,6 +1252,10 @@ class DeployRules(msgspec.Struct, frozen=True):
         "client16635_can_place_on_buildings", a ROLLING card's tap skips that test (the
         Log, the Barbarian Barrel and the Royal Delivery onto their own king's block or the
         back-row strips), its territory and the water still judged (royalesim 0.1.55).
+    tap_refusal
+        placement.TAP_REFUSAL (``TAP_REFUSAL``): "touched_cells", a troop or building tap
+        judged by every half-cell it touches and by its territory. The only arm implemented:
+        the engine's "client16635_own_cell" is refused, as a ledger value and as an override.
     footprint_model
         calibration.json collision.BUILDING_FOOTPRINT_MODEL. Only
         "collision_radius_circle" is implemented; anything else raises so a
@@ -1312,6 +1323,10 @@ class DeployRules(msgspec.Struct, frozen=True):
     # rolling spell's tap may touch a NO_DEPLOY cell. Trailing and defaulted to "refuse", the
     # rule of an engine without the key.
     spell_as_deploy_no_deploy_cells: str = NO_DEPLOY_REFUSED
+    # placement.TAP_REFUSAL (``TAP_REFUSAL``): which troop and building taps are refused. Only
+    # "touched_cells" is implemented. Trailing and defaulted to it, the rule of an engine
+    # without the key.
+    tap_refusal: str = TOUCHED_CELLS
 
     @classmethod
     def load(cls, calibration: Calibration, cards_path: Path | None = None) -> DeployRules:
@@ -1369,6 +1384,7 @@ class DeployRules(msgspec.Struct, frozen=True):
         spell_no_deploy = arm(
             "SPELL_AS_DEPLOY_NO_DEPLOY_CELLS", SPELL_AS_DEPLOY_NO_DEPLOY_CELLS, NO_DEPLOY_REFUSED
         )
+        tap_refusal = arm("TAP_REFUSAL", TAP_REFUSAL, TOUCHED_CELLS)
         try:
             spell_tap = str(calibration.value("spells.ILLEGAL_SPELL_TAP"))
         except KeyError:
@@ -1426,6 +1442,7 @@ class DeployRules(msgspec.Struct, frozen=True):
             overtime_tiebreak=tiebreak,
             building_territory=building_territory,
             spell_as_deploy_no_deploy_cells=spell_no_deploy,
+            tap_refusal=tap_refusal,
         )
 
     @property

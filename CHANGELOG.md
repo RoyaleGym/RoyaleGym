@@ -18,6 +18,12 @@ change the observation's shape; each such change is listed here.
   follows an override of it instead of leaving the mask on the other arm. MockEngine refuses
   no-deploy ground to every card, and says so.
 
+### Changed
+- `RustEngine` refuses `calibration_overrides={"placement.TAP_REFUSAL": ...}` for any rule but
+  `touched_cells`. That setting comes after royalesim 0.1.59; its other rule, `client16635_own_cell`,
+  moves most illegal troop and building taps instead of refusing them, while the action mask still
+  judges a tap by every cell it touches. `DeployRules.tap_refusal` says which rule the mask runs.
+
 ## 0.1.31 (2026-11-20)
 
 ### Changed

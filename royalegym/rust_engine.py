@@ -215,6 +215,8 @@ OVERRIDE_FOLLOWED = frozenset(
         # Both arms: the cell rule and the spell clamp's zone verdict for a ROLLING card
         # (tests/test_spell_no_deploy_cells.py).
         "placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS",
+        # placement.TAP_REFUSAL is read and NOT followed: the mask implements touched_cells only,
+        # so an override to another arm is refused (tests/test_tap_refusal_guard.py).
     }
 )
 

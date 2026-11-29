@@ -66,6 +66,7 @@ from .protocol import (
     OWN_HALF_BUILDINGS,
     RED,
     TEAMS,
+    TOUCHED_CELLS,
     Arena,
     BattleState,
     Calibration,
@@ -469,6 +470,8 @@ class MockEngine:
             # Its zone refuses a tap touching a NO_DEPLOY cell for every card (``_check``),
             # the Log included.
             spell_as_deploy_no_deploy_cells=NO_DEPLOY_REFUSED,
+            # And it judges a tap by every half-cell it touches (``_check``).
+            tap_refusal=TOUCHED_CELLS,
         )
         g = load_globals_csv()
 
