@@ -12,7 +12,7 @@ These pieces are called **configuration objects**.
 
 ## Configuration Objects
 
-| Object | The question it answers | Default |
+| Object | The question it answers | Default in `make_env()` |
 |---|---|---|
 | An **engine** | How does the battle play out? | `RustEngine`, the RoyaleSim engine |
 | A [`StateMutator`](clash-royale/configuration-objects/state-mutators.md) | How does each battle start, and with which decks? | `DefaultStateMutator` |
@@ -21,6 +21,10 @@ These pieces are called **configuration objects**.
 | A [`RewardFunction`](clash-royale/configuration-objects/reward-functions.md) | What is the bot paid for? | `TowerHPReward` |
 | Two [`DoneCondition`s](clash-royale/configuration-objects/done-conditions.md) | Is the battle over? Should it be cut short? | `GameOverCondition`, nothing |
 | A [viewer](clash-royale/configuration-objects/viewer.md), optionally | Can I watch it? | none |
+
+If you build `ClashParallelEnv` yourself, pass `engine=RustEngine()`. Left out, the engine is
+`MockEngine`, a simple stand-in written in Python rather than the RoyaleSim engine, and the
+reward is a mix of winning, crowns, tower damage and elixir trades.
 
 The engine is the only piece written in Rust. Everything else is plain Python, so you can
 change a reward or an observation without building anything.

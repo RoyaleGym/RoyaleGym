@@ -64,6 +64,7 @@ line for each pass of the cloning:
 1000 matches written, 346 skipped
 1000 matches written (828570 rows); skipped: 181 play refused by the engine, 154 card not in the catalogue, 8 card not in hand, 3 not an eight-card deck
 cloning 828,570 rows (783,428 to learn from, 45,142 to check against) on cuda: up to 20 epochs, stopping once 3 in a row do not improve
+keeping the packed rows on disk in runs/human-demos/packed/... (... GB on disk; delete it once you are done with these rows, or pass cache=False not to write it)
 epoch 1/20: validation nll 0.7380 (best 0.7380), 6 min; at most 1 h 59 min more
 epoch 2/20: validation nll 0.7032 (best 0.7032), 6 min; at most 1 h 43 min more
 ...
@@ -256,7 +257,8 @@ if __name__ == "__main__":
     learner.learn(total_steps=1_000_000_000)  # stop it with Ctrl+C whenever you like
 ```
 
-It trains like the [Quick Start](../quickstart.md) and saves in `runs/from_clone`. `sha256` is a
+It saves in `runs/from_clone`. It trains with RoyaleLearn's default settings, 8 battles at once,
+and `make_env()`'s reward, tower damage only, rather than the [Quick Start](../quickstart.md)'s. `sha256` is a
 fingerprint of the clone's folder, so the run starts from exactly that clone. Give both `Learner`s
 the same settings: the clone's network has to fit the one you train.
 

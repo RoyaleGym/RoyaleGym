@@ -97,8 +97,8 @@ to know about it:
 - It starts above zero, because the random bot waits 9 moves out of 10.
 - Near +3, your bot beats the random bot 3-0 almost every time.
 
-**Is it using my graphics card?** If it weren't, it would have printed a warning that starts
-with "No GPU that torch can use was found". No warning means it's on the graphics card. You can
+**Is it using my graphics card?** If it weren't, it would have printed a warning that ends
+with "so this trains on the CPU, which is much slower". No warning means it's on the graphics card. You can
 watch it work in Task Manager > Performance > GPU on Windows, or with `nvidia-smi` in another
 terminal on Linux. On a Mac you always see the warning, because a Mac has no NVIDIA card.
 
@@ -154,9 +154,9 @@ its opponent on the other.
 
 ![The viewer: one side's hand and elixir top left, the other's bottom left, the arena in the middle](media/viewer.png){ width="100%" }
 
-Press **Space** to pause, **h** to see every key, and **q** to close it. The viewer is a
-separate program: pausing or closing it doesn't pause or stop training, and you can open it
-again any time.
+Press **h** to see every key and **q** to close it. A live battle can't be paused: **Space**
+pauses a saved one. The viewer is a separate program: closing it doesn't stop training, and you
+can open it again any time.
 
 ## 6. Stop and Carry On
 

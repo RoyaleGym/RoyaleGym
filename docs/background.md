@@ -87,7 +87,7 @@ that costs nothing when nobody is watching.
 - March Update 2026 (no lane switch after tower death):
   <https://supercell.com/en/games/clashroyale/blog/release-notes/march-update-2026/>
 - September 2026 balance changes (sight ranges):
-  <https://supercell.com/en/games/clashroyale/blog/release-notes/september-balance-changes-2026/>
+  <https://supercell.com/en/games/clashroyale/blog/release-notes/september-balance-changes-2027/>
 - SQURS per-tile Skeleton Army measurement:
   <https://blog.squrs.com/clashroyale/skarmy_tiles>
 - The speed-unit dispute (the 1.2x frame test):

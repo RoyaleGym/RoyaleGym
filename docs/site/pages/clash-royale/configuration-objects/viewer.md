@@ -55,7 +55,7 @@ battles, so it would open a training log.
 
 | Key | Does |
 |---|---|
-| Space | Play or pause. |
+| Space | Play or pause a saved battle. A live one can't be paused. |
 | Left / Right | Step one frame back or forward (with Shift: 20). |
 | `+` / `-` | Faster or slower. |
 | `f` | Flip the board to the other side's view. |

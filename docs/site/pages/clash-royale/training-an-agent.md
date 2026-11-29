@@ -167,8 +167,9 @@ against a fixed opponent (see [Opponents](configuration-objects/opponents.md)). 
 million steps, `metrics.jsonl` in your `save_dir` also gets a rating,
 `ladder/rating_above_v0`: how much stronger the bot is than its first saved version.
 
-If training is slow, look at `n_envs` first. The battles run on your CPU and the learning on
-your graphics card. More battles at once keeps the graphics card busier, until your CPU is full.
+If training is slow, look at `n_envs` first. The battles run on one core of your processor and
+the learning on your graphics card. More battles at once keeps the graphics card busier, until
+that one core can't keep up.
 
 ## Self-play
 
@@ -224,8 +225,8 @@ second terminal:
 royaleviser
 ```
 
-It attaches to the running training and shows the battle as it happens. Space pauses, `h`
-lists every key, `q` quits.
+It attaches to the running training and shows the battle as it happens. `h` lists every key,
+`q` quits. Space pauses only a saved battle, not a live one.
 
 To watch a bot after training, load it from its `save_dir`, play a battle with it, and open the file:
 

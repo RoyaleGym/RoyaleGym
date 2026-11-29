@@ -171,8 +171,10 @@ Most of them: 42 evolutions, 16 heroes and every champion. The lists are in
 
 ### What level are the cards? Can I pick a tower troop?
 
-Every card and tower is level 11, the tournament standard. The towers are the normal Princess
-Towers; tower troops aren't in RoyaleGym.
+Every card and tower is level 11 by default, the tournament standard.
+`DefaultStateMutator(levels=[...], tower_levels=[...])` sets each side's own: `levels` takes
+eight card levels per side, and `tower_levels` one level per side. The towers are the normal
+Princess Towers; tower troops aren't in RoyaleGym.
 
 ### Can the opponent use a different deck?
 

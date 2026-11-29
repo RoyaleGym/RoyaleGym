@@ -66,7 +66,7 @@ and never step off. The compare panel finishes at `395 ticks compared, 0 differ`
 
 Drop `--seconds` and the window stays open until you close it.
 
-**Keys.** Space plays and pauses. The arrow keys step one frame at a time. Clicking a unit pins
+**Keys.** Space plays and pauses a saved battle; a live one can't be paused. The arrow keys step one frame at a time. Clicking a unit pins
 it, and clicking the bar seeks. `c` turns the compare ghost on and off. `s` saves a PNG. `h`
 lists every key there is.
 
