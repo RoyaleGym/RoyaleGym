@@ -3577,13 +3577,14 @@ line for each pass of the cloning:</p>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>1000 matches written, 346 skipped
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>1000 matches written (828570 rows); skipped: 181 play refused by the engine, 154 card not in the catalogue, 8 card not in hand, 3 not an eight-card deck
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>cloning 828,570 rows (783,428 to learn from, 45,142 to check against) on cuda: up to 20 epochs, stopping once 3 in a row do not improve
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>epoch 1/20: validation nll 0.7380 (best 0.7380), 6 min; at most 1 h 59 min more
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>epoch 2/20: validation nll 0.7032 (best 0.7032), 6 min; at most 1 h 43 min more
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>...
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>epoch 15/20: validation nll 0.6585 (best 0.6576), 5 min; at most 25 min more
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>no better for 3 epochs: stopping, and keeping epoch 12's weights
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>clone written to runs/human_clone
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>Your clone is in runs/human_clone
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>keeping the packed rows on disk in runs/human-demos/packed/... (... GB on disk; delete it once you are done with these rows, or pass cache=False not to write it)
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>epoch 1/20: validation nll 0.7380 (best 0.7380), 6 min; at most 1 h 59 min more
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>epoch 2/20: validation nll 0.7032 (best 0.7032), 6 min; at most 1 h 43 min more
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>...
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>epoch 15/20: validation nll 0.6585 (best 0.6576), 5 min; at most 25 min more
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>no better for 3 epochs: stopping, and keeping epoch 12's weights
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>clone written to runs/human_clone
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>Your clone is in runs/human_clone
 </code></pre></div>
 <p>On our computer, replaying the matches took about a quarter of an hour (that part runs on the
 processor), and cloning them on its RTX 4070 Ti about an hour and 20 minutes more, while other
@@ -3732,7 +3733,8 @@ player. More about reading these lines is on
 <a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="n">learner</span> <span class="o">=</span> <span class="n">Learner</span><span class="p">(</span><span class="n">build_env</span><span class="p">,</span> <span class="n">save_dir</span><span class="o">=</span><span class="s2">"runs/from_clone"</span><span class="p">,</span> <span class="n">extensions</span><span class="o">=</span><span class="p">{</span><span class="s2">"warm_start"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"init"</span><span class="p">:</span> <span class="n">start</span><span class="p">}})</span>
 <a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">learner</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="n">total_steps</span><span class="o">=</span><span class="mi">1_000_000_000</span><span class="p">)</span>  <span class="c1"># stop it with Ctrl+C whenever you like</span>
 </code></pre></div>
-<p>It trains like the <a href="../../quickstart/">Quick Start</a> and saves in <code>runs/from_clone</code>. <code>sha256</code> is a
+<p>It saves in <code>runs/from_clone</code>. It trains with RoyaleLearn's default settings, 8 battles at once,
+and <code>make_env()</code>'s reward, tower damage only, rather than the <a href="../../quickstart/">Quick Start</a>'s. <code>sha256</code> is a
 fingerprint of the clone's folder, so the run starts from exactly that clone. Give both <code>Learner</code>s
 the same settings: the clone's network has to fit the one you train.</p>
 <p>Training a clone further is harder than it sounds. It can forget what it copied as it chases its

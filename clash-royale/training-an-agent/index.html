@@ -3714,8 +3714,9 @@ because both sides improve together. To see real progress, watch it play, or mea
 against a fixed opponent (see <a href="../configuration-objects/opponents/">Opponents</a>). After a few
 million steps, <code>metrics.jsonl</code> in your <code>save_dir</code> also gets a rating,
 <code>ladder/rating_above_v0</code>: how much stronger the bot is than its first saved version.</p>
-<p>If training is slow, look at <code>n_envs</code> first. The battles run on your CPU and the learning on
-your graphics card. More battles at once keeps the graphics card busier, until your CPU is full.</p>
+<p>If training is slow, look at <code>n_envs</code> first. The battles run on one core of your processor and
+the learning on your graphics card. More battles at once keeps the graphics card busier, until
+that one core can't keep up.</p>
 <h2 id="self-play">Self-play<a class="headerlink" href="#self-play" title="Permanent link">&para;</a></h2>
 <p><code>opponent</code> decides who the bot plays:</p>
 <table>
@@ -3769,8 +3770,8 @@ all:</p>
 second terminal:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>royaleviser
 </code></pre></div>
-<p>It attaches to the running training and shows the battle as it happens. Space pauses, <code>h</code>
-lists every key, <code>q</code> quits.</p>
+<p>It attaches to the running training and shows the battle as it happens. <code>h</code> lists every key,
+<code>q</code> quits. Space pauses only a saved battle, not a live one.</p>
 <p>To watch a bot after training, load it from its <code>save_dir</code>, play a battle with it, and open the file:</p>
 <p>Put this in its own file, such as <code>watch_my_bot.py</code>, next to <code>my_bot.py</code>:</p>
 <div class="highlight"><span class="filename">watch_my_bot.py</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">royalegym</span><span class="w"> </span><span class="kn">import</span> <span class="n">play_battle</span>

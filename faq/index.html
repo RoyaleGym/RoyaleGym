@@ -4406,8 +4406,10 @@ have no spaces, except <code>Elixir Collector</code>; the full list is in
 <a href="../cheatsheets/game-values/#evolutions-and-heroes">Game Values</a>, and
 <a href="../quickstart/#evolutions-and-heroes">Evolutions and heroes</a> shows how to add them to your deck.</p>
 <h3 id="what-level-are-the-cards-can-i-pick-a-tower-troop">What level are the cards? Can I pick a tower troop?<a class="headerlink" href="#what-level-are-the-cards-can-i-pick-a-tower-troop" title="Permanent link">&para;</a></h3>
-<p>Every card and tower is level 11, the tournament standard. The towers are the normal Princess
-Towers; tower troops aren't in RoyaleGym.</p>
+<p>Every card and tower is level 11 by default, the tournament standard.
+<code>DefaultStateMutator(levels=[...], tower_levels=[...])</code> sets each side's own: <code>levels</code> takes
+eight card levels per side, and <code>tower_levels</code> one level per side. The towers are the normal
+Princess Towers; tower troops aren't in RoyaleGym.</p>
 <h3 id="can-the-opponent-use-a-different-deck">Can the opponent use a different deck?<a class="headerlink" href="#can-the-opponent-use-a-different-deck" title="Permanent link">&para;</a></h3>
 <p>Yes: <code>DefaultStateMutator(decks=[my_deck, other_deck])</code>. Your bot then plays both sides at
 random, so it learns both decks. In the quickstart, both sides use your deck.</p>

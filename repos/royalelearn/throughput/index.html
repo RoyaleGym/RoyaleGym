@@ -4046,6 +4046,22 @@ not thirty-two, because the learner is the bottleneck there.</p>
 a copy of this one, from a snapshot of the actor taken before the update, so every batch after the
 first is one update behind the learner (<code>ppo/behaviour_lag_iterations</code>). It costs a second
 rectangle of memory, which the start-up memory check counts. No profile turns it on.</p>
+<p><strong><code>rollout.learner_gpus</code></strong> spreads the update over several GPUs of one machine. Set it to the
+number of cards and start the run as you always do: the trainer starts a helper process for each
+card after the first. On a Slurm cluster that means one node with <code>--gres=gpu:N</code>. It works like this:</p>
+<ul>
+<li>Each card trains its share of every batch's transitions, still in minibatches of
+  <code>ppo.minibatch_size</code>, so each card needs the memory one card needs today.</li>
+<li>The gradients are summed onto the first card, which steps, and its weights go back to the others.</li>
+<li>Collection, the critic's pass over the batch and GAE stay on the first card. Only the
+  minibatches' forward and backward passes, and gathering their rows, are shared out.</li>
+<li><code>time/update_sync</code> is the seconds the cards spend exchanging weights and gradients.</li>
+<li>The update's own diagnostics (<code>ppo/kl</code> and the rest) are measured on the first card's share.</li>
+<li>A run on several cards is not bit-identical to the same run on one, so <code>determinism.tier</code>
+  run_exact refuses it. The setting is not part of the run's identity, so a run can resume on a
+  different number of cards.</li>
+</ul>
+<p>Nobody has measured the speed-up here yet.</p>
 <h2 id="which-resource-is-biting">Which resource is biting<a class="headerlink" href="#which-resource-is-biting" title="Permanent link">&para;</a></h2>
 <p>Four candidates, and the metrics row tells them apart. All of these keys are in <code>metrics.jsonl</code> and
 on the console at the end of every iteration.</p>

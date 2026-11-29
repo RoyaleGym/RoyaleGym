@@ -3511,7 +3511,8 @@
   (<code>RunContext.learner_rank</code>) into the seed of its draws, so each rank draws rows of its own; rank
   0 draws what a run on one GPU draws, so a run on one is unchanged. Tests: a <code>reference_kl</code> term
   on two ranks takes the steps it takes on one (its lambda reaches the helper, and its frozen
-  forward cached by cell in the first epoch is found in the second), and <code>demo_bc</code> trains on two.</li>
+  forward cached by cell in the first epoch is found in the second), a frozen then thawed actor
+  (<code>warm_start.actor_lr_scale</code>) takes the steps it takes on one, and <code>demo_bc</code> trains on two.</li>
 </ul>
 <h2 id="0217">0.2.17<a class="headerlink" href="#0217" title="Permanent link">&para;</a></h2>
 <ul>

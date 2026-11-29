@@ -3794,8 +3794,8 @@ to know about it:</p>
 <li>It starts above zero, because the random bot waits 9 moves out of 10.</li>
 <li>Near +3, your bot beats the random bot 3-0 almost every time.</li>
 </ul>
-<p><strong>Is it using my graphics card?</strong> If it weren't, it would have printed a warning that starts
-with "No GPU that torch can use was found". No warning means it's on the graphics card. You can
+<p><strong>Is it using my graphics card?</strong> If it weren't, it would have printed a warning that ends
+with "so this trains on the CPU, which is much slower". No warning means it's on the graphics card. You can
 watch it work in Task Manager &gt; Performance &gt; GPU on Windows, or with <code>nvidia-smi</code> in another
 terminal on Linux. On a Mac you always see the warning, because a Mac has no NVIDIA card.</p>
 <h2 id="4-how-long-should-i-leave-it">4. How Long Should I Leave It?<a class="headerlink" href="#4-how-long-should-i-leave-it" title="Permanent link">&para;</a></h2>
@@ -3846,9 +3846,9 @@ viewer:</p>
 <p>A window opens and shows one of the battles your bot is playing, live: your bot on one side,
 its opponent on the other.</p>
 <p><img alt="The viewer: one side's hand and elixir top left, the other's bottom left, the arena in the middle" src="../media/viewer.png" width="100%" /></p>
-<p>Press <strong>Space</strong> to pause, <strong>h</strong> to see every key, and <strong>q</strong> to close it. The viewer is a
-separate program: pausing or closing it doesn't pause or stop training, and you can open it
-again any time.</p>
+<p>Press <strong>h</strong> to see every key and <strong>q</strong> to close it. A live battle can't be paused: <strong>Space</strong>
+pauses a saved one. The viewer is a separate program: closing it doesn't stop training, and you
+can open it again any time.</p>
 <h2 id="6-stop-and-carry-on">6. Stop and Carry On<a class="headerlink" href="#6-stop-and-carry-on" title="Permanent link">&para;</a></h2>
 <p>To stop, click the training terminal and press <strong>Ctrl+C</strong> once (Control+C on a Mac too, not
 Cmd+C). It prints:</p>

@@ -3461,7 +3461,7 @@ those pieces for another, or for one you write yourself.</p>
 <tr>
 <th>Object</th>
 <th>The question it answers</th>
-<th>Default</th>
+<th>Default in <code>make_env()</code></th>
 </tr>
 </thead>
 <tbody>
@@ -3502,6 +3502,9 @@ those pieces for another, or for one you write yourself.</p>
 </tr>
 </tbody>
 </table>
+<p>If you build <code>ClashParallelEnv</code> yourself, pass <code>engine=RustEngine()</code>. Left out, the engine is
+<code>MockEngine</code>, a simple stand-in written in Python rather than the RoyaleSim engine, and the
+reward is a mix of winning, crowns, tower damage and elixir trades.</p>
 <p>The engine is the only piece written in Rust. Everything else is plain Python, so you can
 change a reward or an observation without building anything.</p>
 <h2 id="two-seats">Two Seats<a class="headerlink" href="#two-seats" title="Permanent link">&para;</a></h2>
