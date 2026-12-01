@@ -3467,6 +3467,11 @@ function inside another function: the trainer finds it again by its name. It ret
 <td>CPU threads for the network's maths.</td>
 </tr>
 <tr>
+<td><code>vram_fraction</code></td>
+<td><code>"auto"</code></td>
+<td>The share of the graphics card's memory training may use. <code>"auto"</code> is 80% on Windows, where a full card spills into system memory instead of failing, and no cap elsewhere. <code>None</code> is no cap.</td>
+</tr>
+<tr>
 <td><code>save_dir</code></td>
 <td><code>"runs/royalelearn"</code></td>
 <td>Where checkpoints and logs go.</td>
@@ -3548,12 +3553,12 @@ function inside another function: the trainer finds it again by its name. It ret
 <tr>
 <td><code>ppo_batch_size</code></td>
 <td><code>steps_per_update // 2</code></td>
-<td>Decisions used in each update.</td>
+<td>Decisions behind each adjustment of the network.</td>
 </tr>
 <tr>
 <td><code>ppo_minibatch_size</code></td>
 <td><code>steps_per_update // 8</code></td>
-<td>Decisions per adjustment. Bigger uses more graphics memory.</td>
+<td>How many decisions the graphics card works through at once. It doesn't change what's learned; bigger uses more graphics memory.</td>
 </tr>
 <tr>
 <td><code>ppo_epochs</code></td>
@@ -3658,9 +3663,10 @@ checkpoint's folder.</p>
 <li><code>total_steps</code> is the run's total, not "this many more". <code>learn(1_000_000)</code> on a run that is
   already at 600,000 trains 400,000 more.</li>
 <li>You can change the learning rates, <code>ppo_epochs</code>, the batch sizes, <code>ppo_ent_coef</code> and
-  <code>gae_gamma</code> between runs; it carries on and prints what changed.</li>
-<li>If you change the network size, the opponent, <code>n_envs</code>, what the bot sees or what it can do, or
-  you update RoyaleGym, it refuses to carry on and says what differs.</li>
+  <code>gae_gamma</code> between runs; it carries on, and prints a line saying the training settings changed.</li>
+<li>If you change the network size, the opponent, <code>n_envs</code>, what the bot sees or what it can do,
+  or <code>seed</code>, update RoyaleGym, RoyaleSim, RoyaleLearn or PyTorch, or switch between the graphics
+  card and the processor, it refuses to carry on and says what differs.</li>
 <li>If you change the deck or the reward inside <code>build_env</code>, it carries on training the old bot
   under the new setup, and prints one line that names what changed:
   <code>build_env makes a different environment from this run's last one: the decks.</code> Use a new

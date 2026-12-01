@@ -8743,18 +8743,12 @@
 
 <h1 id="royalelearn">royalelearn<a class="headerlink" href="#royalelearn" title="Permanent link">&para;</a></h1>
 <p>The training harness.</p>
-<div class="admonition warning">
-<p class="admonition-title">New, and barely tested</p>
-<p>The training loop closed on 2026-09-22. <code>python -m royalelearn train</code> runs end to end, and
-it needs the torch extra. Every run so far has been a short test, ten iterations at most as
-of 2026-09-22, so treat anything below that touches the loop itself as young code. See
-<a href="../../pieces/learner/">The learner</a> for what that means in practice.</p>
-</div>
 <p>Everything on this page is generated from the docstrings in the code, so it shows what exists
 rather than what is planned. It covers the main modules, not every one. <code>LearningCoordinator</code>,
 the object that runs a training run, lives in <code>royalelearn.coordinator</code>, which is not on this
 page. Read its docstrings in the code.</p>
-<p>Some of these need torch, which is an optional extra: <code>pip install -e "RoyaleLearn[torch]"</code>. The
+<p>Some of these need torch, which comes with <code>pip install "royalegym[all]"</code> (from a checkout,
+<code>pip install -e "RoyaleLearn[torch]"</code>). The
 configuration tree, the run identity and the rollout workers are deliberately torch-free, and
 that is a property the package is tested for rather than an accident.</p>
 <h2 id="configuration-and-identity">Configuration and identity<a class="headerlink" href="#configuration-and-identity" title="Permanent link">&para;</a></h2>

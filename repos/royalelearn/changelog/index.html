@@ -4120,9 +4120,10 @@
   iteration; each rank trains its cells of every batch, the gradients are summed onto rank 0,
   which clips and steps, and the parameters are broadcast back. Rank 0's weights reach the
   helpers at the start of every update, so a resume, a rollback or starting weights need nothing
-  more. The diagnostics, the ratio invariant and the terms' measurements are rank 0's (one
-  minibatch in N); a debug iteration compares each helper's first minibatch with rank 0's gather
-  of the same cells. The ranks join their process group together once every helper has built,
+  more. The update's diagnostics (<code>ppo/kl</code> and the rest) are every rank's sums added up on rank 0,
+  so they describe the whole batch; the ratio invariant and the extension terms' measurements are
+  rank 0's own. A debug iteration compares each helper's first minibatch with rank 0's gather of
+  the same cells. The ranks join their process group together once every helper has built,
   each helper holds its allocator to the run's <code>vram_fraction</code>, and on NCCL a collective that
   times out raises in rank 0 (blocking wait) and a broken group is aborted rather than destroyed.
   Left out of the run identity; refused under <code>determinism.tier</code> run_exact. <code>time/update_sync</code> is

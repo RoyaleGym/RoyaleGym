@@ -3710,10 +3710,10 @@ to draw something.</p>
 <li>A recording holds only the recording player's hand. The opponent's shows as
   <code>hand: not in this source</code>.</li>
 <li>The learning panel has been filled by a real training run, and RoyaleViser's README shows that
-  picture. Two tiles in it are not data.
-  <code>ELO vs pool</code> reads 1200 and <code>win rate</code> reads 0.0 % because a learner that is still training is
-  never played against the pool under its own name, so those two read the same whatever the run is
-  doing. Everything else on the panel is what the learner reported that minute. A status arrives
+  picture. <code>ELO vs pool</code> is a live rating from the training battles, starting at 1200, and
+  <code>win rate</code> is the newest version's score against the current best at the last test. Each shows
+  a dash until it has a value. Everything else on the panel is what the learner reported that
+  minute. A status arrives
   once per training iteration rather than once per step, so the panel shows how old the last one is
   beside its heading.</li>
 </ul>

@@ -3786,8 +3786,8 @@ environment shared by all of them, and a compiled engine you can run battles in.
 short list of commands to check that it worked, with the output you should see.</p>
 <h2 id="what-you-need-first">What you need first<a class="headerlink" href="#what-you-need-first" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Python 3.12.</strong> Older versions are not supported. An older Python compiles the
-  engine for several minutes and is only refused at the install step, so Step 1 checks the
+<li><strong>Python 3.12.</strong> Older versions are not supported. The engine itself builds on an older
+  Python, but Step 4 then refuses to install RoyaleGym and the rest, so Step 1 checks the
   version first.</li>
 <li><strong>Rust 1.80 or newer, with cargo.</strong> Get it from <a href="https://rustup.rs">rustup.rs</a>. This is only
   needed to build the engine. If you cannot get Rust working, read
@@ -3850,8 +3850,8 @@ and the CPU torch line in Step 4.</p>
 </div>
 </div>
 </div>
-<p>The <code>--version</code> line must print 3.12 before you build. An older Python compiles the engine for
-several minutes and is only refused at the install step. If <code>python --version</code> already prints
+<p>The <code>--version</code> line must print 3.12 before you build. On an older Python the engine still
+builds, and Step 4 then refuses to install RoyaleGym. If <code>python --version</code> already prints
 3.12, <code>python -m venv .venv</code> works too.</p>
 <p><a href="https://github.com/RoyaleGym/RoyaleImitate">RoyaleImitate</a> is what clones human players or a bot
 (see <a href="../clash-royale/cloning-a-bot/">Cloning a Bot</a>): you need it to clone. Its README has its own
@@ -3867,8 +3867,8 @@ two install lines.</p>
 <p>The rest of this page writes the Python as <code>.venv\Scripts\python</code>, from inside one of those four
 folders, so it reads <code>..\.venv\Scripts\python</code>.</p>
 <h2 id="step-2-generate-the-card-and-arena-data">Step 2: generate the card and arena data<a class="headerlink" href="#step-2-generate-the-card-and-arena-data" title="Permanent link">&para;</a></h2>
-<p>A clone carries only <code>cards-15.535.json</code> in <code>data/derived/</code>; these lines generate the rest,
-including the arena. The folders under <code>data/raw/cr-*/</code> are not in the repository either. The
+<p>A clone carries the committed card tables in <code>data/derived/</code> but no <code>cards.json</code>; these lines
+generate it and the rest, including the arena. The folders under <code>data/raw/cr-*/</code> are not in the repository either. The
 engine will not build without the generated files.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Windows</label><label for="__tabbed_2_2">macOS and Linux</label></div>
 <div class="tabbed-content">

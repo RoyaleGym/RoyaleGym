@@ -14969,9 +14969,9 @@ outcome, so there is nothing to bootstrap from.</p>
     </div>
 
 </div><h2 id="the-engines">The engines<a class="headerlink" href="#the-engines" title="Permanent link">&para;</a></h2>
-<p><code>RustEngine</code> is the real one. <code>MockEngine</code> is a pure-Python stand-in that runs the whole API
-without the Rust build, which is useful before you have built anything and useless for anything
-about game fidelity.</p>
+<p><code>RustEngine</code> is the real one. <code>MockEngine</code> is a pure-Python stand-in used to test RoyaleGym
+itself. It reads the 2018 card tables from a RoyaleSim checkout's data folder, so a normal
+install can't run it: use <code>RustEngine</code>.</p>
 
 
 <div class="doc doc-object doc-module">

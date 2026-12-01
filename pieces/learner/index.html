@@ -3518,8 +3518,7 @@
 <img alt="status" src="https://img.shields.io/badge/training%20loop-runs%20on%20the%20real%20engine-d29922?style=flat-square" />
 <img alt="tests" src="https://img.shields.io/badge/tests-green%2C%20and%20growing%20fast-2ea043?style=flat-square" />
 <img alt="torch" src="https://img.shields.io/badge/torch-optional%20extra-555?style=flat-square" /></p>
-<p><strong>RoyaleLearn closed its training loop on 2026-09-22, and nobody has trained a bot with it
-yet.</strong> Both halves matter, so here they are in order.</p>
+<p><strong>RoyaleLearn closed its training loop on 2026-09-22, and it has been in regular use since.</strong></p>
 <p>The command runs end to end: rollouts, gradient steps, a checkpoint with its manifest, a
 snapshot in the opponent pool, and a <code>resume</code> that reloads it in a fresh process. It needs
 torch, which the plain install does not pull in. From the <code>Royale</code> folder:</p>
@@ -3540,13 +3539,9 @@ torch, which the plain install does not pull in. From the <code>Royale</code> fo
 </div>
 </div>
 <p>The commands on this page run from the <code>RoyaleLearn</code> folder, like the last line here.</p>
-<p>Every run so far has been a short test. An iteration is one round of playing battles and then
-learning from them. As of 2026-09-22 the longest run on the real engine had ten iterations,
-each a quarter of the usual size, and the smoke test that proves the loop closes has three. So
-nothing is known about how long a useful run takes, what it costs, or whether the bot it
-produces is any good.</p>
-<p>Around the loop is the boring half you would otherwise write yourself, and it has been tested
-far longer than the loop has: the settings file and its sanity checks, the run identity that a
+<p>An iteration is one round of playing battles and then learning from them. The smoke test that
+proves the loop closes runs three.</p>
+<p>Around the loop is the part you would otherwise write yourself: the settings file and its sanity checks, the run identity that a
 resume is checked against, the networks, the code that turns an observation into numbers, the
 buffer that holds experience, the workers that collect battles, the ladder that rates one
 policy against another, the metrics output and the checkpoint store.</p>

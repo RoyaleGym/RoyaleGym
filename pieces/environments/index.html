@@ -3748,8 +3748,9 @@ treat them as "this ran", not as constants. These were run on 2026-11-27 on engi
 <code>action_mask</code> with one entry per move. It never wastes a decision on a card it cannot afford or a
 tile it is not allowed to deploy on.</p>
 <p>Legality is a property of the <strong>pair</strong>, the card and the tile together. Elixir depends on the
-card. Where you may place depends on the card too: spells go anywhere, while troops and buildings
-need your own side, plus the pocket a fallen princess tower opens on the enemy's side. A mask that
+card. Where you may place depends on the card too: most spells go anywhere, while troops and
+buildings need your own side, plus the pocket a fallen princess tower opens on the enemy's side.
+The Log, the Barbarian Barrel, the Royal Delivery and Heal follow the troops' rule. A mask that
 could only say "this card" or "that tile" separately would happily suggest putting a Knight on the
 enemy king. This one cannot.</p>
 <p>What it covers: elixir, territory, water, the river band, the bodies of enemy buildings, and the
@@ -3850,8 +3851,7 @@ it. <code>RustEngine()</code> then raises an error that names the install page a
 <code>MockEngine</code> runs the whole API in the meantime. <code>MockEngine</code> reads the 2018 card tables in a
 RoyaleSim checkout, so it only works from source, not in a <code>pip install</code>. It is a stand-in and not a second simulator: spells resolve instantly, there are no
 stuns or knockbacks, and cards run at base level. Fine for writing code, wrong for judging a bot.</p>
-<p><strong><a href="../learner/">The learner</a> trains on these environments, as of 2026-09-22, and no bot has
-been trained with it yet.</strong> The environments also expose <code>action_masks()</code> in the form
+<p><strong><a href="../learner/">The learner</a> trains on these environments.</strong> The environments also expose <code>action_masks()</code> in the form
 MaskablePPO expects, so you can point an existing library at them instead if you prefer.</p>
 <h2 id="where-the-detail-is">Where the detail is<a class="headerlink" href="#where-the-detail-is" title="Permanent link">&para;</a></h2>
 <ul>

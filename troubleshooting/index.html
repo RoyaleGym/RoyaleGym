@@ -1775,10 +1775,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-the-engine-compiles-then-the-install-refuses-your-python" class="md-nav__link">
+  <a href="#8-the-install-refuses-your-python" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. The engine compiles, then the install refuses your Python
+        8. The install refuses your Python
       
     </span>
   </a>
@@ -3522,10 +3522,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-the-engine-compiles-then-the-install-refuses-your-python" class="md-nav__link">
+  <a href="#8-the-install-refuses-your-python" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. The engine compiles, then the install refuses your Python
+        8. The install refuses your Python
       
     </span>
   </a>
@@ -3623,8 +3623,9 @@ importable. The second prints a short hash of the data the engine was built with
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>..\.venv\Scripts\python -c "import royalegym; print(royalegym.core_available())"
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>..\.venv\Scripts\python -c "from royalegym import RustEngine; print(RustEngine.build_digest())"
 </code></pre></div>
-<p><code>True</code> from the first one means the engine is there. <code>False</code> means skip to problem 5. If the
-second one raises instead of printing a hash, that is problem 1.</p>
+<p><code>True</code> from the first one means the engine is there. <code>False</code> means skip to problem 5. The
+second prints a hash of the data the engine was built with. A stale build (problem 1) still
+prints one: it is refused only when you construct <code>RustEngine()</code>.</p>
 </div>
 <h2 id="1-the-engine-is-older-than-the-data-files">1. The engine is older than the data files<a class="headerlink" href="#1-the-engine-is-older-than-the-data-files" title="Permanent link">&para;</a></h2>
 <p><strong>What you see.</strong> A <code>RuntimeError</code>, the moment you construct <code>RustEngine()</code>:</p>
@@ -3638,13 +3639,13 @@ build it. So the build carries a copy. If you edit <code>data/calibration.json</
 <code>data/derived/arena.json</code>, the copy inside the engine and the file on disk stop agreeing.
 RoyaleGym refuses to start rather than run a battle whose rules are half old and half new.</p>
 <p>There is a second error that looks like this one, about the tiles a tower forbids:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>RuntimeError: the Rust engine and the action mask disagree on troop territory; rebuild with
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>`maturin develop --release` after regenerating cards.json:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>RuntimeError: the Rust engine and the action mask disagree on troop territory. The engine read ...; the mask reads the one under data_dir() (...). Make them the same file: point ROYALESIM_DATA_DIR at that checkout's data/ folder, or build the engine in the checkout whose data you want:
 </code></pre></div>
 <p>That one has a different cause. The engine and RoyaleGym are reading two different
 <code>cards.json</code> files. The engine reads the one in the RoyaleSim folder it was built in. RoyaleGym
-reads the one under <code>ROYALESIM_DATA_DIR</code>, or under <code>../RoyaleSim/data</code> when that is not set. Make
-them the same file: point <code>ROYALESIM_DATA_DIR</code> at the data folder of the checkout the engine was
+reads the one under <code>ROYALESIM_DATA_DIR</code> when it is set, otherwise the data the installed engine
+points to, and only then <code>../RoyaleSim/data</code>. So the usual cause is <code>ROYALESIM_DATA_DIR</code>
+pointing at a different checkout. Make them the same file: point <code>ROYALESIM_DATA_DIR</code> at the data folder of the checkout the engine was
 built in, or build the engine in the checkout whose data you want.</p>
 <p><strong>What to do.</strong> For the first error, build again. From your <code>RoyaleSim</code> folder:</p>
 <div class="admonition info">
@@ -3672,8 +3673,9 @@ in</strong>. Putting a different table at that path there changes the cards with
 RoyaleGym <code>ecbb80b</code> on 2026-09-27. If <code>arena.json</code> is missing too, you see that first. With
 <code>MockEngine</code> it is the same message naming <code>arena.json</code>, with <code>python tools/extract_arena.py</code> as
 its command. With <code>RustEngine</code> it is a plain <code>No such file or directory</code> naming <code>arena.json</code>.</p>
-<p><strong>What it means.</strong> A clone carries only <code>cards-15.535.json</code> in <code>data/derived/</code>; the lines below
-generate the rest. A fresh clone has no <code>cards.json</code>, no <code>arena.json</code> and no <code>globals.json</code>.
+<p><strong>What it means.</strong> A clone carries the committed card tables in <code>data/derived/</code>
+(<code>cards-15.535.json</code> and the newer clients' tables), but no <code>cards.json</code>, no <code>arena.json</code> and no
+<code>globals.json</code>: the lines below generate them.
 Generating them is a mandatory install step, not an optional one.</p>
 <p><strong>Note the third line.</strong> The error message above is RoyaleGym's own, and it still tells you to
 extract the 2018 table over <code>cards.json</code>. That was the recipe before RoyaleSim committed its
@@ -3763,15 +3765,15 @@ after it, sent it 3,528 frames. Nobody has yet watched the window itself from a 
 </ul>
 <h2 id="5-importerror-when-you-construct-rustengine">5. <code>ImportError</code> when you construct <code>RustEngine()</code><a class="headerlink" href="#5-importerror-when-you-construct-rustengine" title="Permanent link">&para;</a></h2>
 <p><strong>What you see.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ImportError: royalesim is not built (No module named 'royalesim'); run `maturin develop --release` in the sibling RoyaleSim checkout (../RoyaleSim) with the workspace venv active. The data has to be extracted BEFORE that build: arena.json is compiled in, and cards.json is read each time an engine is constructed; the "Install" section of the RoyaleGym README.md has both steps in order.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ImportError: The battle engine (royalesim) is not installed (No module named 'royalesim'). Install it with the install line on https://royalegym.github.io/RoyaleGym/install/. To build it from a RoyaleSim checkout instead, follow docs/site/pages/build-from-source.md: the data is extracted first, then `maturin develop --release`.
 </code></pre></div>
-<p>That is the message at RoyaleGym <code>ecbb80b</code>, 2026-09-27.</p>
+<p>That is the message in royalegym 0.1.31.</p>
 <p><strong>What it means.</strong> Exactly what it says, with one wrong turning in it. The Rust engine was never
 built into the venv you are running, or you are running a different Python from the one you built
 into. Note that <code>import royalegym</code> itself still works. The package is designed to import without
 the engine.</p>
 <div class="admonition tip">
-<p class="admonition-title">Read the middle clause, not just the command</p>
+<p class="admonition-title">Building from source: the data comes first</p>
 <p>The part people skip is that the data has to be generated <strong>before</strong> the build. The build
 copies <code>arena.json</code> into the engine, so on a clone with no generated data it stops. With
 the arena generated but not the cards, the build works and the engine fails later, when it
@@ -3858,14 +3860,14 @@ the card count above, and this one, which tells two compiled engines apart:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>..\.venv\Scripts\python -c "from royalegym.rust_engine import engine_binary_digest; print(engine_binary_digest())"
 </code></pre></div>
 <p>If any of them changed, something changed underneath you.</p>
-<h2 id="8-the-engine-compiles-then-the-install-refuses-your-python">8. The engine compiles, then the install refuses your Python<a class="headerlink" href="#8-the-engine-compiles-then-the-install-refuses-your-python" title="Permanent link">&para;</a></h2>
-<p><strong>What you see.</strong> <code>maturin develop --release</code> compiles the engine for several minutes, then stops
-at the install step with a line like this one, from a 4-CPU Linux machine on 2026-09-27:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Package 'royalesim' requires a different Python: 3.11.15 not in '&gt;=3.12'
+<h2 id="8-the-install-refuses-your-python">8. The install refuses your Python<a class="headerlink" href="#8-the-install-refuses-your-python" title="Permanent link">&para;</a></h2>
+<p><strong>What you see.</strong> The engine builds and installs, and then Step 4's <code>pip install -e RoyaleGym</code>
+stops with a line like this one:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Package 'royalegym' requires a different Python: 3.11.15 not in '&gt;=3.12'
 </code></pre></div>
 <p><strong>What it means.</strong> The venv was made with a Python older than 3.12. <code>python -m venv .venv</code> uses
-whichever Python <code>python</code> is, and on that machine it was 3.11. Every package in the stack needs
-3.12 or newer.</p>
+whichever Python <code>python</code> is, and on that machine it was 3.11. Every package in the stack except the
+engine needs 3.12 or newer.</p>
 <p><strong>What to do.</strong> Delete the <code>.venv</code> folder and make it again with Python 3.12, from the <code>Royale</code>
 folder. Check the version before you build:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>py -3.12 -m venv .venv
