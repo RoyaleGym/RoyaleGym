@@ -49,7 +49,7 @@ inputs. A bot trained that way expects them, so it can't play a fair battle afte
 | `SpatialObsBuilder(evolution_progress=True)` | How far each card in your hand has got toward its next evolved play. Needs `evolutions=True`. |
 | `SpatialObsBuilder(heroes=True)` | Where each side's heroes stand, and which of the opponent's heroes still have their ability to use. Champions don't count as heroes. |
 | `SpatialObsBuilder(spell_identity=True)` | Which card made each live spell object, as its own `spell_ids` grid: a cast spell, or an effect a troop or building left (an evolution's fireworks or bombs, a death bomb). It shows where each one is now and where it lands. Needs `card_identity=True` and `spell_aim_after_ticks`. |
-| `SpatialObsBuilder(unit_status=True)` | Shields, units under a Rage or slowed by cold, and units already locked on a crown tower. |
+| `SpatialObsBuilder(unit_status=True)` | Shields, units under a Rage or slowed by cold, units already locked on a crown tower or a building, the health of the strongest unit on each tile, and invisible, tunnelling and hidden units. |
 | `SpatialObsBuilder(card_status=True)` | Each card's evolution and hero status: all of yours from the start, and the opponent's as you see them played. |
 | `SpatialObsBuilder(unit_actions=True)` | What units are doing: charging, winding up or using an ability, Clone copies, and where a tunneller will come up. |
 | `SpatialObsBuilder(unit_identity=True)` | What each unit is, as its own `unit_ids` grid: a skeleton reads Skeleton whether the Witch or a Tombstone made it. `card_ids` says which card it came from. |

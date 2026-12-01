@@ -28,6 +28,7 @@ Every setting has a default, so you only pass the ones you want to change.
 | `n_envs` | `8` | Battles played at once. The battles run on your CPU, so this is usually what makes training faster. |
 | `device` | `"auto"` | `"auto"` uses your graphics card if PyTorch can see one, and the CPU otherwise. Or `"cuda"`, `"cpu"`. |
 | `threads` | half your cores, at most 8 | CPU threads for the network's maths. |
+| `vram_fraction` | `"auto"` | The share of the graphics card's memory training may use. `"auto"` is 80% on Windows, where a full card spills into system memory instead of failing, and no cap elsewhere. `None` is no cap. |
 | `save_dir` | `"runs/royalelearn"` | Where checkpoints and logs go. |
 | `resume` | `True` | Carry on from the newest checkpoint in `save_dir`. `False` refuses to start if one is there. |
 | `opponent` | `"random"` | `"random"`, `"noop"` or `"self"`. See [Opponents](../clash-royale/configuration-objects/opponents.md). |
@@ -49,8 +50,8 @@ Every setting has a default, so you only pass the ones you want to change.
 | Setting | Default | What it does |
 |---|---|---|
 | `steps_per_update` | `1024` | Decisions collected before each update. |
-| `ppo_batch_size` | `steps_per_update // 2` | Decisions used in each update. |
-| `ppo_minibatch_size` | `steps_per_update // 8` | Decisions per adjustment. Bigger uses more graphics memory. |
+| `ppo_batch_size` | `steps_per_update // 2` | Decisions behind each adjustment of the network. |
+| `ppo_minibatch_size` | `steps_per_update // 8` | How many decisions the graphics card works through at once. It doesn't change what's learned; bigger uses more graphics memory. |
 | `ppo_epochs` | `3` | Passes over each batch. |
 | `policy_lr` | `2e-4` | Learning rate of the policy. |
 | `critic_lr` | `2e-4` | Learning rate of the critic. |
@@ -90,9 +91,10 @@ checkpoint's folder.
 - `total_steps` is the run's total, not "this many more". `learn(1_000_000)` on a run that is
   already at 600,000 trains 400,000 more.
 - You can change the learning rates, `ppo_epochs`, the batch sizes, `ppo_ent_coef` and
-  `gae_gamma` between runs; it carries on and prints what changed.
-- If you change the network size, the opponent, `n_envs`, what the bot sees or what it can do, or
-  you update RoyaleGym, it refuses to carry on and says what differs.
+  `gae_gamma` between runs; it carries on, and prints a line saying the training settings changed.
+- If you change the network size, the opponent, `n_envs`, what the bot sees or what it can do,
+  or `seed`, update RoyaleGym, RoyaleSim, RoyaleLearn or PyTorch, or switch between the graphics
+  card and the processor, it refuses to carry on and says what differs.
 - If you change the deck or the reward inside `build_env`, it carries on training the old bot
   under the new setup, and prints one line that names what changed:
   `build_env makes a different environment from this run's last one: the decks.` Use a new

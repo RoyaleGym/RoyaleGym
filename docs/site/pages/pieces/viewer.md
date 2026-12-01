@@ -215,10 +215,10 @@ to draw something.
 - A recording holds only the recording player's hand. The opponent's shows as
   `hand: not in this source`.
 - The learning panel has been filled by a real training run, and RoyaleViser's README shows that
-  picture. Two tiles in it are not data.
-  `ELO vs pool` reads 1200 and `win rate` reads 0.0 % because a learner that is still training is
-  never played against the pool under its own name, so those two read the same whatever the run is
-  doing. Everything else on the panel is what the learner reported that minute. A status arrives
+  picture. `ELO vs pool` is a live rating from the training battles, starting at 1200, and
+  `win rate` is the newest version's score against the current best at the last test. Each shows
+  a dash until it has a value. Everything else on the panel is what the learner reported that
+  minute. A status arrives
   once per training iteration rather than once per step, so the panel shows how old the last one is
   beside its heading.
 

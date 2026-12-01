@@ -26,8 +26,9 @@ On macOS and Linux use `.venv/bin/python` in place of `.venv\Scripts\python`, fo
     ..\.venv\Scripts\python -c "from royalegym import RustEngine; print(RustEngine.build_digest())"
     ```
 
-    `True` from the first one means the engine is there. `False` means skip to problem 5. If the
-    second one raises instead of printing a hash, that is problem 1.
+    `True` from the first one means the engine is there. `False` means skip to problem 5. The
+    second prints a hash of the data the engine was built with. A stale build (problem 1) still
+    prints one: it is refused only when you construct `RustEngine()`.
 
 ## 1. The engine is older than the data files
 
@@ -49,14 +50,14 @@ RoyaleGym refuses to start rather than run a battle whose rules are half old and
 There is a second error that looks like this one, about the tiles a tower forbids:
 
 ```
-RuntimeError: the Rust engine and the action mask disagree on troop territory; rebuild with
-`maturin develop --release` after regenerating cards.json:
+RuntimeError: the Rust engine and the action mask disagree on troop territory. The engine read ...; the mask reads the one under data_dir() (...). Make them the same file: point ROYALESIM_DATA_DIR at that checkout's data/ folder, or build the engine in the checkout whose data you want:
 ```
 
 That one has a different cause. The engine and RoyaleGym are reading two different
 `cards.json` files. The engine reads the one in the RoyaleSim folder it was built in. RoyaleGym
-reads the one under `ROYALESIM_DATA_DIR`, or under `../RoyaleSim/data` when that is not set. Make
-them the same file: point `ROYALESIM_DATA_DIR` at the data folder of the checkout the engine was
+reads the one under `ROYALESIM_DATA_DIR` when it is set, otherwise the data the installed engine
+points to, and only then `../RoyaleSim/data`. So the usual cause is `ROYALESIM_DATA_DIR`
+pointing at a different checkout. Make them the same file: point `ROYALESIM_DATA_DIR` at the data folder of the checkout the engine was
 built in, or build the engine in the checkout whose data you want.
 
 **What to do.** For the first error, build again. From your `RoyaleSim` folder:
@@ -94,8 +95,9 @@ RoyaleGym `ecbb80b` on 2026-09-27. If `arena.json` is missing too, you see that 
 `MockEngine` it is the same message naming `arena.json`, with `python tools/extract_arena.py` as
 its command. With `RustEngine` it is a plain `No such file or directory` naming `arena.json`.
 
-**What it means.** A clone carries only `cards-15.535.json` in `data/derived/`; the lines below
-generate the rest. A fresh clone has no `cards.json`, no `arena.json` and no `globals.json`.
+**What it means.** A clone carries the committed card tables in `data/derived/`
+(`cards-15.535.json` and the newer clients' tables), but no `cards.json`, no `arena.json` and no
+`globals.json`: the lines below generate them.
 Generating them is a mandatory install step, not an optional one.
 
 **Note the third line.** The error message above is RoyaleGym's own, and it still tells you to
@@ -215,17 +217,17 @@ Two more reasons a viewer stays empty, in the order worth checking:
 **What you see.**
 
 ```
-ImportError: royalesim is not built (No module named 'royalesim'); run `maturin develop --release` in the sibling RoyaleSim checkout (../RoyaleSim) with the workspace venv active. The data has to be extracted BEFORE that build: arena.json is compiled in, and cards.json is read each time an engine is constructed; the "Install" section of the RoyaleGym README.md has both steps in order.
+ImportError: The battle engine (royalesim) is not installed (No module named 'royalesim'). Install it with the install line on https://royalegym.github.io/RoyaleGym/install/. To build it from a RoyaleSim checkout instead, follow docs/site/pages/build-from-source.md: the data is extracted first, then `maturin develop --release`.
 ```
 
-That is the message at RoyaleGym `ecbb80b`, 2026-09-27.
+That is the message in royalegym 0.1.31.
 
 **What it means.** Exactly what it says, with one wrong turning in it. The Rust engine was never
 built into the venv you are running, or you are running a different Python from the one you built
 into. Note that `import royalegym` itself still works. The package is designed to import without
 the engine.
 
-!!! tip "Read the middle clause, not just the command"
+!!! tip "Building from source: the data comes first"
     The part people skip is that the data has to be generated **before** the build. The build
     copies `arena.json` into the engine, so on a clone with no generated data it stops. With
     the arena generated but not the cards, the build works and the engine fails later, when it
@@ -342,18 +344,18 @@ the card count above, and this one, which tells two compiled engines apart:
 
 If any of them changed, something changed underneath you.
 
-## 8. The engine compiles, then the install refuses your Python
+## 8. The install refuses your Python
 
-**What you see.** `maturin develop --release` compiles the engine for several minutes, then stops
-at the install step with a line like this one, from a 4-CPU Linux machine on 2026-09-27:
+**What you see.** The engine builds and installs, and then Step 4's `pip install -e RoyaleGym`
+stops with a line like this one:
 
 ```
-Package 'royalesim' requires a different Python: 3.11.15 not in '>=3.12'
+Package 'royalegym' requires a different Python: 3.11.15 not in '>=3.12'
 ```
 
 **What it means.** The venv was made with a Python older than 3.12. `python -m venv .venv` uses
-whichever Python `python` is, and on that machine it was 3.11. Every package in the stack needs
-3.12 or newer.
+whichever Python `python` is, and on that machine it was 3.11. Every package in the stack except the
+engine needs 3.12 or newer.
 
 **What to do.** Delete the `.venv` folder and make it again with Python 3.12, from the `Royale`
 folder. Check the version before you build:

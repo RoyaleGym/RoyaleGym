@@ -23,8 +23,8 @@ These pieces are called **configuration objects**.
 | A [viewer](clash-royale/configuration-objects/viewer.md), optionally | Can I watch it? | none |
 
 If you build `ClashParallelEnv` yourself, pass `engine=RustEngine()`. Left out, the engine is
-`MockEngine`, a simple stand-in written in Python rather than the RoyaleSim engine, and the
-reward is a mix of winning, crowns, tower damage and elixir trades.
+`MockEngine`, a test stand-in that a normal install can't run, and the reward is a mix of
+winning, crowns, tower damage and elixir trades.
 
 The engine is the only piece written in Rust. Everything else is plain Python, so you can
 change a reward or an observation without building anything.

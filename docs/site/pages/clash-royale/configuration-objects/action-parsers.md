@@ -65,8 +65,9 @@ Fireball 576
 Archer 247
 ```
 
-Spells can go anywhere, so they have all 576 tiles. Troops and buildings fit only on your own
-half, plus the pocket a fallen enemy princess tower opens on their side. RoyaleLearn always picks from the legal moves, so you only need the mask if you write
+Most spells can go anywhere, so they have all 576 tiles. Troops and buildings fit only on your
+own half, plus the pocket a fallen enemy princess tower opens on their side, and so do the Log,
+the Barbarian Barrel, the Royal Delivery and Heal. RoyaleLearn always picks from the legal moves, so you only need the mask if you write
 your own bot or trainer.
 
 ## Ability Buttons
@@ -80,8 +81,9 @@ while that ability can be used. `make_env(heroes=[...])` turns the buttons on fo
 | Option | What it does |
 |---|---|
 | `TileActionParser(ability_buttons=True)` | Adds the hero and champion ability buttons. |
-| `TileActionParser(buildings="taps_where_the_building_stays")` | Only offers building taps where the building lands on the tile you chose. By default the game moves a building that doesn't fit to the nearest place it does. Not for RoyaleLearn: its start-up check refuses it when the deck has a building. |
+| `TileActionParser(buildings="taps_where_the_building_stays")` | Only offers building taps where the building lands on the tile you chose. By default the game moves a building that doesn't fit to the nearest place it does. Not for RoyaleLearn, which expects the default. Its start-up check refuses it only when a building is in hand at the moment it checks, so a deck with a building can still slip past. |
 | `TileActionParser(ui_buttons=True)` | Makes the mask match the game's screen. While a hero or champion is on the board, its ability button sits over a back corner of its owner's side, and a tap on those tiles lands on the button and places nothing. The mask then refuses those tiles for every card. A card dragged there still places, so this matches a bot that taps. One button covers the corner at x 0-1, and a second the corner at x 15-17 (`action.UI_BUTTON_TILES` lists the tiles). Off by default. |
+| `TileActionParser(hold_while_pending=True)` | When the environment delays commands (`command_delay_ticks`), a seat with a command still waiting is offered only "wait". Off by default. |
 | `HalfTileActionParser()` | Half-tile precision: 9217 moves instead of 2305. |
 
 !!! note "Which parsers RoyaleLearn can train"

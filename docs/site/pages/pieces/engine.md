@@ -165,9 +165,11 @@ Four reasons, and they are all "the battle itself is wrong or missing something"
 building sits in the wrong place. That is engine behaviour, so it is fixed here.
 
 **A mechanic is not modelled.** These are the ones the engine does not do yet, in plain words:
-morph, the push of most troops' own shots, like the Zappies', air units doing anything cleverer
-than flying straight at their target, and tower troops. Every evolution, hero form and
-champion's button of a ladder card runs. Rage and Heal load, but parts of how they work
+the morphs of event-only cards, the push of most troops' own shots, like the Zappies', air units
+doing anything cleverer than flying straight at their target, and tower troops. On the default
+card table, 42 evolutions, 16 hero forms and every champion's button run. The Hero Ice Wizard,
+the Hero Electro Wizard, the Evo Giant and the Evo Electro Giant need the 16.635 card table
+(`cards.CARD_TABLE`). Rage and Heal load, but parts of how they work
 are not measured yet. The 18 cards in `thin_slice` are the ones the engine has been checked on.
 For the other cards it loads from the 15.535 table, only some rules are measured against
 recordings, such as the Inferno damage ramp and the Mortar's minimum range.

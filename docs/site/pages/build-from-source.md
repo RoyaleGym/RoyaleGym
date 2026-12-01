@@ -18,8 +18,8 @@ short list of commands to check that it worked, with the output you should see.
 
 ## What you need first
 
-- **Python 3.12.** Older versions are not supported. An older Python compiles the
-  engine for several minutes and is only refused at the install step, so Step 1 checks the
+- **Python 3.12.** Older versions are not supported. The engine itself builds on an older
+  Python, but Step 4 then refuses to install RoyaleGym and the rest, so Step 1 checks the
   version first.
 - **Rust 1.80 or newer, with cargo.** Get it from [rustup.rs](https://rustup.rs). This is only
   needed to build the engine. If you cannot get Rust working, read
@@ -90,8 +90,8 @@ layout is not optional.
     .venv/bin/python -m pip install maturin pytest hypothesis ruff numpy msgspec
     ```
 
-The `--version` line must print 3.12 before you build. An older Python compiles the engine for
-several minutes and is only refused at the install step. If `python --version` already prints
+The `--version` line must print 3.12 before you build. On an older Python the engine still
+builds, and Step 4 then refuses to install RoyaleGym. If `python --version` already prints
 3.12, `python -m venv .venv` works too.
 
 [RoyaleImitate](https://github.com/RoyaleGym/RoyaleImitate) is what clones human players or a bot
@@ -114,8 +114,8 @@ folders, so it reads `..\.venv\Scripts\python`.
 
 ## Step 2: generate the card and arena data
 
-A clone carries only `cards-15.535.json` in `data/derived/`; these lines generate the rest,
-including the arena. The folders under `data/raw/cr-*/` are not in the repository either. The
+A clone carries the committed card tables in `data/derived/` but no `cards.json`; these lines
+generate it and the rest, including the arena. The folders under `data/raw/cr-*/` are not in the repository either. The
 engine will not build without the generated files.
 
 === "Windows"

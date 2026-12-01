@@ -37,9 +37,9 @@ so you can replace one and leave the other four alone.
 
 ## The engines
 
-`RustEngine` is the real one. `MockEngine` is a pure-Python stand-in that runs the whole API
-without the Rust build, which is useful before you have built anything and useless for anything
-about game fidelity.
+`RustEngine` is the real one. `MockEngine` is a pure-Python stand-in used to test RoyaleGym
+itself. It reads the 2018 card tables from a RoyaleSim checkout's data folder, so a normal
+install can't run it: use `RustEngine`.
 
 ::: royalegym.rust_engine
 

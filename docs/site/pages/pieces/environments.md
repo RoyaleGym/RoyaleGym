@@ -172,8 +172,9 @@ Your bot is told exactly which moves are legal before it picks one. Every observ
 tile it is not allowed to deploy on.
 
 Legality is a property of the **pair**, the card and the tile together. Elixir depends on the
-card. Where you may place depends on the card too: spells go anywhere, while troops and buildings
-need your own side, plus the pocket a fallen princess tower opens on the enemy's side. A mask that
+card. Where you may place depends on the card too: most spells go anywhere, while troops and
+buildings need your own side, plus the pocket a fallen princess tower opens on the enemy's side.
+The Log, the Barbarian Barrel, the Royal Delivery and Heal follow the troops' rule. A mask that
 could only say "this card" or "that tile" separately would happily suggest putting a Knight on the
 enemy king. This one cannot.
 
@@ -271,8 +272,7 @@ it. `RustEngine()` then raises an error that names the install page and the buil
 RoyaleSim checkout, so it only works from source, not in a `pip install`. It is a stand-in and not a second simulator: spells resolve instantly, there are no
 stuns or knockbacks, and cards run at base level. Fine for writing code, wrong for judging a bot.
 
-**[The learner](learner.md) trains on these environments, as of 2026-09-22, and no bot has
-been trained with it yet.** The environments also expose `action_masks()` in the form
+**[The learner](learner.md) trains on these environments.** The environments also expose `action_masks()` in the form
 MaskablePPO expects, so you can point an existing library at them instead if you prefer.
 
 ## Where the detail is

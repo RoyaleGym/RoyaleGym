@@ -61,9 +61,10 @@ expected, but only a little at a time, so one lucky batch can't wreck it.
 **Steps per update** (`steps_per_update`). How many decisions the trainer collects before it
 learns from them.
 
-**Batch and minibatch** (`ppo_batch_size`, `ppo_minibatch_size`). The decisions the trainer
-learns from in one update, and the smaller pieces it cuts them into for each adjustment. A
-bigger minibatch uses more of your graphics card's memory.
+**Batch and minibatch** (`ppo_batch_size`, `ppo_minibatch_size`). The batch is the decisions
+behind each adjustment of the network. The minibatch is how many of them the graphics card works
+through at once: it only changes how much of the card's memory training takes, not what it
+learns.
 
 **Epoch** (`ppo_epochs`). One pass over the batch. More epochs squeeze more out of each batch,
 but too many make the bot overfit to that batch.

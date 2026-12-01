@@ -42,7 +42,8 @@ engine's values, which follow the game's.
 | Princess towers | 3,052 hitpoints | One in front of each lane. Destroying one takes a crown. |
 | Order | king, left, right | The order of `tower_hp` and `tower_max_hp`, each from its owner's side. |
 
-Every card and tower is at level 11, the tournament standard.
+By default every card and tower is at level 11, the tournament standard.
+`DefaultStateMutator`'s `levels` and `tower_levels` set others.
 
 ## Winning
 
@@ -94,6 +95,7 @@ RoyaleGym writes card names without spaces. Most are the game's names run togeth
 | Furnace | `FirespiritHut` |
 | Giant Snowball | `Snowball` |
 | Guards | `SkeletonWarriors` |
+| Heal Spirit | `Heal` |
 | Ice Golem | `IceGolemite` |
 | Ice Spirit | `IceSpirits` |
 | Rune Giant | `GiantBuffer` |
@@ -106,6 +108,7 @@ RoyaleGym writes card names without spaces. Most are the game's names run togeth
 | Royal Ghost | `Ghost` |
 | Skeleton Barrel | `SkeletonBalloon` |
 | Sparky | `ZapMachine` |
+| Spirit Empress | `MergeMaiden` (her two forms: `MergeMaiden_Normal` and `MergeMaiden_Mounted`) |
 | Super Magic Archer | `SuperEliteArcher` |
 | Super Mini P.E.K.K.A | `SuperMiniPekka` |
 | The Log | `Log` |
@@ -116,7 +119,9 @@ RoyaleGym writes card names without spaces. Most are the game's names run togeth
 ## Evolutions and Heroes
 
 The cards you can play in their evolved form (`1` in `forms`), and in their hero form (`2`),
-on the same engine build as the card list below. Every champion's ability works too.
+on the default (15.535) card table and the same engine build as the card list below. Every
+champion's ability works too. The 16.635 card table adds the Hero Ice Wizard, the Hero Electro
+Wizard, the Evo Giant and the Evo Electro Giant.
 
 **Evolutions (42):** `AngryBarbarians`, `Archer`, `AxeMan`, `BabyDragon`, `Barbarians`, `Bats`, `BattleRam`, `BlowdartGoblin`, `Bomber`, `Cannon`, `ElectroDragon`, `Firecracker`, `FirespiritHut`, `Ghost`, `GoblinBarrel`, `GoblinCage`, `GoblinDrill`, `GoblinGiant`, `Hunter`, `IceSpirits`, `InfernoDragon`, `Knight`, `MegaKnight`, `MinionHorde`, `Mortar`, `Musketeer`, `Pekka`, `Princess`, `RageBarbarian`, `RoyalGiant`, `RoyalHogs`, `RoyalRecruits`, `SkeletonArmy`, `SkeletonBalloon`, `Skeletons`, `Snowball`, `Tesla`, `Valkyrie`, `Wallbreakers`, `Witch`, `Wizard`, `Zap`
 

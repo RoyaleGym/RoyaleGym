@@ -5,8 +5,7 @@
 ![tests](https://img.shields.io/badge/tests-green%2C%20and%20growing%20fast-2ea043?style=flat-square)
 ![torch](https://img.shields.io/badge/torch-optional%20extra-555?style=flat-square)
 
-**RoyaleLearn closed its training loop on 2026-09-22, and nobody has trained a bot with it
-yet.** Both halves matter, so here they are in order.
+**RoyaleLearn closed its training loop on 2026-09-22, and it has been in regular use since.**
 
 The command runs end to end: rollouts, gradient steps, a checkpoint with its manifest, a
 snapshot in the opponent pool, and a `resume` that reloads it in a fresh process. It needs
@@ -30,14 +29,10 @@ torch, which the plain install does not pull in. From the `Royale` folder:
 
 The commands on this page run from the `RoyaleLearn` folder, like the last line here.
 
-Every run so far has been a short test. An iteration is one round of playing battles and then
-learning from them. As of 2026-09-22 the longest run on the real engine had ten iterations,
-each a quarter of the usual size, and the smoke test that proves the loop closes has three. So
-nothing is known about how long a useful run takes, what it costs, or whether the bot it
-produces is any good.
+An iteration is one round of playing battles and then learning from them. The smoke test that
+proves the loop closes runs three.
 
-Around the loop is the boring half you would otherwise write yourself, and it has been tested
-far longer than the loop has: the settings file and its sanity checks, the run identity that a
+Around the loop is the part you would otherwise write yourself: the settings file and its sanity checks, the run identity that a
 resume is checked against, the networks, the code that turns an observation into numbers, the
 buffer that holds experience, the workers that collect battles, the ladder that rates one
 policy against another, the metrics output and the checkpoint store.

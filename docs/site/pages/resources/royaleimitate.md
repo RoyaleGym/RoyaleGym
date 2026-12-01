@@ -61,6 +61,6 @@ if __name__ == "__main__":
 (`digest`), so the student is sure to load exactly that file. `budget` is how far the student may
 drift from the teacher, and `coef` how hard it is pulled back; the pull adjusts itself to keep
 the student inside the budget. The two numbers here are RoyaleImitate's defaults, a starting
-point and not a recommendation; newer versions let you leave them out.
+point and not a recommendation, so you can leave both out.
 
 Every option is in the [RoyaleImitate guide](https://github.com/RoyaleGym/RoyaleImitate/blob/main/docs/guide.md).
