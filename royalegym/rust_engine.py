@@ -738,10 +738,11 @@ class RustEngine:
         rotation-mirror tests run under it so they keep measuring the symmetry of everything
         else.
 
-        ``ground_y_clamp``: None = the ledger's ``formation.GROUND_Y_CLAMP``
-        (``client16402_deploy_column_range``, the game's own, measured per side and
-        DELIBERATELY not the rotation of itself -- the range is a native unit tighter at
-        the river and half a row shorter at the back edge). ``deploy_column_range_own_frame``
+        ``ground_y_clamp``: None = the ledger's ``formation.GROUND_Y_CLAMP`` (the game's own
+        deploy column range, ``client16635_deploy_column_range_own_buildings`` from royalesim
+        0.1.59, measured per side and DELIBERATELY not the rotation of itself -- the range is a
+        native unit tighter at the river and half a row shorter at the back edge).
+        ``deploy_column_range_own_frame``
         is the seat-symmetric arm; ``none`` disables the clamp. It does NOT ride along with
         ``path_search``: the three knockback keys do, but the clamp is independent, so
         ``SymmetricRustEngine`` asks for it by name.
