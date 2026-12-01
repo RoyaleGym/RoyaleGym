@@ -1,9 +1,11 @@
-"""One game client's measured setup through RoyaleGym: ``make_env(client="15.535.29")``.
+"""One game client's measured setup through RoyaleGym: ``make_env(client=...)``.
 
 royalesim 0.1.33 ships ``client_arms(client)``: the calibration overrides that run a client's
-measured mechanics ("15.535.29", the older client; "16.402" gives {}, the ledger being the current
-client's), as JSON text per key. ``rust_engine.client_overrides`` decodes them into
-``calibration_overrides`` values, and ``make_env(client=...)`` builds its RustEngine with them.
+measured mechanics, as JSON text per key. Which clients there are is royalesim's (0.1.59 runs
+"15.535.29", an older client, and "16.402", whose arms are {}, the ledger being the current
+client's; a later release keeps only the current client and refuses the others by name).
+``rust_engine.client_overrides`` decodes them into ``calibration_overrides`` values, and
+``make_env(client=...)`` builds its RustEngine with them.
 
 One of them is ``match.TICK_ORDER``, in a section this package reads outside the engine (the
 elixir law, the clock), where an override is refused; this package does not read that key, so

@@ -245,10 +245,10 @@ GYM_ARMS: dict[str, str] = {
 
 def client_overrides(client: str) -> dict[str, Any]:
     """The ``calibration_overrides`` that run one game client's measured setup: royalesim's
-    ``client_arms(client)``, decoded (it gives JSON text per key). "15.535.29" (any
-    "15.535.<build>") is the older client's mechanics and its card tables' own values; "16.402"
-    gives {}, the ledger being the current client's. ValueError for any other client, and for
-    an engine without ``client_arms`` (royalesim 0.1.33 adds it). ``make_env(client=...)``
+    ``client_arms(client)``, decoded (it gives JSON text per key). Which clients there are is
+    royalesim's: the current client's setup is the ledger itself, so its arms are {}, and a
+    client it does not run is refused with a ValueError naming the ones it does. ValueError too
+    for an engine without ``client_arms`` (royalesim 0.1.33 adds it). ``make_env(client=...)``
     builds its engine with them."""
     if _core is None:
         raise ImportError(CORE_IMPORT_ERROR)
