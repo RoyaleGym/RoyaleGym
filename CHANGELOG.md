@@ -5,7 +5,7 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
-## Unreleased
+## 0.1.33 (2026-12-01)
 
 ### Fixed
 - Under a command delay, `MatchMemory` takes each play from the engine's report of its run
@@ -20,9 +20,9 @@ change the observation's shape; each such change is listed here.
   delay passes `runs=`.
 
 ### Changed
-- `RustEngine(calibration_overrides=...)` passes `match.DELAYED_PLAY_HAND` to the engine, where
-  it refused every `match` key but `match.TICK_ORDER`: the memory reads neither arm. So
-  `make_env(client="15.535.29")`, whose arms name it, runs on royalesim 0.1.60.
+- `RustEngine(calibration_overrides=...)` passes `match.DELAYED_PLAY_HAND` (a royalesim setting
+  after 0.1.59) to the engine, where it refused every `match` key but `match.TICK_ORDER`: the
+  memory follows either arm, so an override of it runs as given.
 
 ## 0.1.32 (2026-12-01)
 
