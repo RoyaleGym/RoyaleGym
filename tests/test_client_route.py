@@ -60,7 +60,7 @@ def _needs_client(name: str):
 
 
 def test_the_tick_order_goes_to_the_core_alone_and_nothing_here_reads_it():
-    assert frozenset({"match.TICK_ORDER"}) == OVERRIDE_CORE_ONLY
+    assert frozenset({"match.TICK_ORDER", "match.DELAYED_PLAY_HAND"}) == OVERRIDE_CORE_ONLY
     package = Path(royalegym.__file__).parent
     readers = [p.name for p in package.glob("*.py")
                if "TICK_ORDER" in p.read_text(encoding="utf-8") and p.name != "rust_engine.py"]
@@ -68,6 +68,11 @@ def test_the_tick_order_goes_to_the_core_alone_and_nothing_here_reads_it():
     # rust_engine.py names it once, in the allow-list itself; a second mention there is a read.
     engine_text = (package / "rust_engine.py").read_text(encoding="utf-8")
     assert engine_text.count("TICK_ORDER") == 1, "rust_engine.py reads match.TICK_ORDER"
+    # match.DELAYED_PLAY_HAND: no module names the key as a string, the way a read would.
+    quoted = [p.name for p in package.glob("*.py")
+              if '"match.DELAYED_PLAY_HAND"' in p.read_text(encoding="utf-8")
+              or '"DELAYED_PLAY_HAND"' in p.read_text(encoding="utf-8")]
+    assert quoted == ["rust_engine.py"], quoted
 
 
 def test_the_client_overrides_are_the_cores_arms_decoded():

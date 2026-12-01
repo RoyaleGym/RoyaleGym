@@ -643,6 +643,11 @@ class MatchMemory:
     still identical for the two seats of a mirrored battle, but not necessarily the
     order they happened in.
 
+    UNDER A COMMAND DELAY, with the engine's run reports (``observe``'s ``runs``, which the env
+    passes), a play is read from its run instead: the run is the public event, and the hand may
+    change before it (royalesim 0.1.60's match.DELAYED_PLAY_HAND = client16635_cycles_at_touch
+    cycles a delayed play's card at its touch). The own cycle still follows the own hand.
+
     AND A PRESS. An ability press (a hero's, a champion's) is paid from the bar and changes
     no hand slot, so it is read from the side's ``abilities`` rows instead, which name the
     same public event: a hero's charge turns spent, or a champion's button goes dark while
@@ -845,9 +850,15 @@ class MatchMemory:
 
         ``runs``, where the engine reports them (``RustEngine.step_commands_run``), are the
         delayed commands that ran or were dropped since the last observation, each ``(tick,
-        team, kind, what, reason)``. For a side with a command delay they replace ``presses``:
-        a press is charged when it RAN (reason 0), at the tick it ran, so one the engine
-        refused when it came to run it (its hero died while it waited) is never charged.
+        team, kind, what, reason)``. For a side with a command delay they replace ``presses``
+        AND the hand: a press or a play is charged when it RAN (reason 0), at the tick it ran,
+        so one the engine refused when it came to run (a hero dead, a point no longer legal)
+        is never charged, and the enemy sees a play at its run, the public event. The hand
+        cannot say it: under royalesim 0.1.60's match.DELAYED_PLAY_HAND =
+        client16635_cycles_at_touch a delayed play's card leaves the hand at its touch, which
+        the client does not show of an opponent (tests/test_delayed_play_hand.py). The own
+        cycle still follows the own hand, which the player sees; the enemy hand is not read at
+        all, so ``enemy_queue`` counts no enemy slot waiting for its refill.
         """
         if self.tick < 0 or state.tick < self.tick:
             self.seed(state, team)
@@ -877,19 +888,34 @@ class MatchMemory:
             # a command delay, the delay later, when it runs. A play is seen when its card
             # leaves the hand, which is when it runs: one the last state showed waiting runs
             # its ticks left after that state, and one accepted since runs the delay after.
-            waiting = list(self.waiting[side])
-            plays = []
-            for card in cards_that_left(hand, p.hand):
-                due = self.tick + self.delay[side]
-                for i, row in enumerate(waiting):
-                    if row[0] == 0 and row[1] == card:
-                        due = self.tick + row[4]
-                        del waiting[i]
-                        break
-                plays.append((min(max(due, self.tick), last), card))
+            by_runs = runs is not None and self.delay[side] > 0
+            left = [] if by_runs and side == 1 else cards_that_left(hand, p.hand)
+            if by_runs:
+                # What ran, from the engine: the plays it paid, at the tick it paid them. The own
+                # hand still names the own cycle (``cycled``), at the touch the player sees.
+                plays = [
+                    (min(max(tick, self.tick), last), what)
+                    for tick, who, kind, what, reason in runs
+                    if who == p.team and kind == "deploy" and reason == 0
+                ]
+                if side == 0:
+                    cycled = left
+            else:
+                waiting = list(self.waiting[side])
+                plays = []
+                for card in left:
+                    due = self.tick + self.delay[side]
+                    for i, row in enumerate(waiting):
+                        if row[0] == 0 and row[1] == card:
+                            due = self.tick + row[4]
+                            del waiting[i]
+                            break
+                    plays.append((min(max(due, self.tick), last), card))
+                if side == 0:
+                    cycled = None
             plays_by_side.append(plays)
             self.waiting[side] = list(p.pending)
-            if runs is not None and self.delay[side] > 0:
+            if by_runs:
                 # What ran, from the engine: the presses it paid, at the tick it paid them.
                 shown = before if before is not None else p.abilities
                 presses_by_side.append([
@@ -915,6 +941,7 @@ class MatchMemory:
             own_presses=presses_by_side[0],
             foe_presses=presses_by_side[1],
             producers=walking,
+            own_cycled=cycled,
         )
         if self.income is not None:
             self._income_settle(state, team)
@@ -923,7 +950,9 @@ class MatchMemory:
             self.own_fine = self.law.seed_fine(me.elixir_milli)
         if self.law.to_milli(self.foe_fine) != foe.elixir_milli:
             self.exact = False
-        self.foe_hand = list(foe.hand)
+        # Under a delay with run reports the enemy hand is not read: it changes at a touch the
+        # client does not show (``runs``).
+        self.foe_hand = [] if runs is not None and self.delay[1] > 0 else list(foe.hand)
         self.show_own_hand(me.hand, me.next_card)
 
     def show_own_hand(self, hand: Sequence[int], next_card: int) -> None:
@@ -961,6 +990,7 @@ class MatchMemory:
         foe_presses: Sequence[tuple[int, int]] = (),
         producers: tuple[Sequence[tuple[list[int], bool]], Sequence[tuple[list[int], bool]]]
         | None = None,
+        own_cycled: Sequence[int] | None = None,
     ) -> None:
         """Move to ``tick`` through the plays made since the last tick, each ``(tick, card)``,
         and the ability presses, each ``(tick, elixir)``: a press is paid from the bar like a
@@ -992,13 +1022,22 @@ class MatchMemory:
 
         ``producers`` is ``observe``'s own, with ``count_income`` on: each side's producers
         standing over this interval (``_income_interval``), whose payouts the bars take in.
+
+        ``own_cycled``, from ``observe`` under a command delay with run reports: the own cards
+        that left the hand in this interval, which go to the back of the own queue now, while
+        ``own_plays`` (what ran) are only paid. None: the own plays are both.
         """
         clock = (tick, regular_ticks, overtime)
         own_p, foe_p = producers if producers is not None else ((), ())
         self.own_fine, leaked = self._bar(self.own_fine, own_plays, own_presses, 0, *clock, own_p)
         self.foe_fine, _ = self._bar(self.foe_fine, foe_plays, foe_presses, 1, *clock, foe_p)
         self.leak_fine += leaked
-        for _, card in sorted(own_plays, key=lambda p: p[0]):
+        cycled = (
+            [card for _, card in sorted(own_plays, key=lambda p: p[0])]
+            if own_cycled is None
+            else list(own_cycled)
+        )
+        for card in cycled:
             # To the back of the queue; the head leaves when the next card arrives in the hand
             # (show_own_hand), which may be some ticks later.
             self.own_cycle.append(card)
@@ -1335,7 +1374,9 @@ def fair_fields(
     ``own_pending`` is the player's OWN commands accepted and not run yet, under a command
     delay (``PlayerState.pending``: [kind, what, x, y, ticks_left, cost] rows). A player
     knows its own taps, so it is fair: a hand slot whose card has a play waiting is flagged
-    and not affordable, and the bar a new play is paid from is the own bar less the waiting
+    and not affordable (under match.DELAYED_PLAY_HAND = client16635_cycles_at_touch the card
+    has left the hand at its touch, so none is), and the bar a new play is paid from is the own
+    bar less the waiting
     cost, as the engine accepts. The own bar itself stays unspent until a command runs, as
     the client's does. The enemy's waiting commands are never an input: the client shows
     an opponent's play only when it runs, and so does the enemy count.

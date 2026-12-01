@@ -758,9 +758,12 @@ class PlayerState(msgspec.Struct, frozen=True):
     # Under a command delay (RoyaleSim df69520): the side's commands accepted and not run yet,
     # in the order they run, each [kind, what, x, y, ticks_left, cost]: kind 0 a play (what
     # the catalogue card id, x and y the tap), kind 1 a button press (what the command slot,
-    # HAND_SIZE + button). The hand and ``elixir_milli`` change only when a command runs,
-    # as the client's do (measured on the live client); ``pending_cost`` is the elixir the
-    # waiting commands have spoken for, which the engine subtracts when it accepts another.
+    # HAND_SIZE + button). ``elixir_milli`` changes only when a command runs, as the client's
+    # does (measured on the live client). The hand does too under match.DELAYED_PLAY_HAND =
+    # cycles_at_run; under client16635_cycles_at_touch (royalesim 0.1.60, the client's) a play's
+    # card leaves the hand at its touch, the slot refilled at once. ``pending_cost`` is the
+    # elixir the waiting commands have spoken for, which the engine subtracts when it accepts
+    # another.
     # Empty and 0 with no delay, and from an engine before them.
     pending: list[list[int]] = []
     pending_cost: int = 0

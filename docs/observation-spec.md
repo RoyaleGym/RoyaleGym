@@ -385,7 +385,7 @@ full card list, which is larger and gives a wider vector. Read offsets from
 | 2–69 | `own_hand_cards` | 4(n+1) | 0/1 | hand slot card one-hot; index n = empty slot | fair |
 | 70–73 | `own_hand_cost` | 4 | 0..1 | hand slot elixir cost / MAX_MANA | fair |
 | 74–77 | `own_hand_affordable` | 4 | 0/1 | affordable right now: the bar less `own_pending_cost` pays it, and it has no play waiting | fair |
-| 78–81 | `own_hand_pending` | 4 | 0/1 | this slot's card has a play waiting to run (command delay, RoyaleSim df69520); the seat's own taps only | fair |
+| 78–81 | `own_hand_pending` | 4 | 0/1 | this slot's card has a play waiting to run (command delay, RoyaleSim df69520); the seat's own taps only. Always 0 under `match.DELAYED_PLAY_HAND = client16635_cycles_at_touch` (royalesim 0.1.60), where the card leaves the hand at its touch | fair |
 | 82 | `own_pending_cost` | 1 | 0..1 | elixir the own waiting commands hold / MAX_MANA | fair |
 | 83–99 | `own_next_card` | n+1 | 0/1 | cycle position 5 | fair |
 | 100–150 | `own_cycle_6_8` | 3(n+1) | 0/1 | cycle positions 6, 7, 8; index n = not deduced yet | fair |
@@ -519,7 +519,10 @@ those four out of the hand as a set; `SpatialObsBuilder(enemy_queue=True)` appen
   5 (its next card) first. Index n means not deduced: no play has reached that position yet.
 
 While played slots wait for their refill (one slot per refill period, a rule of the clock), that
-many more cards are behind the hand, and the queue reaches that much further back. Nothing is
+many more cards are behind the hand, and the queue reaches that much further back. Under a
+command delay that is not counted: a delayed play's card can leave the enemy hand at a touch the
+client does not show (royalesim 0.1.60's `match.DELAYED_PLAY_HAND`), so the memory takes each play
+from its run and does not read the enemy hand. Nothing is
 deduced once the elixir count is not exact (`MatchMemory.exact`), since a missed play would shift
 every position. Only the enemy's plays are logged; the own cycle has its own fields.
 

@@ -185,8 +185,10 @@ CHAMPIONS_BEFORE_THE_COLUMN = frozenset({
 OVERRIDE_READ_HERE = frozenset({"match", "time"})
 #: Keys of an ``OVERRIDE_READ_HERE`` section that this package does NOT read, so an override of
 #: one goes to the core alone: the order of a tick's phases, which a client's setup selects
-#: (``client_overrides``). Every other key of those sections stays refused.
-OVERRIDE_CORE_ONLY = frozenset({"match.TICK_ORDER"})
+#: (``client_overrides``), and when a delayed play's card leaves the hand (royalesim 0.1.60),
+#: which the memories do not read: under a delay they take each play from the engine's report of
+#: its run (``MatchMemory.observe``). Every other key of those sections stays refused.
+OVERRIDE_CORE_ONLY = frozenset({"match.TICK_ORDER", "match.DELAYED_PLAY_HAND"})
 #: Keys the action mask FOLLOWS: an override of one is applied to the engine's own
 #: calibration too, so ``rules()`` state the arm the core runs, and the mask implements
 #: every arm ``DeployRules`` accepts for it (tests/test_troop_tower_taps.py). Any OTHER key
@@ -1058,9 +1060,12 @@ class RustEngine:
     def set_command_delay_ticks(self, delay: int | tuple[int, int]) -> None:
         """THE COMMAND DELAY, in ticks, from the next ``reset`` on: an int for both seats, or
         (Blue, Red). A play or press accepted on tick T runs on T + delay, checked again in
-        full then; until it runs the card stays in hand, the bar unspent, and the card or
-        button refuses another command (CARD_PENDING). 0, the default, runs every command at
-        once. The live client's is measured at 21-22 ticks (RoyaleSim df69520).
+        full then; until it runs the bar is unspent and a card or button with a command
+        waiting refuses another (CARD_PENDING). Under match.DELAYED_PLAY_HAND = cycles_at_run
+        the card stays in hand until then; under client16635_cycles_at_touch (royalesim
+        0.1.60, the client's) it leaves at its touch, so another card can be played while it
+        waits. 0, the default, runs every command at once. The live client's is measured at
+        21-22 ticks (RoyaleSim df69520).
 
         A delay above 0 needs an engine that has it and can name its refusal: refused here,
         not at the first refused command."""

@@ -5,6 +5,25 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
+## Unreleased
+
+### Fixed
+- Under a command delay, `MatchMemory` takes each play from the engine's report of its run
+  (`RustEngine.step_commands_run`, which the env hands every builder) instead of from the hand
+  changing. With royalesim 0.1.60's `match.DELAYED_PLAY_HAND = client16635_cycles_at_touch` a
+  delayed play's card leaves the hand at its touch, so the memory charged plays before they were
+  paid and stopped counting exactly, the enemy memory saw a play before its units appeared, an
+  enemy evolution or hero went unseen (`card_status`), a play refused when it came to run was
+  charged, and a memory started while a play waited never charged it. The own cycle still follows
+  the own hand. Under a delay the enemy's hand is no longer read at all, so `enemy_queue` counts
+  no enemy slot waiting for its refill there. A caller that drives the memory itself under a
+  delay passes `runs=`.
+
+### Changed
+- `RustEngine(calibration_overrides=...)` passes `match.DELAYED_PLAY_HAND` to the engine, where
+  it refused every `match` key but `match.TICK_ORDER`: the memory reads neither arm. So
+  `make_env(client="15.535.29")`, whose arms name it, runs on royalesim 0.1.60.
+
 ## 0.1.32 (2026-12-01)
 
 ### Changed

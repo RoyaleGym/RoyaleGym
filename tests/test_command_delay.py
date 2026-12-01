@@ -7,7 +7,10 @@ WHAT IT CHECKS
        only the no-op.
     c. The engine's own mask (the default) agrees with ``check_deploy`` over
        the whole action space at every state where a command waits: the waiting card and
-       button refused (CARD_PENDING), the bar less what the waiting commands spoke for.
+       button refused (CARD_PENDING), the bar less what the waiting commands spoke for. Under
+       match.DELAYED_PLAY_HAND = client16635_cycles_at_touch (royalesim 0.1.60's default) the
+       waiting card has already left the hand, so no tap meets it: the check is then that it
+       left (tests/test_delayed_play_hand.py has the memory under both arms).
     d. Each seat's MatchMemory stays exact through a battle played under a delay: its
        enemy count equals the engine's bar at every step, plays paid at the tick they run.
 
@@ -96,12 +99,14 @@ def test_the_held_mask_offers_only_the_noop_while_a_command_waits():
 def test_the_engines_own_mask_agrees_with_the_engine_while_commands_wait():
     parser = TileActionParser()
     env = ClashParallelEnv(RustEngine(), action_parser=parser, command_delay_ticks=DELAY)
-    seen = {"states": 0, "refused_pending": 0}
+    at_touch = _shipped_play_hand() == "client16635_cycles_at_touch"
+    seen = {"states": 0, "refused_pending": 0, "left_at_touch": 0}
 
     def on_state(obs):
         state = env.battle_state
         for team in (0, 1):
-            if not state.players[team].pending or seen["states"] >= 30:
+            p = state.players[team]
+            if not p.pending or seen["states"] >= 30:
                 continue
             seen["states"] += 1
             bad = mask_disagreements(env.engine, parser, state, team)
@@ -111,10 +116,27 @@ def test_the_engines_own_mask_agrees_with_the_engine_while_commands_wait():
                 if env.engine.check_deploy(parser.parse(a, state, team))
                 == DeployStatus.CARD_PENDING
             )
+            seen["left_at_touch"] += sum(
+                1 for row in p.pending if row[0] == 0 and row[1] not in p.hand
+            )
 
     _play(env, np.random.default_rng(2), 400, on_state)
     assert seen["states"] >= 10, seen
-    assert seen["refused_pending"] > 0, "no tap met a waiting card: the check saw no pending"
+    if at_touch:
+        assert seen["left_at_touch"] > 0, "no waiting play's card had left the hand"
+        assert seen["refused_pending"] == 0, seen
+    else:
+        assert seen["refused_pending"] > 0, "no tap met a waiting card: the check saw no pending"
+
+
+def _shipped_play_hand() -> str:
+    """The compiled ledger's match.DELAYED_PLAY_HAND, ``cycles_at_run`` where it has none (the
+    rule of every engine before royalesim 0.1.60)."""
+    import json
+
+    ledger = json.loads(getattr(_core, "EMBEDDED_CALIBRATION_JSON", "{}") or "{}")
+    entry = ledger.get("match", {}).get("DELAYED_PLAY_HAND")
+    return str(entry["value"]) if isinstance(entry, dict) else "cycles_at_run"
 
 
 #: Named, not drawn: a drawn deck may hold a card that pays the OPPONENT elixir (an Elixir

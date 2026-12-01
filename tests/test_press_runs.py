@@ -73,11 +73,25 @@ def test_a_press_that_ran_is_charged_its_price():
 
 
 def test_the_own_side_and_plays_in_the_report_charge_no_enemy_press():
+    """An own press charges nothing on the enemy count, and a play's run is charged as the PLAY
+    it is: its card's cost, never the press's price, although its ``what`` (a card id) reads as
+    this button's slot if misread. Under a delay the report names the plays too
+    (tests/test_delayed_play_hand.py)."""
+    eng, at = _states()
+    assert eng.cards()[SLOT].elixir != PRICE, "vacuous: the card costs what the press does"
     nothing = _count_after([], presses=())
-    # A play's ``what`` is a card id, here one that reads as this button's slot if misread.
-    other = _count_after([(122, 0, "ability", SLOT, 0), (122, 1, "deploy", SLOT, 0)],
-                         presses=(1,))
-    assert other == nothing
+    own_only = _count_after([(122, 0, "ability", SLOT, 0)], presses=(1,))
+    assert own_only == nothing
+    m = _memory(eng, at)
+    m.observe(at(110), 0, presses=[(1, BUTTON)], runs=[])
+    m.observe(at(130), 0, presses=[],
+              runs=[(122, 0, "ability", SLOT, 0), (122, 1, "deploy", SLOT, 0)])
+    assert m.foe_recent == [SLOT], "the run was not seen as a play of its card"
+    assert m.foe_plays == 1
+    # A 4-elixir card on a counted bar of about 3.5: the count floors at zero and says so,
+    # which a press at its price (2) would not do.
+    assert m.unaffordable == [0, 1]
+    assert nothing - m.enemy_elixir_milli() != PRICE * 1000
 
 
 def test_without_a_report_the_accepted_press_is_charged_when_due():
