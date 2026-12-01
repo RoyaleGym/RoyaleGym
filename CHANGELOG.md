@@ -5,20 +5,14 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
-## Unreleased
-
-### Added
-- The action mask follows `placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS` (royalesim 0.1.55). Under
-  `client16635_can_place_on_buildings` the Log, the Barbarian Barrel and the Royal Delivery may be
-  tapped on no-deploy ground (their own king tower's block, the back-row strips), while water,
-  the river band and every standing enemy tower's no-deploy area still refuse them, and the spell
-  clamp judges their taps the same way. Under `refuse`, royalesim 0.1.55's default and the rule of
-  an engine without the key, no card goes there. The Heal and every troop keep the test.
-  `DeployRules.spell_as_deploy_no_deploy_cells` says which; `RustEngine(calibration_overrides=...)`
-  follows an override of it instead of leaving the mask on the other arm. MockEngine refuses
-  no-deploy ground to every card, and says so.
+## 0.1.32 (2026-12-01)
 
 ### Changed
+- royalesim 0.1.59, which plays more of client 16.635's rules (its release notes list each one).
+  Every example on the site prints the same numbers. royalesim 0.1.57 changed the card data, so a
+  snapshot bank or a `save_state()` battle saved on royalesim 0.1.56 or older is refused: save your
+  starts again. A bank that loads still plays by the engine settings it was saved with, so one
+  saved on 0.1.57 or 0.1.58 plays the newer releases' rules the old way.
 - A plain `RustEngine` moves a troop tapped out of its territory to the nearest legal tile, as
   client 16.635 does (`placement.ILLEGAL_TROOP_TAP = client16635_nearest_legal_tile`), not back
   along its column (client 15.535.29's clamp, RoyaleGym's arm since 0.1.23). The action mask
@@ -30,6 +24,17 @@ change the observation's shape; each such change is listed here.
   `touched_cells`. That setting comes after royalesim 0.1.59; its other rule, `client16635_own_cell`,
   moves most illegal troop and building taps instead of refusing them, while the action mask still
   judges a tap by every cell it touches. `DeployRules.tap_refusal` says which rule the mask runs.
+
+### Added
+- The action mask follows `placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS` (royalesim 0.1.55). Under
+  `client16635_can_place_on_buildings` the Log, the Barbarian Barrel and the Royal Delivery may be
+  tapped on no-deploy ground (their own king tower's block, the back-row strips), while water,
+  the river band and every standing enemy tower's no-deploy area still refuse them, and the spell
+  clamp judges their taps the same way. Under `refuse`, royalesim 0.1.55's default and the rule of
+  an engine without the key, no card goes there. The Heal and every troop keep the test.
+  `DeployRules.spell_as_deploy_no_deploy_cells` says which; `RustEngine(calibration_overrides=...)`
+  follows an override of it instead of leaving the mask on the other arm. MockEngine refuses
+  no-deploy ground to every card, and says so.
 
 ## 0.1.31 (2026-11-20)
 
