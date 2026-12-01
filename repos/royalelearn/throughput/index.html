@@ -4057,7 +4057,8 @@ card after the first. On a Slurm cluster that means one node with <code>--gres=g
   minibatches' forward and backward passes, and gathering their rows, are shared out.</li>
 <li><code>time/update_sync</code> is the seconds the cards spend exchanging weights and gradients.</li>
 <li>The update's own diagnostics (<code>ppo/kl</code> and the rest) are added up over all the cards, so they
-  describe the whole batch. What an extension's loss terms measure is the first card's share.</li>
+  describe the whole batch. So is what an extension's loss terms measure, where a term hands
+  its sums over; otherwise it is the first card's share.</li>
 <li>A run on several cards is not bit-identical to the same run on one, so <code>determinism.tier</code>
   run_exact refuses it. The setting is not part of the run's identity, so a run can resume on a
   different number of cards.</li>

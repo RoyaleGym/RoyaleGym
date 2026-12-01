@@ -4121,8 +4121,8 @@
   which clips and steps, and the parameters are broadcast back. Rank 0's weights reach the
   helpers at the start of every update, so a resume, a rollback or starting weights need nothing
   more. The update's diagnostics (<code>ppo/kl</code> and the rest) are every rank's sums added up on rank 0,
-  so they describe the whole batch; the ratio invariant and the extension terms' measurements are
-  rank 0's own. A debug iteration compares each helper's first minibatch with rank 0's gather of
+  so they describe the whole batch, as are the extension terms' measurements where a term hands
+  them over (<code>measurement_tensors</code>); the ratio invariant is rank 0's own. A debug iteration compares each helper's first minibatch with rank 0's gather of
   the same cells. The ranks join their process group together once every helper has built,
   each helper holds its allocator to the run's <code>vram_fraction</code>, and on NCCL a collective that
   times out raises in rank 0 (blocking wait) and a broken group is aborted rather than destroyed.
@@ -4131,6 +4131,10 @@
   has not yet run on several GPUs (NCCL).</li>
 <li><code>RunContext.learner_rank</code> and <code>learner_world</code>: which rank an extension's terms are built on,
   so a term that draws rows of its own can draw a different stream on each.</li>
+<li>An actor-loss term may define <code>measurement_tensors()</code>: the tensors its <code>finish</code> reads, made in
+  <code>begin</code>. Under <code>rollout.learner_gpus</code> the update sums them over the ranks, in place, before
+  rank 0's <code>finish</code>, so the term measures the whole batch; a term without it reports rank 0's
+  share.</li>
 <li><code>Batch.shard</code>, <code>RectBuffer(attach=True)</code>, <code>replica_columns</code> / <code>take_replica_columns</code> and
   <code>learn.transform.attach_policy_transform</code>, which the helper ranks are built from.</li>
 </ul>
