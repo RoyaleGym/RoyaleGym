@@ -61,13 +61,16 @@ from royalegym.protocol import (
 )
 from royalegym.rust_engine import (
     CORE_IMPORT_ERROR,
+    GYM_ARMS,
     OVERRIDE_FOLLOWED,
     RustEngine,
     core_available,
 )
 from royalegym.state_mutator import DefaultStateMutator
 
-CLAMP = "client15535_clamp_to_legal_edge"
+#: RoyaleGym's own troop arm (``GYM_ARMS``), and client 15.535.29's, which RoyaleSim may drop.
+CLAMP = "client16635_nearest_legal_tile"
+OLD_CLAMP = "client15535_clamp_to_legal_edge"
 SPELL_CLAMP = "client16402_clamp_to_legal_edge"
 TROOP_KEY = "placement.ILLEGAL_TROOP_TAP"
 SPELL_KEY = "spells.ILLEGAL_SPELL_TAP"
@@ -100,9 +103,11 @@ def _ledger_with(key, value, arms):
     ],
 )
 def test_the_arm_is_read_from_the_ledger_and_an_unknown_one_refused(key, arms, clamp, field):
-    assert arms == ("refuse", clamp)
-    for value, want in ((None, "refuse"), ("refuse", "refuse"), (clamp, clamp)):
-        assert getattr(DeployRules.load(_ledger_with(key, value, arms)), field) == want
+    assert arms[0] == "refuse"
+    assert clamp in arms
+    assert getattr(DeployRules.load(_ledger_with(key, None, arms)), field) == "refuse"
+    for value in arms:
+        assert getattr(DeployRules.load(_ledger_with(key, value, arms)), field) == value
     with pytest.raises(NotImplementedError, match=key.split(".")[1]):
         DeployRules.load(_ledger_with(key, "teleport_to_the_king", arms))
 
@@ -357,6 +362,22 @@ def _needs(key):
     return ledger[name]["value"]
 
 
+def _listed(key) -> list[str]:
+    """The arms this engine's ledger lists for ``key``: its candidates, and its value."""
+    section, name = key.split(".")
+    entry = Calibration.load().raw.get(section, {}).get(name, {})
+    listed = list(entry.get("candidates") or [])
+    return listed + ([entry["value"]] if entry.get("value") not in listed else [])
+
+
+def _needs_arm(key, arm):
+    """Skip unless this engine's ledger has ``key`` and lists ``arm`` (RoyaleSim drops an older
+    client's arm from the candidates when it removes it)."""
+    _needs(key)
+    if arm not in _listed(key):
+        pytest.skip(f"SKIPPED, NOT PASSED: this engine no longer lists {key} = {arm}")
+
+
 @needs_engine
 def test_on_rustengine_the_clamps_leave_every_cards_placement_alone():
     """The tunnel probe asks whether the enemy half is a card's territory, and under the troop
@@ -379,11 +400,12 @@ def test_on_rustengine_the_clamps_leave_every_cards_placement_alone():
     ("deck", "overrides", "refused"),
     [
         (DECK, {TROOP_KEY: CLAMP, SPELL_KEY: "refuse"}, {"troop": "refuse"}),
+        (DECK, {TROOP_KEY: OLD_CLAMP, SPELL_KEY: "refuse"}, {"troop": "refuse"}),
         (SPELL_DECK, {TROOP_KEY: "refuse", SPELL_KEY: SPELL_CLAMP}, {"spell": "refuse"}),
         (MIXED_DECK, {TROOP_KEY: CLAMP, SPELL_KEY: SPELL_CLAMP},
          {"troop": "refuse", "spell": "refuse"}),
     ],
-    ids=["troop-clamp", "spell-clamp", "both"],
+    ids=["troop-clamp", "old-troop-clamp", "spell-clamp", "both"],
 )
 @pytest.mark.parametrize("parser_cls", [TileActionParser, HalfTileActionParser])
 @pytest.mark.parametrize("down", [False, True], ids=["princesses-up", "blue-princess-down"])
@@ -395,8 +417,8 @@ def test_on_rustengine_the_real_clamps_agree_with_the_mask(
     nothing else disagrees. Graded as if the arms were refuse, the same battle disagrees
     wherever a clamp accepts, for every card in the hand a clamp moves, which is what makes
     the first assertion say something."""
-    for key in overrides:
-        _needs(key)
+    for key, arm in overrides.items():
+        _needs_arm(key, arm)
     engine, parser = _board(parser_cls, DOWN if down else None, deck, overrides)
     state = engine.state()
     rules = parser.oracle.rules
@@ -408,8 +430,8 @@ def test_on_rustengine_the_real_clamps_agree_with_the_mask(
     hand = _hand(engine, team)
     moved = {hand[parser.parse(a, state, team).hand_slot] for a, _, _ in found}
     cards = {c.name: c for c in parser.oracle.cards}
-    clamped_laws = {True} if overrides[TROOP_KEY] == CLAMP else set()
-    clamped_laws |= {False} if overrides[SPELL_KEY] == SPELL_CLAMP else set()
+    clamped_laws = {True} if overrides[TROOP_KEY] != "refuse" else set()
+    clamped_laws |= {False} if overrides[SPELL_KEY] != "refuse" else set()
     want = {n for n in hand if _laws(parser.oracle, cards[n]) in clamped_laws}
     assert moved == want, (moved, want)
     assert len(found) > 20 * len(want), len(found)
@@ -426,7 +448,8 @@ def test_on_rustengine_an_override_of_the_arm_reaches_the_rules(key, arms, field
     (``rust_engine.GYM_ARMS``), and an override of either arm reaches the rules."""
     shipped = _needs(key)
     assert shipped == "refuse"
-    clamp = next(a for a in arms if a != shipped)
-    assert getattr(RustEngine().rules(), field) == clamp
-    for arm in arms:
+    assert getattr(RustEngine().rules(), field) == GYM_ARMS[key]
+    listed = [arm for arm in arms if arm in _listed(key)]
+    assert {"refuse", GYM_ARMS[key]} <= set(listed), listed
+    for arm in listed:
         assert getattr(RustEngine(calibration_overrides={key: arm}).rules(), field) == arm

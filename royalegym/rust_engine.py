@@ -234,7 +234,9 @@ OVERRIDE_FOLLOWED = frozenset(
 #: parameters differ from the engine's, so a parameter would strand every run and bot saved
 #: before them (RoyaleLearn, measured 2026-10-10). Trace headers carry them with the overrides.
 GYM_ARMS: dict[str, str] = {
-    "placement.ILLEGAL_TROOP_TAP": "client15535_clamp_to_legal_edge",
+    # Client 16.635's troop move since RoyaleGym 0.1.32 (0.1.23 to 0.1.31 passed client 15.535.29's
+    # column clamp). A ledger that does not list it as a candidate gets none, and runs refuse.
+    "placement.ILLEGAL_TROOP_TAP": "client16635_nearest_legal_tile",
     "spells.ILLEGAL_SPELL_TAP": "client16402_clamp_to_legal_edge",
 }
 

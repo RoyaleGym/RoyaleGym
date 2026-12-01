@@ -1090,10 +1090,14 @@ SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = (NO_DEPLOY_REFUSED, ROLLING_SKIPS_NO_DEPLOY)
 #: not implement it, so a ledger at it is refused here and an override of it by RustEngine.
 TOUCHED_CELLS = "touched_cells"
 TAP_REFUSAL = (TOUCHED_CELLS,)
-#: placement.ILLEGAL_TROOP_TAP arms (RoyaleSim 0.1.29). Under the clamp the engine accepts a TROOP
-#: card (by kind) tapped out of its territory, moving the tap back along its tile column to the
-#: first legal tile; the mask keeps refusing such taps (``action.mask_disagreements``).
-ILLEGAL_TROOP_TAP = ("refuse", "client15535_clamp_to_legal_edge")
+#: placement.ILLEGAL_TROOP_TAP arms (RoyaleSim 0.1.29). Under either moving arm the engine accepts a
+#: TROOP card (by kind) tapped out of its territory: "client15535_clamp_to_legal_edge" moves the tap
+#: back along its tile column to the first legal tile, "client16635_nearest_legal_tile" (client
+#: 16.635, RoyaleGym's own arm since 0.1.32, ``rust_engine.GYM_ARMS``) to the legal tile centre
+#: nearest the tap. Both move exactly the taps refused out of territory, and the mask keeps
+#: refusing those (``action.mask_disagreements``), so it is the same under every arm.
+NEAREST_LEGAL_TILE = "client16635_nearest_legal_tile"
+ILLEGAL_TROOP_TAP = ("refuse", "client15535_clamp_to_legal_edge", NEAREST_LEGAL_TILE)
 #: placement.ENEMY_BUILDING_TAPS arms. A moving arm moves a troop tap off an ENEMY building's box
 #: by the ring search, as off an own one (state.rs relocate_off_own_crown_tower, read only when a
 #: tower or building relocation runs), and anchors every building's box on the grid: the half-tile

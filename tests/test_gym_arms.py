@@ -42,7 +42,7 @@ from royalegym.rust_engine import (
     gym_arms,
 )
 
-TROOP_KEY, CLAMP = "placement.ILLEGAL_TROOP_TAP", "client15535_clamp_to_legal_edge"
+TROOP_KEY, CLAMP = "placement.ILLEGAL_TROOP_TAP", "client16635_nearest_legal_tile"
 SPELL_KEY, SPELL_CLAMP = "spells.ILLEGAL_SPELL_TAP", "client16402_clamp_to_legal_edge"
 needs_engine = pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 

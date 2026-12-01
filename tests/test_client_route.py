@@ -11,7 +11,10 @@ it goes to the core alone (``OVERRIDE_CORE_ONLY``). Every other key of those sec
 refused.
 
 SKIPS
-    The engine tests need the engine and royalesim 0.1.33's ``client_arms``. Not a pass without.
+    The engine tests need the engine and royalesim 0.1.33's ``client_arms``, and the client tests an
+    engine that still runs client 15.535.29: RoyaleSim keeps only the current client's rules, and
+    once it drops an older client its ``client_arms`` refuses that name, which ``make_env`` passes
+    on. Not a pass without.
 """
 
 from __future__ import annotations
@@ -46,6 +49,16 @@ def _needs_client_arms():
     return royalesim
 
 
+def _needs_client(name: str):
+    """Skip unless this engine still runs client ``name``."""
+    royalesim = _needs_client_arms()
+    try:
+        royalesim.client_arms(name)
+    except ValueError as exc:
+        pytest.skip(f"SKIPPED, NOT PASSED: this royalesim no longer runs client {name}: {exc}")
+    return royalesim
+
+
 def test_the_tick_order_goes_to_the_core_alone_and_nothing_here_reads_it():
     assert frozenset({"match.TICK_ORDER"}) == OVERRIDE_CORE_ONLY
     package = Path(royalegym.__file__).parent
@@ -58,7 +71,7 @@ def test_the_tick_order_goes_to_the_core_alone_and_nothing_here_reads_it():
 
 
 def test_the_client_overrides_are_the_cores_arms_decoded():
-    royalesim = _needs_client_arms()
+    royalesim = _needs_client(CLIENT)
     raw = royalesim.client_arms(CLIENT)
     got = client_overrides(CLIENT)
     assert got == {k: json.loads(v) for k, v in raw.items()}
@@ -78,7 +91,7 @@ def test_another_match_key_is_still_refused():
 def test_make_env_runs_the_clients_setup():
     """The engine runs every arm of the client's setup (the core holds them all), the mask's
     rules follow the ones it reads, and the mask agrees with the engine on both seats."""
-    _needs_client_arms()
+    _needs_client(CLIENT)
     want = client_overrides(CLIENT)
     env = make_env(client=CLIENT)
     engine = env.engine

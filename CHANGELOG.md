@@ -19,6 +19,13 @@ change the observation's shape; each such change is listed here.
   no-deploy ground to every card, and says so.
 
 ### Changed
+- A plain `RustEngine` moves a troop tapped out of its territory to the nearest legal tile, as
+  client 16.635 does (`placement.ILLEGAL_TROOP_TAP = client16635_nearest_legal_tile`), not back
+  along its column (client 15.535.29's clamp, RoyaleGym's arm since 0.1.23). The action mask
+  refuses such taps under every arm, so a masked policy plays exactly as before; only an
+  unmasked or scripted tap lands elsewhere. An override can still select the old arm while
+  royalesim lists it. `make_env(client="15.535.29")` is passed to royalesim, which keeps only
+  the current client's rules and will refuse that name once it drops it.
 - `RustEngine` refuses `calibration_overrides={"placement.TAP_REFUSAL": ...}` for any rule but
   `touched_cells`. That setting comes after royalesim 0.1.59; its other rule, `client16635_own_cell`,
   moves most illegal troop and building taps instead of refusing them, while the action mask still
