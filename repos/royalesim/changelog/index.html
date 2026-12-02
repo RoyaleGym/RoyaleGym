@@ -2225,6 +2225,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0164-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.64 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0163-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.63 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0162-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4008,6 +4030,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0164-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.64 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0163-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.63 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0162-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4728,6 +4772,32 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0164-2026-12-02">0.1.64 (2026-12-02)<a class="headerlink" href="#0164-2026-12-02" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Arrows: each wave is ten projectiles on a ring, each with one draw of the battle generator (30 per cast), landing on
+  its own tick and dealing damage about its ring point, as the client does (<code>spells.WAVE_AREA_MODEL =
+  "client16635_ring_chain"</code>). Saves from earlier builds are refused: the card data carries the volley.</li>
+<li>The ring is not mirrored between the two seats (each cast draws its own), so <code>spells.WAVE_AREA_MODEL</code> joins the
+  settings a seat-symmetric setup selects: <code>"single_disc_one_hit_per_wave"</code>, the old behaviour, through
+  <code>calibration_overrides</code>.</li>
+</ul>
+<h2 id="0163-2026-12-02">0.1.63 (2026-12-02)<a class="headerlink" href="#0163-2026-12-02" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>match.DELAYED_PLAY_HAND</code> now defaults to <code>"client16635_cycles_at_touch"</code>. With a command delay, a played card
+  leaves the hand at the touch, as a play at once does, so the card it brings in can be played before the first play
+  runs; the elixir is spent and the units go down when the play runs. Without a command delay nothing changes. Pass
+  <code>calibration_overrides={"match.DELAYED_PLAY_HAND": "cycles_at_run"}</code> for the old behaviour. The live client's own
+  hand display still cycles a waiting play's card when the play runs.</li>
+<li>The Hero Knight's taunt takes the enemies within its reach as it starts, and no enemy that comes within it later in
+  its 1.1 seconds.</li>
+<li>A standing Hero Ice Wizard cube is an obstacle for pathfinding, as a building is: troops route around its cells
+  (<code>pathfinding.ICE_CUBE_REPLAN</code>, new value <code>"client16635_occluder_box"</code>).</li>
+<li>A battle or bank saved by 0.1.62 loads on 0.1.63 and keeps the <code>match.DELAYED_PLAY_HAND</code> and
+  <code>pathfinding.ICE_CUBE_REPLAN</code> it was saved with.</li>
+<li>The package's licence reads <code>MIT AND Apache-2.0</code>, and the wheel and the source package carry
+  <code>THIRD_PARTY_NOTICES.md</code> (the Apache-2.0 licence and notice for the adapted engine code) beside <code>LICENSE</code>. 0.1.62
+  shipped that file in the repository only.</li>
+</ul>
 <h2 id="0162-2026-12-02">0.1.62 (2026-12-02)<a class="headerlink" href="#0162-2026-12-02" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The engine models one client, 16.635.</strong> <code>client_arms("16.635")</code> (or <code>"16.635.&lt;build&gt;"</code>) returns <code>{}</code>, because the

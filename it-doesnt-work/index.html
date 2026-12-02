@@ -4586,7 +4586,9 @@ shows how.</p>
   again, so nothing saved on 0.1.56 or older loads on 0.1.57 or newer, whichever royalegym saved
   it. royalesim 0.1.61 changed the 16.635 card table's data, so anything saved on that table
   (<code>client160635007_20261103</code>) on 0.1.60 or older doesn't load on 0.1.61; saves on the default
-  table still do. A battle saved with <code>save_state()</code> is refused the same way.</li>
+  table still do. royalesim 0.1.64 changed it again (the Arrows' volley), so nothing saved on
+  0.1.63 or older loads on 0.1.64 or newer. A battle saved with <code>save_state()</code> is refused the
+  same way.</li>
 <li><strong>The second</strong> means the bank was saved by royalegym 0.1.27 or older, under other engine
   settings. Such a bank loads only under the settings it was saved under, and most royalesim
   releases change some, so save it again after you upgrade.</li>
@@ -4598,7 +4600,8 @@ shows how.</p>
 the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 still loaded on
 0.1.54. royalesim 0.1.57 changed the card data, so save your banks again on it, and again on
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
-older: <a href="#was-removed-in-royalesim-0162">the next message</a> says why.</p>
+older: <a href="#was-removed-in-royalesim-0162">the next message</a> says why. royalesim 0.1.64 changed the
+card data, so save your banks again on it.</p>
 <h3 id="was-removed-in-royalesim-0162"><code>... was removed in RoyaleSim 0.1.62</code><a class="headerlink" href="#was-removed-in-royalesim-0162" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ValueError: snapshot: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>ValueError: the overridden ledger does not load: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait

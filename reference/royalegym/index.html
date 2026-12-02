@@ -3717,6 +3717,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#royalegym.rust_engine.engine_card_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;engine_card_table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#royalegym.rust_engine.embedded_card_table" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8573,6 +8584,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#royalegym.rust_engine.engine_card_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;engine_card_table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#royalegym.rust_engine.embedded_card_table" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11247,6 +11269,19 @@ second column, counted from outside). A play's form is the form of the units it 
 each step, the enemy units new this step are matched by card id to the plays the memory
 saw this step (<code>MatchMemory.foe_recent</code>). A play that puts down no unit (a spell) counts
 as basic. <code>see</code> must follow <code>MatchMemory.observe</code> on the same state.</p>
+<p>A MIRROR's copy reports the card it copied (its units' card id is the copied card's), so a
+Mirror play's form is read off the units of the card it copies: its side's last play that
+was not a Mirror. Where the Mirror takes an evolution slot (royalesim 0.1.61's November
+16.635 table: Mirror Evolution, the Mirror's evo_cycle 2), its charged play puts down the
+copied card's evolution, and the charge is spent whether or not that card has one. A Mirror
+play is read as evolved only where it can be charged, its count of plays at its cycle, so an
+evolved unit of the copied card that an earlier evolved play spawns on the Mirror's step (an
+Evo Skeletons' copy) does not count; once the Mirror has shown an evolved copy, the count
+decides, as for any card. A Mirror play never moves the copied card's own count (a charged
+Mirror plays the evolution of a card from any slot). Its units still carry that card's id, so
+an evolved copy's units, or units they spawn, that are new on a step where the enemy plays
+that card itself make that play read as evolved, as an earlier evolved play's summons do
+before the card has shown its evolution.</p>
 
 
 
@@ -13679,13 +13714,14 @@ new engine (the Rust core included) before training on it.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Whether <code>cmd</code> is a tap a clamp the rules run moves back to its column's first legal
-tile (<code>PlacementOracle.zone_verdict</code>; a Mirror is the card it copies).
-placement.ILLEGAL_TROOP_TAP's: a troop-kind card refused OUT_OF_TERRITORY.
-spells.ILLEGAL_SPELL_TAP's: a spell judged in troop territory (the Log, the Barbarian
-Barrel, the Royal Delivery, the Heal) refused OUT_OF_TERRITORY or on WATER. Off the arena
-and no-deploy ground are not moved. A line card's tap counts too: the troop clamp refuses
-it, but the mask refuses every such tap alike.</p>
+        <p>Whether <code>cmd</code> is a tap a clamp the rules run moves into the legal area
+(<code>PlacementOracle.zone_verdict</code>; a Mirror is the card it copies).
+placement.ILLEGAL_TROOP_TAP's (client16635_nearest_legal_tile, to the legal tile centre
+nearest the tap): a troop-kind card refused OUT_OF_TERRITORY.
+spells.ILLEGAL_SPELL_TAP's (client16402_clamp_to_legal_edge, back along its column to the
+first legal tile): a spell judged in troop territory (the Log, the Barbarian Barrel, the
+Royal Delivery, the Heal) refused OUT_OF_TERRITORY or on WATER. Off the arena and no-deploy
+ground are not moved. A line card's tap counts too: the mask refuses every such tap alike.</p>
 
 
     </div>
@@ -15019,14 +15055,14 @@ install can't run it: use <code>RustEngine</code>.</p>
       right-lane tower. The table is not typed in: <code>_derive_slot_of_k</code> matches
       the Rust tower centres to <code>Arena.princess_centers</code> / <code>king_centers</code>
       (protocol's naming) and refuses to start if they are not a bijection.
-    * Card ids: position in the catalogue (Supercell internal names from
-      data/derived/cards.json, e.g. "Archer" not "Archers").
+    * Card ids: position in the catalogue (Supercell internal names from the card
+      table the battle runs, e.g. "Archer" not "Archers").
     * Deploy reasons: Rust returns indices into <code>DEPLOY_REASONS</code>, a list of
       <code>DeployStatus</code> NAMES, so no protocol number is copied into Rust.
     * Troop territory: the engine and the mask run the same shipped mechanic, the
       closed NoDeploySize rect of every alive enemy crown tower. The engine reads
-      its sizes from the cards.json in the checkout it was built in, the mask from
-      the one under <code>data_dir()</code>; construction compares
+      its sizes from the card table it runs, the mask from the ledger's table under
+      <code>data_dir()</code> (<code>protocol.card_table_path</code>); construction compares
       <code>Battle.tower_no_deploy_rects()</code> and <code>TERRITORY_MODEL</code> with <code>DeployRules</code>
       and refuses on any difference (<code>territory_differences</code>).
     * MatchSetup: <code>protocol.validate_setup</code> runs FIRST in <code>reset</code>, before the
@@ -15051,14 +15087,15 @@ install can't run it: use <code>RustEngine</code>.</p>
     old constants, so construction compares every calibration <code>value</code> and the
     arena with the files on disk and raises on any difference. The same check
     refuses a <code>Calibration.with_override</code> the compiled engine cannot honour.</p>
-<p>THE CARD TABLE IS READ, NOT COMPILED IN
-    Every <code>royalesim.Battle</code> reads data/derived/cards.json from the RoyaleSim
-    checkout the engine was built in, when it is constructed (card.rs <code>load_repo</code>).
-    Re-running <code>tools/extract_cards.py --vintage 2018 --out data/derived/cards.json</code>
-    in that checkout changes the next RustEngine's card table at once: no rebuild, and
-    no stale-build refusal, because there is nothing compiled to be stale.
-    <code>ROYALESIM_DATA_DIR</code> does not move that file; it moves only what this package
-    reads. So build in the checkout whose data you want.
+<p>THE CARD TABLE IS READ WHEN A BATTLE IS BUILT
+    A <code>royalesim.Battle</code> runs the card table its calibration's <code>cards.CARD_TABLE</code>
+    names (the 16.635 table by default since royalesim 0.1.65; <code>protocol.CARD_TABLES</code>).
+    An engine built in a RoyaleSim checkout reads that table's file under the checkout's
+    data/derived/ when it is constructed (card.rs <code>CardDb::table_text</code>), so re-running
+    <code>tools/extract_cards.py</code> there changes the next RustEngine's table at once: no
+    rebuild, and no stale-build refusal. A wheel built elsewhere reads the copy compiled
+    into it. <code>ROYALESIM_DATA_DIR</code> moves neither; it moves only what this package reads.
+    So build in the checkout whose data you want.
     Which table an engine got is in its <code>config()</code>: <code>cards_json_fnv1a64</code> (the hash
     RoyaleSim's replay fixtures record), <code>cards_vintage</code> and
     <code>cards_json_hash_source</code> (see <code>RustEngine.card_table_stamp</code>).</p>
@@ -15411,9 +15448,10 @@ taken while it records, which is the moment the docstring of
     <div class="doc doc-contents ">
 
         <p>Which card table this engine read, taken when it was constructed.</p>
-<p><code>cards_json_fnv1a64</code>: FNV-1a 64 of the cards.json bytes, 16 hex digits, the
-value RoyaleSim's replay fixtures record under the same name.
-<code>cards_vintage</code>: that file's <code>provenance.vintage</code>.
+<p><code>cards_json_fnv1a64</code>: FNV-1a 64 of the bytes of the card table the engine runs (the
+one its <code>cards.CARD_TABLE</code> names, <code>card_table_arm</code>), 16 hex digits, the value
+RoyaleSim's replay fixtures record under the same name.
+<code>cards_vintage</code>: that table's <code>provenance.vintage</code>.
 <code>cards_json_hash_source</code>: <code>"engine"</code> when the compiled engine reported the
 hash of the table it loaded (<code>ENGINE_CARD_HASH_NAMES</code>), and then the vintage
 is "unknown" unless <code>cards_json_path</code> hashes to the same value;
@@ -15607,9 +15645,8 @@ works before PyPI too, then the page for a source build.</p>
         <p>The <code>calibration_overrides</code> that run one game client's measured setup: royalesim's
 <code>client_arms(client)</code>, decoded (it gives JSON text per key). Which clients there are is
 royalesim's: the current client's setup is the ledger itself, so its arms are {}, and a
-client it does not run is refused with a ValueError naming the ones it does. ValueError too
-for an engine without <code>client_arms</code> (royalesim 0.1.33 adds it). <code>make_env(client=...)</code>
-builds its engine with them.</p>
+client it does not run is refused with a ValueError naming the ones it does.
+<code>make_env(client=...)</code> builds its engine with them.</p>
 
 
     </div>
@@ -15766,19 +15803,38 @@ the extension, "build checkout"; the sibling checkout of the documented layout,
 <div class="doc doc-object doc-function">
 
 
+<h3 id="royalegym.rust_engine.engine_card_table" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">engine_card_table</span><span class="p">(</span><span class="n">arm</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#royalegym.rust_engine.engine_card_table" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>(file, compiled text) of the card table <code>arm</code> that the compiled engine reads, the
+ledger's <code>cards.CARD_TABLE</code> when None: exactly one is set, or neither when the engine
+has no copy (it then refuses the arm). As card.rs <code>CardDb::table_text</code>: a build from a
+checkout reads that table's file under the checkout's data/derived/ when it is there, and
+otherwise, like a wheel built elsewhere, the copy compiled in (<code>protocol.CARD_TABLES</code>).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="royalegym.rust_engine.embedded_card_table" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">embedded_card_table</span><span class="p">()</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">embedded_card_table</span><span class="p">(</span><span class="n">arm</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#royalegym.rust_engine.embedded_card_table" class="headerlink" title="Permanent link">&para;</a></h3>
 
 
     <div class="doc doc-contents ">
 
-        <p>The card table compiled into the engine, when that is the one it reads; else None.</p>
-<p>A wheel built elsewhere (PyPI's) carries its tables inside and reads no cards.json at
-all: <code>royalesim.card_table_source()</code> says "embedded", and the table is
-<code>royalesim.EMBEDDED_CARDS_JSON</code>. An engine built in a checkout says "file:<path>" and
-reads that file (<code>engine_cards_json_path</code>).</p>
+        <p>The copy of card table <code>arm</code> (the ledger's when None) compiled into the engine, when
+that copy is what the engine reads; else None (<code>engine_card_table</code>).</p>
 
 
     </div>
@@ -15832,7 +15888,7 @@ a regenerated file is hashed again and an unchanged one is not.</p>
 
 
 <h3 id="royalegym.rust_engine.catalogue_vintage_split" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">catalogue_vintage_split</span><span class="p">(</span><span class="n">rust_cards</span><span class="p">,</span> <span class="n">mock_cards</span><span class="p">,</span> <span class="n">engine_vintage</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">catalogue_vintage_split</span><span class="p">(</span><span class="n">rust_cards</span><span class="p">,</span> <span class="n">mock_cards</span><span class="p">,</span> <span class="n">engine_vintage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">arm</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#royalegym.rust_engine.catalogue_vintage_split" class="headerlink" title="Permanent link">&para;</a></h3>
 
@@ -15840,16 +15896,20 @@ a regenerated file is hashed again and an unchanged one is not.</p>
     <div class="doc doc-contents ">
 
         <p>Why the two engines are reading DIFFERENT card tables, or None.</p>
-<p>DECIDED BY THE TABLE, NOT BY THE ROWS. The engine's cards.json names the table it is
-(<code>provenance.vintage</code>, or <code>engine_vintage</code> when given). When that is the table
+<p>DECIDED BY THE TABLE, NOT BY THE ROWS. The card table the engine runs (<code>arm</code>, its
+<code>cards.CARD_TABLE</code>, the ledger's when None) names the table it is
+(<code>provenance.vintage</code>, or <code>engine_vintage</code> when given). Only client15535's file,
+cards.json, can hold the table MockEngine reads, so a comparison builds its RustEngine
+with <code>calibration_overrides={"cards.CARD_TABLE": "client15535"}</code> and passes that arm.
+When it is the table
 extracted from MockEngine's own pack (<code>RAW_CARD_PACK_TABLE_VINTAGE</code>), the two read
 the same data, and any row difference is a defect in an engine or in this adapter,
 which builds the rows: None is returned and the caller's comparison FAILS on it.
 Until 2026-09-27 a row difference alone meant "different tables", so an adapter bug
 in one of these fields (a radius scaled in Python) read as a table split and skipped.</p>
-<p>The compiled engine reads data/derived/cards.json from the RoyaleSim checkout it was
-built in, each time an engine is constructed; MockEngine reads the raw CSVs under
-<code>data_dir()</code>, every time. In a public checkout that is built there, the two are
+<p>Under client15535 the compiled engine reads data/derived/cards.json from the RoyaleSim
+checkout it was built in, each time an engine is constructed; MockEngine reads the raw
+CSVs under <code>data_dir()</code>, every time. In a public checkout that is built there, the two are
 the same vintage by construction: the newer client packs are not redistributed, so
 the extractor can only produce the tracked table, and any difference here is then a
 real defect. On a machine that HAS a newer pack and regenerated cards.json from it,
