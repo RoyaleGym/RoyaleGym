@@ -89,11 +89,16 @@ def test_a_catalogue_of_only_event_cards_is_refused():
 
 @needs_engine
 def test_the_engine_s_event_cards_never_reach_a_random_deck():
+    # The 15.535 table holds every event card (royalesim 0.1.24 on): all or none, so a misspelled
+    # name would leave a strict subset. The 16.635 table, the default since royalesim 0.1.65,
+    # lacks two of them, and its ids are the 15.535 table's first ones.
+    on_15535 = {c.name for c in RustEngine(
+        calibration_overrides={"cards.CARD_TABLE": "client15535"}).cards()}
+    assert EVENT_CARDS & on_15535 in (frozenset(), EVENT_CARDS), sorted(EVENT_CARDS - on_15535)
     cards = RustEngine().cards()
     names = {c.name for c in cards}
     present = EVENT_CARDS & names
-    # Every name or none: a misspelled name would leave a strict subset on royalesim 0.1.24 on.
-    assert present in (frozenset(), EVENT_CARDS), sorted(EVENT_CARDS - names)
+    assert present == EVENT_CARDS - {"GlobalLightning", "SuperHogRider"}, sorted(present)
     plain = [c for c in cards if c.name not in EVENT_CARDS]
     assert [c.card_id for c in plain] == list(range(len(plain)))  # the events come last
     main = ["Knight", "Archer", "Goblins", "Giant", "Pekka", "Minions", "Balloon", "Witch"]

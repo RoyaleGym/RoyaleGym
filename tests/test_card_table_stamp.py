@@ -89,10 +89,11 @@ def file_vintage(path: Path) -> str:
 
 
 def table_bytes(engine: RustEngine) -> bytes:
-    """The card table this engine read: the file in the checkout it was built in, or, for a
-    wheel built elsewhere (PyPI's), the table compiled into it, which is the only one there."""
+    """The card table this engine read, the one its cards.CARD_TABLE names: the file in the
+    checkout it was built in, or, for a wheel built elsewhere (PyPI's), the table compiled into
+    it, which is the only one there."""
     if engine.cards_json_found_by == "embedded":
-        return rust_engine.embedded_card_table().encode("utf-8")
+        return engine.embedded_cards.encode("utf-8")
     return engine.cards_json_path.read_bytes()
 
 
@@ -221,15 +222,14 @@ def test_the_build_directory_is_found_behind_other_text(tmp_path, monkeypatch):
 def test_different_bytes_give_a_different_stamp(rust, tmp_path, monkeypatch):
     raw = table_bytes(rust)
     vintage = table_vintage(rust)
-    # A file the engine reads: an engine that reads the table compiled into it has none.
-    monkeypatch.setattr(rust_engine, "embedded_card_table", lambda: None)
     edited = raw.replace(
         json.dumps(vintage).encode(), json.dumps(vintage + " (edited copy)").encode(), 1
     )
     assert edited != raw, "the edit did not land"
     copy = tmp_path / "cards.json"
     copy.write_bytes(edited)
-    monkeypatch.setattr(rust_engine, "engine_cards_json_path", lambda: (copy, "test"))
+    # A file the engine reads: an engine that reads the table compiled into it has none.
+    monkeypatch.setattr(rust_engine, "engine_card_table", lambda arm=None: (copy, None))
     monkeypatch.setattr(rust_engine, "ENGINE_CARD_HASH_NAMES", ())
     stamp = RustEngine(card_names=SHARED).card_table_stamp()
     assert stamp["cards_json_fnv1a64"] == independent_fnv1a64(edited)
@@ -247,26 +247,26 @@ def core_with_battle(battle_cls: type) -> types.SimpleNamespace:
 
 @needs_core
 def test_an_engine_that_reports_the_table_it_loaded_is_stamped_by_it(rust):
-    """royalesim 0.1.40's Battle reports the FNV-1a 64 of the table text it loaded
-    (``card_table_fnv1a64``): the stamp is that, from the engine, and a battle overridden onto
-    another table (``cards.CARD_TABLE``) is stamped as the table it ran, its vintage "unknown"
-    rather than the default file's (before, every such battle was stamped as 15.535). An engine
-    before it reports none, and the stamp is the file's or the compiled table's."""
+    """The Battle reports the FNV-1a 64 of the table text it loaded (``card_table_fnv1a64``):
+    the stamp is that, from the engine, with the vintage of the table its cards.CARD_TABLE
+    names, the default's (the 16.635 table since royalesim 0.1.65) and, overridden onto
+    client15535, the 15.535 table's. Until royalegym 0.1.35 the vintage was read off
+    cards.json whatever the battle ran, so a battle on any other table was stamped "unknown"."""
     reported = rust_engine._engine_card_hash(rust._battle)
     stamp = rust.card_table_stamp()
-    if reported is None:
-        assert stamp["cards_json_hash_source"] in ("disk_at_construction", "embedded")
-        return
+    assert reported is not None, "royalesim 0.1.65's Battle reports its table's hash"
     assert stamp["cards_json_hash_source"] == "engine"
     assert stamp["cards_json_fnv1a64"] == reported
+    assert stamp["cards_vintage"] == table_vintage(rust) != "unknown"
     entry = json.loads(rust_engine._core.EMBEDDED_CALIBRATION_JSON)["cards"]["CARD_TABLE"]
-    other = next(a for a in entry["candidates"] if a != entry["value"])
-    moved = RustEngine(calibration_overrides={"cards.CARD_TABLE": other})
+    assert rust.card_table_arm == entry["value"] != "client15535"
+    moved = RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})
     moved_stamp = moved.card_table_stamp()
+    assert moved.card_table_arm == "client15535"
     assert moved_stamp["cards_json_hash_source"] == "engine"
     assert moved_stamp["cards_json_fnv1a64"] == rust_engine._engine_card_hash(moved._battle)
     assert moved_stamp["cards_json_fnv1a64"] != stamp["cards_json_fnv1a64"]
-    assert moved_stamp["cards_vintage"] == "unknown"
+    assert moved_stamp["cards_vintage"] == table_vintage(moved) != stamp["cards_vintage"]
 
 
 @needs_core
@@ -297,9 +297,8 @@ def test_a_file_that_changes_while_the_engine_reads_it_is_refused(tmp_path, monk
             return Silent(real(*args, **kwargs))
 
     monkeypatch.setattr(rust_engine, "_core", core_with_battle(RewritingBattle))
-    monkeypatch.setattr(rust_engine, "engine_cards_json_path", lambda: (copy, "test"))
     # A file the engine reads: an engine that reads the table compiled into it has none.
-    monkeypatch.setattr(rust_engine, "embedded_card_table", lambda: None)
+    monkeypatch.setattr(rust_engine, "engine_card_table", lambda arm=None: (copy, None))
     with pytest.raises(RuntimeError, match="changed while the engine was reading it"):
         RustEngine(card_names=SHARED)
 
@@ -337,17 +336,21 @@ def test_an_engine_that_reports_its_own_hash_is_believed(rust, monkeypatch, same
 
 
 @needs_core
-def test_an_engine_that_reads_its_compiled_table_stamps_that_table(monkeypatch):
-    """A wheel built elsewhere (PyPI's) reads the table compiled into it and no cards.json:
-    ``royalesim.card_table_source()`` says "embedded". Its stamp is that table's, and its
-    path is None rather than a sibling checkout's file it never read. Before, every PyPI
-    install stamped "unavailable", with no hash and no vintage, into every trace."""
+def test_an_engine_that_reads_its_compiled_table_stamps_that_table(monkeypatch, tmp_path):
+    """A wheel built elsewhere (PyPI's) reads the table compiled into it and no file:
+    ``royalesim.card_table_source()`` says "embedded", and it exports no ``BUILD_DATA_DIR``.
+    Its stamp is the compiled copy of the table its cards.CARD_TABLE names (the 16.635 one by
+    default since royalesim 0.1.65, not ``EMBEDDED_CARDS_JSON``, the 15.535 table), and its
+    path is None rather than a sibling checkout's file it never read."""
     real = rust_engine._core
     names = {k: getattr(real, k) for k in dir(real) if not k.startswith("__")}
+    names.pop("BUILD_DATA_DIR", None)  # a wheel built elsewhere exports none
     fake = types.SimpleNamespace(**{**names, "card_table_source": lambda: "embedded"})
     monkeypatch.setattr(rust_engine, "_core", fake)
     monkeypatch.setattr(rust_engine, "ENGINE_CARD_HASH_NAMES", ())
-    table = real.EMBEDDED_CARDS_JSON.encode("utf-8")
+    const = protocol.CARD_TABLES[protocol.card_table_arm()][2]
+    assert const == "EMBEDDED_CARDS_160635007_20261103_JSON"
+    table = getattr(real, const).encode("utf-8")
     engine = RustEngine(card_names=SHARED)
     assert engine.cards_json_found_by == "embedded"
     assert engine.cards_json_path is None
@@ -357,9 +360,14 @@ def test_an_engine_that_reads_its_compiled_table_stamps_that_table(monkeypatch):
         "cards_json_hash_source": "embedded",
     }
     # An engine that reads a file is not taken for one with a compiled table.
-    file_source = types.SimpleNamespace(**{**names, "card_table_source": lambda: "file:x"})
+    default = protocol.card_table_path(root=tmp_path)
+    default.parent.mkdir()
+    default.write_bytes(table)
+    file_source = types.SimpleNamespace(
+        **{**names, "card_table_source": lambda: f"file:{default}"})
     monkeypatch.setattr(rust_engine, "_core", file_source)
     assert rust_engine.embedded_card_table() is None
+    assert rust_engine.engine_card_table() == (default.resolve(), None)
 
 
 def test_an_engine_hash_that_is_not_one_is_refused():

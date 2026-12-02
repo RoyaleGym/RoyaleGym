@@ -147,9 +147,12 @@ LOCKOUT = lockout_ticks()
 @pytest.fixture(scope="module")
 def rust() -> RustEngine:
     """The engine MockEngine is compared with: its clamps off, as the Mock's (``refusing``),
-    and its taps in the Mock's zones (``mock_zones``): buildings on their own half, no card on
-    no-deploy ground."""
-    return RustEngine(card_names=SHARED, calibration_overrides={**refusing(), **mock_zones()})
+    its taps in the Mock's zones (``mock_zones``): buildings on their own half, no card on
+    no-deploy ground; and on the 15.535 table (client15535), the one whose file, cards.json,
+    can hold the 2018 table MockEngine plays (CI's 2018 row), where the default since royalesim
+    0.1.65 is the 16.635 one."""
+    return RustEngine(card_names=SHARED, calibration_overrides={
+        **refusing(), **mock_zones(), "cards.CARD_TABLE": "client15535"})
 
 
 @pytest.fixture(scope="module")
@@ -556,14 +559,16 @@ def test_snapshot_referencing_cards_outside_the_catalogue_is_refused(rust):
     rust.reset(3, MatchSetup(decks=[DECK, DECK], shuffle=ShuffleMode.NONE))
     blob = rust.save_state()
     hand = [SHARED[c] for c in rust.state().players[BLUE].hand]
+    # Every engine here runs the fixture's table: a save is refused on another table first.
+    table = {"cards.CARD_TABLE": rust.card_table_arm}
     # Every hand card present, the queue's cards absent: the case the old check missed.
-    only_hand = RustEngine(card_names=hand)
+    only_hand = RustEngine(card_names=hand, calibration_overrides=table)
     with pytest.raises(ValueError, match=r"queue card .* not in catalogue"):
         only_hand.load_state(blob)
     # A board entity outside the catalogue, hand and queue fully covered: a nine-card
     # battle whose ninth card is only on the board.
     a = rust.arena()
-    nine = RustEngine(card_names=[*SHARED, "Valkyrie"])
+    nine = RustEngine(card_names=[*SHARED, "Valkyrie"], calibration_overrides=table)
     nine.reset(
         3,
         MatchSetup(
@@ -574,9 +579,10 @@ def test_snapshot_referencing_cards_outside_the_catalogue_is_refused(rust):
     )
     board = nine.save_state()
     with pytest.raises(ValueError, match="board entity Valkyrie not in catalogue"):
-        RustEngine(card_names=SHARED).load_state(board)
+        RustEngine(card_names=SHARED, calibration_overrides=table).load_state(board)
     # Control: the same nine cards in another ORDER load, and mean the same cards.
-    shuffled = RustEngine(card_names=list(reversed([*SHARED, "Valkyrie"])))
+    shuffled = RustEngine(card_names=list(reversed([*SHARED, "Valkyrie"])),
+                          calibration_overrides=table)
     shuffled.load_state(board)
     got, want = shuffled.state(), nine.state()
     for team in (BLUE, RED):
@@ -728,7 +734,7 @@ SETUPS = {
 
 @pytest.mark.parametrize("name", sorted(SETUPS))
 def test_mock_and_rust_agree_on_setup_state(rust, mock, name):
-    split = catalogue_vintage_split(rust.cards(), mock.cards())
+    split = catalogue_vintage_split(rust.cards(), mock.cards(), arm=rust.card_table_arm)
     if split is not None:
         pytest.skip(split)
     allowed = allowed_disagreements(rust, mock)

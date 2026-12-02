@@ -20,7 +20,7 @@ dependencies = [
 # The engine (a prebuilt wheel; it carries its own data). The package imports without it
 # (MockEngine is the pure-Python reference), and RustEngine() and make_env() say how to
 # install it.
-sim = ["royalesim>=0.1.63"]
+sim = ["royalesim>=0.1.65"]
 # The learner, with PyTorch, which trains on a CPU.
 learn = ["royalelearn[torch]>=0.5.27"]
 # The viewer: watch a battle live or from a saved file.
@@ -30,7 +30,7 @@ imitate = ["royaleimitate[replays]>=0.2.18"]
 # Every piece names a minimum, so `pip install --upgrade "royalegym[all]"` moves each one
 # (pip upgrades a dependency only when a requirement forces it).
 all = [
-    "royalesim>=0.1.63",
+    "royalesim>=0.1.65",
     "royalelearn[torch]>=0.5.27",
     "royaleviser[media]>=0.1.2",
     "royaleimitate[replays]>=0.2.18",

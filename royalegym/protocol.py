@@ -34,7 +34,8 @@ WHAT IS NOT KNOWN
     ``Arena`` with an explicit ``*_status`` field, so the Rust engine reads the
     same numbers the mask does rather than both sides inventing their own. See
     ``DeployRules`` for each one. Troop territory is the shipped NoDeploySize rect
-    mechanic (``DeployRules``), read from data/derived/cards.json.
+    mechanic (``DeployRules``), read from the card table the ledger runs
+    (``card_table_path``).
 """
 
 from __future__ import annotations
@@ -1143,8 +1144,44 @@ KING_TOWER_NAME = "KingTower"
 PRINCESS_TOWER_NAME = "PrincessTower"
 
 
+#: Each card table the engine runs, by its calibration ``cards.CARD_TABLE`` arm: the table's
+#: ``version`` (``royalesim.Battle.card_table()``), its file under data/derived/ (what a build
+#: from a RoyaleSim checkout reads, and what this package reads under ``data_dir()``), and the
+#: royalesim constant holding the copy compiled into a wheel (None: a wheel carries none).
+#: RoyaleSim's card.rs ``CardDb::table_text``. client15535's file, cards.json, is whatever table
+#: a checkout extracted into it (the 2018 one on a public clone's 2018 CI row).
+CARD_TABLES: dict[str, tuple[str, str, str | None]] = {
+    "client15535": ("cards-15535.1", "cards.json", "EMBEDDED_CARDS_JSON"),
+    "client160402017": ("cards-160402017.1", "cards-160402017.json", None),
+    "client160635007_20261103": (
+        "cards-160635007-20261103.1",
+        "cards-160635007-20261103.json",
+        "EMBEDDED_CARDS_160635007_20261103_JSON",
+    ),
+    "client172612006": (
+        "cards-172612006.1", "cards-172612006.json", "EMBEDDED_CARDS_172612006_JSON"
+    ),
+}
+
+
+def card_table_arm(calibration: Calibration | None = None) -> str:
+    """The ``cards.CARD_TABLE`` arm ``calibration`` runs (the ledger under ``data_dir()`` when
+    None); "client15535", the table before the key, for a ledger without it."""
+    cal = calibration if calibration is not None else Calibration.load()
+    entry = cal.raw.get("cards", {}).get("CARD_TABLE")
+    return str(entry["value"]) if isinstance(entry, dict) and "value" in entry else "client15535"
+
+
+def card_table_path(arm: str | None = None, root: Path | None = None) -> Path:
+    """The file of card table ``arm`` (the ledger's when None) under ``root``/derived
+    (``data_dir()`` by default): cards.json for an arm this package does not know."""
+    name = CARD_TABLES.get(arm if arm is not None else card_table_arm(), ("", "cards.json"))[1]
+    return (root if root is not None else data_dir()) / "derived" / name
+
+
 def load_tower_no_deploy_sizes(path: Path | None = None) -> dict[str, tuple[int, int]]:
-    """``towers[].no_deploy_size_tiles`` from data/derived/cards.json, by tower name.
+    """``towers[].no_deploy_size_tiles`` from the ledger's card table, by tower name
+    (``card_table_path``; every table states the same two sizes).
 
     Reads ONE field of the derived card data, not the cards (MockEngine reads its
     stats from the raw CSVs; the Rust engine owns the card loader, card.rs). The
@@ -1155,7 +1192,7 @@ def load_tower_no_deploy_sizes(path: Path | None = None) -> dict[str, tuple[int,
     RustEngine refuses to start if the engine's rects differ from these
     (the family's data gate: stop copying constants -- parse them).
     """
-    p = path or data_dir() / "derived" / "cards.json"
+    p = path or card_table_path()
     # --vintage 2018 is not optional on a public clone: without it the extractor
     # wants a client asset pack that is not redistributed, and fails.
     require_data_file(
@@ -1201,7 +1238,8 @@ def fnv1a64(data: bytes) -> str:
 
 
 def derived_cards_vintage(path: Path | None = None) -> str:
-    """``provenance.vintage`` of data/derived/cards.json, or "unknown".
+    """``provenance.vintage`` of a card table file, the ledger's (``card_table_path``) when
+    ``path`` is None, or "unknown".
 
     The card table is GENERATED from a client asset pack, and WHICH pack is a
     property of the machine rather than of the repository: only the oldest one is
@@ -1209,7 +1247,7 @@ def derived_cards_vintage(path: Path | None = None) -> str:
     have it. So two catalogues built by the same tools on two machines can differ,
     and this is the field that says which one is in front of you.
     """
-    p = path or data_dir() / "derived" / "cards.json"
+    p = path or card_table_path()
     if not p.exists():
         return "unknown"
     raw = json.loads(p.read_text(encoding="utf-8"))
@@ -1230,7 +1268,7 @@ class DeployRules(msgspec.Struct, frozen=True):
         else raises, so a registry change cannot be silently ignored by the mask.
     king_no_deploy_size / princess_no_deploy_size
         Full (width, height) in SUBTILES of each crown tower's NoDeploySize
-        rectangle, from data/derived/cards.json ``no_deploy_size_tiles`` (2018
+        rectangle, from the card table's ``no_deploy_size_tiles`` (``card_table_path``; 2018
         buildings.csv NoDeploySizeW/H, read as tiles: 4/4 arena landmarks exact,
         ../RoyaleSim/tools/check_data.py). THE TROOP RULE: a troop may not be placed at a point
         inside the CLOSED rect, centred on the tower, of any ALIVE ENEMY crown
@@ -1412,7 +1450,8 @@ class DeployRules(msgspec.Struct, frozen=True):
         if lockout < 0:
             raise ValueError(f"DEPLOY_LOCKOUT_TICKS={lockout}: a lockout cannot be negative")
         subtile = calibration.int("representation.SUBTILE_PER_TILE")
-        sizes = load_tower_no_deploy_sizes(cards_path)
+        cards_file = cards_path or card_table_path(card_table_arm(calibration))
+        sizes = load_tower_no_deploy_sizes(cards_file)
 
         def in_subtiles(name: str) -> tuple[int, int]:
             w, h = sizes[name]

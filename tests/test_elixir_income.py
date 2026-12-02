@@ -1,10 +1,11 @@
 """The counted bars take in the elixir the board pays, when asked.
 
 WHY IT EXISTS
-    An Elixir Collector pays its side one elixir every 13 s on the 15.535 table and one more
-    when it dies, and each piece of an Elixir Golem pays the OTHER side when it dies. The fair
-    count paid plays and presses and regenerated, and took in none of it, so the counted enemy
-    elixir read low by every payout while an opponent's Collector stood (the control,
+    An Elixir Collector pays its side one elixir every 15 s on the 16.635 table (the default
+    since royalesim 0.1.65; every 13 s on the 15.535 one) and one more when it dies, and each
+    piece of an Elixir Golem pays the OTHER side when it dies. The fair count paid plays and
+    presses and regenerated, and took in none of it, so the counted enemy elixir read low by
+    every payout while an opponent's Collector stood (the control,
     ``test_without_the_count_a_collector_leaves_the_enemy_count_low``, keeps showing it).
     ``MatchMemory.count_income`` follows each producer from the states as RoyaleSim's
     ``mana_pass`` runs it and pays each death the state shows;
@@ -55,13 +56,15 @@ from royalegym.rust_engine import CORE_IMPORT_ERROR, RustEngine, core_available
 
 needs_core = pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 
-#: What the default (15.535) table pays, as RoyaleSim reports it (Sim, 2026-10-25).
+#: What the default table (the 16.635 one since royalesim 0.1.65) pays, as RoyaleSim reports it.
 DEFAULT_TABLE_MANA = {
-    "ElixirCollector": (1000, 13000, 1000, 0),
+    "ElixirCollector": (1000, 15000, 1000, 0),
     "ElixirGolem1": (0, 0, 0, 1000),
     "ElixirGolem2": (0, 0, 0, 500),
     "ElixirGolem4": (0, 0, 0, 500),
 }
+#: The 15.535 table's (client15535, the default until royalesim 0.1.65): a Collector every 13 s.
+TABLE_15535_MANA = {**DEFAULT_TABLE_MANA, "ElixirCollector": (1000, 13000, 1000, 0)}
 DECK = (
     "Elixir Collector",
     "ElixirGolem",
@@ -243,12 +246,13 @@ def test_a_collector_kept_below_the_cap_is_counted_exactly(every: int) -> None:
 
 
 @needs_core
-@pytest.mark.parametrize("table", ["client160402017_20261019", "client160635007_20261103"])
-def test_a_collector_on_a_15_second_table_is_counted_exactly(table: str) -> None:
-    """The client's newer tables pay every 15 s, not 13 (royalesim 0.1.43): the period is the
+@pytest.mark.parametrize(("table", "period"), [("client15535", 13000),
+                                               ("client160635007_20261103", 15000)])
+def test_a_collector_on_either_table_is_counted_exactly(table: str, period: int) -> None:
+    """The 16.635 table pays every 15 s, the 15.535 one every 13 s: the period is the
     engine's, read through ``unit_mana``, not a constant here."""
     e = engine(calibration_overrides={"cards.CARD_TABLE": table})
-    assert e.unit_mana()["ElixirCollector"][1] == 15000
+    assert e.unit_mana()["ElixirCollector"][1] == period
     run = play_out(e, collector_script(), 2700, 1)
     assert run.jumps[BLUE] >= 5, f"the Collector paid {run.jumps[BLUE]} times"
     assert not run.wrong, run.wrong[:5]
@@ -410,6 +414,8 @@ def test_an_economy_arm_the_count_does_not_follow_is_refused() -> None:
 @needs_core
 def test_the_engine_says_what_each_unit_pays_on_the_default_table() -> None:
     assert engine().unit_mana() == DEFAULT_TABLE_MANA
+    on_15535 = engine(calibration_overrides={"cards.CARD_TABLE": "client15535"})
+    assert on_15535.unit_mana() == TABLE_15535_MANA
 
 
 @needs_core

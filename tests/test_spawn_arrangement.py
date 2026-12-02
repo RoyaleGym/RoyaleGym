@@ -56,9 +56,11 @@ pytestmark = pytest.mark.skipif(
 
 TILE = 18000
 
-#: These offsets are a fact about ONE card table. A clone reads the 2018 build and would
-#: measure different cards, so comparing there would grade the data rather than the engine.
-CARD_TABLE = "15.535.29"
+#: These offsets are a fact about ONE card table, the one ``RustEngine()`` runs (the 16.635 table
+#: since royalesim 0.1.65; measured on the 15.535.29 one, which gives the same offsets). A clone
+#: reads the 2018 build and would measure different cards, so comparing there would grade the
+#: data rather than the engine.
+CARD_TABLE = "16.635"
 
 #: Offsets from the tap, in subtiles, sorted. Measured on build_digest f7628dd51148e4ce,
 #: engine binary 36cefd6569fe232d, cards_json 5a1dac3d2fb1b4a9.

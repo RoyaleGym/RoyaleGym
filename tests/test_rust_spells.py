@@ -116,8 +116,10 @@ def thin_slice() -> list[str]:
 
 def test_thin_slice_catalogue_agrees_between_engines_and_the_default_catalogue_builds():
     names = thin_slice()
-    rust, mock = RustEngine(card_names=names), MockEngine(card_names=names)
-    split = catalogue_vintage_split(rust.cards(), mock.cards())
+    # On client15535, whose file can hold the 2018 table MockEngine plays (CI's 2018 row).
+    rust = RustEngine(card_names=names, calibration_overrides={"cards.CARD_TABLE": "client15535"})
+    mock = MockEngine(card_names=names)
+    split = catalogue_vintage_split(rust.cards(), mock.cards(), arm=rust.card_table_arm)
     if split is not None:
         pytest.skip(split)
     for r, m in zip(rust.cards(), mock.cards(), strict=True):

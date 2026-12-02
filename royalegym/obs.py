@@ -3391,10 +3391,15 @@ SAME_UNIT_ALIASES: Mapping[str, str] = MappingProxyType({
 #: - ThreeMusketeer_Rework_Character_2: ``load_time_ms`` 650 against 700, its first shot one
 #:   tick later. The three Musketeers come from one card and show one stat block; the game
 #:   draws them in three sprite variants, which ``_3`` (equal stats) already merged.
+#: - TriWizard (the Tri-Wizards' Wizard): ``load_time_ms`` 1000 against the Wizard's 900 on the
+#:   16.635 table, the default since royalesim 0.1.65 (equal on the 15.535 one): its first shot
+#:   after a target comes in reach lands 100 ms later, the same cadence after it. Same sprite,
+#:   and ``card_ids`` keeps which card made it.
 SAME_UNIT_ALIAS_DIFFERENCES: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "Goblin_Stab": ("load_time_ms",),
     "SpearGoblin_Dummy": ("deploy_time_ms",),
     "ThreeMusketeer_Rework_Character_2": ("load_time_ms",),
+    "TriWizard": ("load_time_ms",),
 })
 
 

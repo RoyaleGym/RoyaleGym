@@ -18,14 +18,14 @@ CONVENTIONS, AND HOW EACH IS KNOWN RATHER THAN BELIEVED
       right-lane tower. The table is not typed in: ``_derive_slot_of_k`` matches
       the Rust tower centres to ``Arena.princess_centers`` / ``king_centers``
       (protocol's naming) and refuses to start if they are not a bijection.
-    * Card ids: position in the catalogue (Supercell internal names from
-      data/derived/cards.json, e.g. "Archer" not "Archers").
+    * Card ids: position in the catalogue (Supercell internal names from the card
+      table the battle runs, e.g. "Archer" not "Archers").
     * Deploy reasons: Rust returns indices into ``DEPLOY_REASONS``, a list of
       ``DeployStatus`` NAMES, so no protocol number is copied into Rust.
     * Troop territory: the engine and the mask run the same shipped mechanic, the
       closed NoDeploySize rect of every alive enemy crown tower. The engine reads
-      its sizes from the cards.json in the checkout it was built in, the mask from
-      the one under ``data_dir()``; construction compares
+      its sizes from the card table it runs, the mask from the ledger's table under
+      ``data_dir()`` (``protocol.card_table_path``); construction compares
       ``Battle.tower_no_deploy_rects()`` and ``TERRITORY_MODEL`` with ``DeployRules``
       and refuses on any difference (``territory_differences``).
     * MatchSetup: ``protocol.validate_setup`` runs FIRST in ``reset``, before the
@@ -52,14 +52,15 @@ STALE BUILDS ARE REFUSED
     arena with the files on disk and raises on any difference. The same check
     refuses a ``Calibration.with_override`` the compiled engine cannot honour.
 
-THE CARD TABLE IS READ, NOT COMPILED IN
-    Every ``royalesim.Battle`` reads data/derived/cards.json from the RoyaleSim
-    checkout the engine was built in, when it is constructed (card.rs ``load_repo``).
-    Re-running ``tools/extract_cards.py --vintage 2018 --out data/derived/cards.json``
-    in that checkout changes the next RustEngine's card table at once: no rebuild, and
-    no stale-build refusal, because there is nothing compiled to be stale.
-    ``ROYALESIM_DATA_DIR`` does not move that file; it moves only what this package
-    reads. So build in the checkout whose data you want.
+THE CARD TABLE IS READ WHEN A BATTLE IS BUILT
+    A ``royalesim.Battle`` runs the card table its calibration's ``cards.CARD_TABLE``
+    names (the 16.635 table by default since royalesim 0.1.65; ``protocol.CARD_TABLES``).
+    An engine built in a RoyaleSim checkout reads that table's file under the checkout's
+    data/derived/ when it is constructed (card.rs ``CardDb::table_text``), so re-running
+    ``tools/extract_cards.py`` there changes the next RustEngine's table at once: no
+    rebuild, and no stale-build refusal. A wheel built elsewhere reads the copy compiled
+    into it. ``ROYALESIM_DATA_DIR`` moves neither; it moves only what this package reads.
+    So build in the checkout whose data you want.
     Which table an engine got is in its ``config()``: ``cards_json_fnv1a64`` (the hash
     RoyaleSim's replay fixtures record), ``cards_vintage`` and
     ``cards_json_hash_source`` (see ``RustEngine.card_table_stamp``).
@@ -90,6 +91,7 @@ from .protocol import (
     ABILITY_BUTTONS,
     BLUE,
     CARD_KINDS,
+    CARD_TABLES,
     DEFAULT_DATA_DIR,
     ENTITY_EXTRA_FIELDS,
     HAND_SIZE,
@@ -113,6 +115,8 @@ from .protocol import (
     calibration_digest,
     calibration_values,
     card_is_spell,
+    card_table_arm,
+    card_table_path,
     data_dir,
     default_calibration,
     derived_cards_vintage,
@@ -483,21 +487,41 @@ def engine_cards_json_path() -> tuple[Path, str]:
     return DEFAULT_DATA_DIR / "derived" / "cards.json", "sibling checkout"
 
 
-def embedded_card_table() -> str | None:
-    """The card table compiled into the engine, when that is the one it reads; else None.
-
-    A wheel built elsewhere (PyPI's) carries its tables inside and reads no cards.json at
-    all: ``royalesim.card_table_source()`` says "embedded", and the table is
-    ``royalesim.EMBEDDED_CARDS_JSON``. An engine built in a checkout says "file:<path>" and
-    reads that file (``engine_cards_json_path``).
-    """
+def _checkout_derived_dir() -> Path | None:
+    """data/derived/ of the checkout an engine built from a checkout reads its card tables
+    from, or None for a wheel built elsewhere, which reads the copies compiled into it."""
     if _core is None:
         return None
     source = getattr(_core, "card_table_source", None)
-    if not callable(source) or source() != "embedded":
-        return None
-    text = getattr(_core, "EMBEDDED_CARDS_JSON", None)
-    return text if isinstance(text, str) and text else None
+    told = source() if callable(source) else ""
+    if told.startswith("file:"):
+        return Path(told[len("file:") :]).parent
+    built = getattr(_core, "BUILD_DATA_DIR", None)  # exported by a build from a checkout only
+    return Path(built, "derived") if isinstance(built, str) and built else None
+
+
+def engine_card_table(arm: str | None = None) -> tuple[Path | None, str | None]:
+    """(file, compiled text) of the card table ``arm`` that the compiled engine reads, the
+    ledger's ``cards.CARD_TABLE`` when None: exactly one is set, or neither when the engine
+    has no copy (it then refuses the arm). As card.rs ``CardDb::table_text``: a build from a
+    checkout reads that table's file under the checkout's data/derived/ when it is there, and
+    otherwise, like a wheel built elsewhere, the copy compiled in (``protocol.CARD_TABLES``)."""
+    if _core is None:
+        return None, None
+    _, name, const = CARD_TABLES.get(
+        arm if arm is not None else card_table_arm(), ("", "cards.json", "EMBEDDED_CARDS_JSON")
+    )
+    derived = _checkout_derived_dir()
+    if derived is not None and (derived / name).is_file():
+        return (derived / name).resolve(), None
+    text = getattr(_core, const, None) if const else None
+    return None, text if isinstance(text, str) and text else None
+
+
+def embedded_card_table(arm: str | None = None) -> str | None:
+    """The copy of card table ``arm`` (the ledger's when None) compiled into the engine, when
+    that copy is what the engine reads; else None (``engine_card_table``)."""
+    return engine_card_table(arm)[1]
 
 
 @functools.cache
@@ -556,20 +580,25 @@ def catalogue_vintage_split(
     rust_cards: Sequence[CardInfo],
     mock_cards: Sequence[CardInfo],
     engine_vintage: str | None = None,
+    arm: str | None = None,
 ) -> str | None:
     """Why the two engines are reading DIFFERENT card tables, or None.
 
-    DECIDED BY THE TABLE, NOT BY THE ROWS. The engine's cards.json names the table it is
-    (``provenance.vintage``, or ``engine_vintage`` when given). When that is the table
+    DECIDED BY THE TABLE, NOT BY THE ROWS. The card table the engine runs (``arm``, its
+    ``cards.CARD_TABLE``, the ledger's when None) names the table it is
+    (``provenance.vintage``, or ``engine_vintage`` when given). Only client15535's file,
+    cards.json, can hold the table MockEngine reads, so a comparison builds its RustEngine
+    with ``calibration_overrides={"cards.CARD_TABLE": "client15535"}`` and passes that arm.
+    When it is the table
     extracted from MockEngine's own pack (``RAW_CARD_PACK_TABLE_VINTAGE``), the two read
     the same data, and any row difference is a defect in an engine or in this adapter,
     which builds the rows: None is returned and the caller's comparison FAILS on it.
     Until 2026-09-27 a row difference alone meant "different tables", so an adapter bug
     in one of these fields (a radius scaled in Python) read as a table split and skipped.
 
-    The compiled engine reads data/derived/cards.json from the RoyaleSim checkout it was
-    built in, each time an engine is constructed; MockEngine reads the raw CSVs under
-    ``data_dir()``, every time. In a public checkout that is built there, the two are
+    Under client15535 the compiled engine reads data/derived/cards.json from the RoyaleSim
+    checkout it was built in, each time an engine is constructed; MockEngine reads the raw
+    CSVs under ``data_dir()``, every time. In a public checkout that is built there, the two are
     the same vintage by construction: the newer client packs are not redistributed, so
     the extractor can only produce the tracked table, and any difference here is then a
     real defect. On a machine that HAS a newer pack and regenerated cards.json from it,
@@ -611,8 +640,7 @@ def catalogue_vintage_split(
             f"not a vintage check: MockEngine ships a thin slice and RustEngine's "
             f"default is every registered card in the table."
         )
-    compiled = embedded_card_table()
-    engine_cards = None if compiled is not None or _core is None else engine_cards_json_path()[0]
+    engine_cards, compiled = engine_card_table(arm)
     if engine_vintage is not None:
         vintage = engine_vintage
     elif compiled is not None:
@@ -635,20 +663,21 @@ def catalogue_vintage_split(
         where = (
             "this engine reads the card table compiled into it (a wheel built elsewhere), "
             "so only an engine built in a RoyaleSim checkout whose "
-            "data/derived/cards.json is the 2018 table can run it"
+            "data/derived/cards.json is the 2018 table, running cards.CARD_TABLE = "
+            "client15535, can run it"
         )
     else:
         where = (
-            "it reads data/derived/cards.json in the RoyaleSim checkout it was built in "
-            f"({engine_cards or 'royalesim is not built'}), each time one is constructed, "
-            "and ROYALESIM_DATA_DIR does not move it. Regenerate that file with "
-            "`python tools/extract_cards.py --vintage 2018 --out data/derived/cards.json` "
-            "in that checkout; no rebuild is needed"
+            f"it reads {engine_cards or 'its table'} in the RoyaleSim checkout it was built "
+            "in, each time one is constructed, and ROYALESIM_DATA_DIR does not move it. "
+            "Under cards.CARD_TABLE = client15535 it reads data/derived/cards.json there: "
+            "regenerate that file with `python tools/extract_cards.py --vintage 2018 --out "
+            "data/derived/cards.json`; no rebuild is needed"
         )
     return (
         "the two engines are reading different card tables, so this comparison would "
         "measure the DATA and not the engines. A SKIP IS NOT A PASS -- to run it, the "
-        f"engine's cards.json has to be the 2018 table: {where}. cards.json vintage "
+        f"engine's card table has to be the 2018 table: {where}. The engine's table "
         f"{vintage!r} vs MockEngine's {RAW_CARD_PACK!r}. "
         f"Differences (rust/mock) -- {detail}"
     )
@@ -829,13 +858,17 @@ class RustEngine:
         self.path_search = path_search
         self.ground_y_clamp = ground_y_clamp
         self.ground_deploy_point = ground_deploy_point
-        # The card table is read by the Battle below, from this file (module doc), or from
-        # the table compiled into a wheel built elsewhere, which reads no file and has none.
+        # The card table is read by the Battle below: the one its cards.CARD_TABLE names, from
+        # its file in the checkout the engine was built in, or from the copy compiled into a
+        # wheel built elsewhere, which reads no file (module doc, ``engine_card_table``).
         # Stamped from disk on both sides of that read unless the engine reports it.
-        self.embedded_cards = embedded_card_table()
+        self.card_table_arm = str(run.get("cards.CARD_TABLE", card_table_arm(self.calibration)))
+        table_file, self.embedded_cards = engine_card_table(self.card_table_arm)
         self.cards_json_path: Path | None
         if self.embedded_cards is not None:
             self.cards_json_path, self.cards_json_found_by = None, "embedded"
+        elif table_file is not None:
+            self.cards_json_path, self.cards_json_found_by = table_file, "build checkout"
         else:
             self.cards_json_path, self.cards_json_found_by = engine_cards_json_path()
         from_engine = any(hasattr(_core.Battle, n) for n in ENGINE_CARD_HASH_NAMES)
@@ -866,13 +899,12 @@ class RustEngine:
             read = (
                 "the card table compiled into it"
                 if self.cards_json_path is None
-                else f"data/derived/cards.json in the checkout it was built in "
-                f"({self.cards_json_path})"
+                else f"{self.cards_json_path} in the checkout it was built in"
             )
             raise RuntimeError(
                 "the Rust engine and the action mask disagree on troop territory. The "
-                f"engine read {read}; the mask reads the one under data_dir() "
-                f"({data_dir() / 'derived' / 'cards.json'}). Make them the same file: "
+                f"engine read {read}; the mask reads the ledger's table under data_dir() "
+                f"({card_table_path(card_table_arm(self.calibration))}). Make them agree: "
                 "point ROYALESIM_DATA_DIR at that checkout's data/ folder, or build the "
                 "engine in the checkout whose data you want:\n  " + "\n  ".join(terr)
             )
@@ -1357,9 +1389,10 @@ class RustEngine:
     def card_table_stamp(self) -> dict[str, str]:
         """Which card table this engine read, taken when it was constructed.
 
-        ``cards_json_fnv1a64``: FNV-1a 64 of the cards.json bytes, 16 hex digits, the
-        value RoyaleSim's replay fixtures record under the same name.
-        ``cards_vintage``: that file's ``provenance.vintage``.
+        ``cards_json_fnv1a64``: FNV-1a 64 of the bytes of the card table the engine runs (the
+        one its ``cards.CARD_TABLE`` names, ``card_table_arm``), 16 hex digits, the value
+        RoyaleSim's replay fixtures record under the same name.
+        ``cards_vintage``: that table's ``provenance.vintage``.
         ``cards_json_hash_source``: ``"engine"`` when the compiled engine reported the
         hash of the table it loaded (``ENGINE_CARD_HASH_NAMES``), and then the vintage
         is "unknown" unless ``cards_json_path`` hashes to the same value;
@@ -1565,13 +1598,14 @@ def _rotation_probe_cached(args: tuple, kwargs: dict) -> list[str]:
     Probing the instance itself would leave it holding the probe's battle, and a
     constructor that quietly resets what it just built is its own kind of trap.
     """
-    # The card table too: it is read at construction, so it can change with no rebuild.
-    compiled = embedded_card_table()
+    # The card table too, the one this engine's cards.CARD_TABLE names: it is read at
+    # construction, so it can change with no rebuild.
+    overrides = kwargs.get("calibration_overrides") or {}
+    cards, compiled = engine_card_table(overrides.get("cards.CARD_TABLE"))
     if compiled is not None:
         table = embedded_cards_stamp(compiled)[0]
     else:
-        cards = engine_cards_json_path()[0]
-        table = cards_json_stamp(cards)[0] if cards.is_file() else ""
+        table = cards_json_stamp(cards)[0] if cards is not None and cards.is_file() else ""
     cache_key = (RustEngine.build_digest(), table, repr(args), repr(sorted(kwargs.items())))
     if cache_key not in _PROBE_CACHE:
         _PROBE_CACHE[cache_key] = rotation_probe(RustEngine(*args, **kwargs))

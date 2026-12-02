@@ -376,17 +376,21 @@ def test_no_shipped_alias_pair_is_split_by_a_calibration_value() -> None:
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 def test_goblins_from_both_goblin_cards_and_the_three_musketeers_read_one_type_aliased() -> None:
-    """On RustEngine: the Goblins card's goblins (row Goblin_Stab) and the Goblin Barrel's
-    (Goblin) are two rows in raw ``unit_ids`` and one, Goblin, under SAME_UNIT_ALIASES; the
-    Three Musketeers' three rows become one. Train's ruling, 2026-10-06: what a player sees,
-    and card_ids still names each goblin's card."""
+    """On RustEngine's 15.535 table: the Goblins card's goblins (row Goblin_Stab) and the Goblin
+    Barrel's (Goblin) are two rows in raw ``unit_ids`` and one, Goblin, under SAME_UNIT_ALIASES;
+    the Three Musketeers' three rows become one. Train's ruling, 2026-10-06: what a player sees,
+    and card_ids still names each goblin's card. On the 16.635 table, the default since
+    royalesim 0.1.65, the Goblin Barrel's goblins are a row of their own, BarrelGoblin, which
+    no shipped alias merges: they read as their own type there."""
     from royalegym.obs import SAME_UNIT_ALIASES, unit_vocabulary
     from royalegym.protocol import DeployCommand, DeployStatus, MatchSetup
     from royalegym.rust_engine import RustEngine
     from royalegym.state_mutator import deck_ids
 
-    def types_by_card(names: list[str], plays: list[tuple[int, int]]) -> dict[str, set[str]]:
-        eng = RustEngine()
+    def types_by_card(
+        names: list[str], plays: list[tuple[int, int]], table: str = "client15535"
+    ) -> dict[str, set[str]]:
+        eng = RustEngine(calibration_overrides={"cards.CARD_TABLE": table})
         deck = deck_ids(names, eng.cards())
         eng.reset(1, MatchSetup(decks=[deck, deck], shuffle=0, elixir_milli=[10000, 10000],
                                 start_tick=eng.rules().deploy_lockout_ticks))
@@ -404,8 +408,8 @@ def test_goblins_from_both_goblin_cards_and_the_three_musketeers_read_one_type_a
                     seen.setdefault(card_names[e.card_id], set()).add(unit_names[e.unit_type])
         return seen
 
-    def aliased(rows: set[str]) -> set[str]:
-        names = RustEngine().unit_types()
+    def aliased(rows: set[str], table: str = "client15535") -> set[str]:
+        names = RustEngine(calibration_overrides={"cards.CARD_TABLE": table}).unit_types()
         vocab, lookup = unit_vocabulary(names, SAME_UNIT_ALIASES)
         return {vocab[lookup[names.index(r)]] for r in rows}
 
@@ -413,6 +417,11 @@ def test_goblins_from_both_goblin_cards_and_the_three_musketeers_read_one_type_a
     goblins = types_by_card(["Goblins", "GoblinBarrel", *rest], [(0, 4), (1, 13)])
     assert goblins == {"Goblins": {"Goblin_Stab"}, "GoblinBarrel": {"Goblin"}}, goblins
     assert aliased(goblins["Goblins"]) == aliased(goblins["GoblinBarrel"]) == {"Goblin"}
+    table = "client160635007_20261103"
+    on_16635 = types_by_card(["Goblins", "GoblinBarrel", *rest], [(0, 4), (1, 13)], table)
+    assert on_16635 == {"Goblins": {"Goblin_Stab"}, "GoblinBarrel": {"BarrelGoblin"}}, on_16635
+    assert aliased(on_16635["Goblins"], table) == {"Goblin"}
+    assert aliased(on_16635["GoblinBarrel"], table) == {"BarrelGoblin"}
     musketeers = types_by_card(["ThreeMusketeers", *rest, "Musketeer"], [(0, 9)])
     rework = {f"ThreeMusketeer_Rework_Character_{i}" for i in (1, 2, 3)}
     assert musketeers == {"ThreeMusketeers": rework}, musketeers
@@ -648,14 +657,10 @@ def test_on_rustengine_a_reordered_superset_pin_renumbers_every_unit_by_name() -
     assert shown > 500
 
 
-#: The unit types each client card table says beyond the default table's, in the engine's order
-#: (CHANGELOG.md names them): the Season 88 table (royalesim 0.1.40) and the 16.635 table (royalesim
-#: 0.1.43), which says the Evo Giant's own type since royalesim 0.1.44. A pin that keeps a Season 88
-#: pin's ids takes ``Giant_EV1`` after the other four, as the 16.635 test below does.
+#: The unit types a client card table says beyond the 15.535 table's (client15535, the default until
+#: royalesim 0.1.65), in the engine's order (CHANGELOG.md names them): the 16.635 table (royalesim
+#: 0.1.43, the default since 0.1.65), which says the Evo Giant's own type since royalesim 0.1.44.
 TABLE_EXTRA_UNITS = {
-    "client160402017_20261019": [
-        "BarrelGoblin", "ElectroGiant_EV1", "IceWizardHero", "IceWizardHero_IceCube",
-    ],
     "client160635007_20261103": [
         "BarrelGoblin", "ElectroGiant_EV1", "Giant_EV1", "IceWizardHero", "IceWizardHero_IceCube",
     ],
@@ -680,6 +685,13 @@ def _extras(table: str) -> list[str]:
     return sorted(names)
 
 
+#: The types the Season 88 table (client160402017_20261019, royalesim 0.1.40; removed in 0.1.65)
+#: said beyond the 15.535 table's: a pin taken on it keeps these ids, ``Giant_EV1`` then after them.
+SEASON_88_EXTRA_UNITS = [
+    "BarrelGoblin", "ElectroGiant_EV1", "IceWizardHero", "IceWizardHero_IceCube",
+]
+
+
 def _on_table(table: str):
     from royalegym.rust_engine import RustEngine
 
@@ -694,14 +706,13 @@ def _pinned_env(engine, pin: list[str]) -> ClashParallelEnv:
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 @pytest.mark.parametrize("table", sorted(TABLE_EXTRA_UNITS))
 def test_each_client_table_says_the_unit_types_the_changelog_names(table: str) -> None:
-    """The default table's vocabulary with these names appended is a pin that binds on the
-    table, so a run pinned on the default table moves to it by appending them."""
-    from royalegym.rust_engine import RustEngine
-
-    default = RustEngine().unit_types()
+    """The 15.535 table's vocabulary with these names appended is a pin that binds on the
+    table, so a run pinned on the 15.535 table (the default until royalesim 0.1.65) moves to it
+    by appending them."""
+    base = _on_table("client15535").unit_types()
     engine = _on_table(table)
-    assert [n for n in engine.unit_types() if n not in default] == _extras(table)
-    pin = [*default, *_extras(table)]
+    assert [n for n in engine.unit_types() if n not in base] == _extras(table)
+    pin = [*base, *_extras(table)]
     env = _pinned_env(engine, pin)
     env.reset(seed=1)
     assert env.obs_builder.config()["unit_names"] == pin
@@ -714,12 +725,10 @@ def test_on_the_16635_table_the_evo_giant_plays_and_a_pin_without_its_type_is_re
     type sits among the others by name, so every later engine index moves by one (as 0.1.53's
     ElectroWizardHero does again). A pin taken on an earlier table lacks the types and is refused
     by name until the names are appended."""
-    from royalegym.rust_engine import RustEngine
-
     engine = _on_table("client160635007_20261103")
     giant = next(c for c in engine.cards() if c.name == "Giant")
     assert giant.evo_cycle > 0, giant
-    earlier = [*RustEngine().unit_types(), *TABLE_EXTRA_UNITS["client160402017_20261019"]]
+    earlier = [*_on_table("client15535").unit_types(), *SEASON_88_EXTRA_UNITS]
     missing = [n for n in _extras("client160635007_20261103") if n not in earlier]
     assert "Giant_EV1" in missing
     with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}")):
