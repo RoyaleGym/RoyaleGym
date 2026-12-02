@@ -306,42 +306,44 @@ def test_a_bad_alias_map_is_refused() -> None:
         SpatialObsBuilder(unit_aliases={"BarrelGoblin": "Goblin"})
 
 
-def _engine_card_table() -> dict:
-    from royalegym.rust_engine import RustEngine, embedded_card_table
+def _engine_card_table(arm: str | None = None) -> dict:
+    """The card table ``arm`` (the ledger's when None) as the engine reads it."""
+    from royalegym.rust_engine import engine_card_table
 
-    text = embedded_card_table()
-    if text is None:
-        text = RustEngine().cards_json_path.read_text(encoding="utf-8")
-    return json.loads(text)
+    path, text = engine_card_table(arm)
+    return json.loads(text if text is not None else path.read_text(encoding="utf-8"))
 
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 def test_every_shipped_alias_pair_differs_only_on_its_declared_fields() -> None:
-    """SAME_UNIT_ALIASES merges rows that are one unit to a player. In the card table the engine
-    reads, each pair has identical stats except the fields SAME_UNIT_ALIAS_DIFFERENCES declares
-    for it (a timing no player can read off the unit), and differs on every one of those. A
-    data build that splits a pair on anything else fails here, rather than the planes quietly
-    mixing two units under one id. So does a declared difference that is gone, which would leave
-    the declaration out of date. Bookkeeping fields (the row's own name, where its numbers came
-    from) are not stats."""
+    """SAME_UNIT_ALIASES merges rows that are one unit to a player. In each card table the
+    engine plays a battle on (the 15.535 one and the 16.635 one, the default from royalesim
+    0.1.65), each pair has identical stats except the fields SAME_UNIT_ALIAS_DIFFERENCES
+    declares for it (a timing no player can read off the unit), and each declared field differs
+    on at least one of them. A data build that splits a pair on anything else fails here,
+    rather than the planes quietly mixing two units under one id. So does a declared difference
+    that is gone from both, which would leave the declaration out of date. Bookkeeping fields
+    (the row's own name, where its numbers came from) are not stats."""
     from royalegym.obs import SAME_UNIT_ALIAS_DIFFERENCES, SAME_UNIT_ALIASES
 
-    table = _engine_card_table()
-    units = table["units"]
-    missing = sorted({n for pair in SAME_UNIT_ALIASES.items() for n in pair} - set(units))
-    if missing:
-        pytest.skip(
-            f"SKIPPED, NOT PASSED: this card table ({table['provenance']['vintage']}) "
-            f"has no rows {missing[:4]}: the aliases name the 15.535 table's rows"
-        )
     assert set(SAME_UNIT_ALIAS_DIFFERENCES) <= set(SAME_UNIT_ALIASES), "a difference no alias has"
     bookkeeping = {"name", "damage_source", "overlays", "raw", "source_table"}
-    for alias, base in SAME_UNIT_ALIASES.items():
-        a = {k: v for k, v in units[alias].items() if k not in bookkeeping}
-        b = {k: v for k, v in units[base].items() if k not in bookkeeping}
-        differ = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
-        declared = sorted(SAME_UNIT_ALIAS_DIFFERENCES.get(alias, ()))
-        assert differ == declared, f"{alias} -> {base}: the rows differ on {differ}"
+    seen: dict[str, set[str]] = {alias: set() for alias in SAME_UNIT_ALIASES}
+    for arm in ("client15535", "client160635007_20261103"):
+        table = _engine_card_table(arm)
+        units = table["units"]
+        missing = sorted({n for pair in SAME_UNIT_ALIASES.items() for n in pair} - set(units))
+        assert not missing, f"{arm} has no rows {missing[:4]}"
+        for alias, base in SAME_UNIT_ALIASES.items():
+            a = {k: v for k, v in units[alias].items() if k not in bookkeeping}
+            b = {k: v for k, v in units[base].items() if k not in bookkeeping}
+            differ = {k for k in set(a) | set(b) if a.get(k) != b.get(k)}
+            declared = set(SAME_UNIT_ALIAS_DIFFERENCES.get(alias, ()))
+            assert differ <= declared, f"{arm}: {alias} -> {base}: the rows differ on {differ}"
+            seen[alias] |= differ
+    stale = {a: sorted(set(d) - seen[a]) for a, d in SAME_UNIT_ALIAS_DIFFERENCES.items()
+             if set(d) - seen[a]}
+    assert not stale, f"declared differences no table has: {stale}"
 
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))

@@ -56,11 +56,11 @@ pytestmark = pytest.mark.skipif(
 
 TILE = 18000
 
-#: These offsets are a fact about ONE card table, the one ``RustEngine()`` runs (the 16.635 table
-#: since royalesim 0.1.65; measured on the 15.535.29 one, which gives the same offsets). A clone
+#: These offsets are a fact about the card tables they were measured on: the 15.535.29 one and
+#: the 16.635 one (the default from royalesim 0.1.65), which give the same offsets. A clone
 #: reads the 2018 build and would measure different cards, so comparing there would grade the
 #: data rather than the engine.
-CARD_TABLE = "16.635"
+CARD_TABLES = ("15.535.29", "16.635")
 
 #: Offsets from the tap, in subtiles, sorted. Measured on build_digest f7628dd51148e4ce,
 #: engine binary 36cefd6569fe232d, cards_json 5a1dac3d2fb1b4a9.
@@ -81,9 +81,9 @@ PINNED = {
 
 def require_this_card_table() -> None:
     vintage = derived_cards_vintage()
-    if CARD_TABLE not in vintage:
+    if not any(table in vintage for table in CARD_TABLES):
         pytest.skip(
-            f"SKIPPED, NOT PASSED: these offsets were measured against the {CARD_TABLE!r} "
+            f"SKIPPED, NOT PASSED: these offsets were measured against the {CARD_TABLES!r} "
             f"card table and this engine reads {vintage!r}. Comparing across tables would "
             "grade the DATA and not the placement rule. Re-measure on this table rather "
             "than relaxing the comparison."

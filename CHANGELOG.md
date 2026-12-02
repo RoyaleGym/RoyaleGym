@@ -8,21 +8,26 @@ change the observation's shape; each such change is listed here.
 ## Unreleased
 
 ### Changed
-- royalesim 0.1.65, whose default card table is the 16.635 one (`cards.CARD_TABLE =
-  client160635007_20261103`) rather than the 15.535 one: a `RustEngine()` or `make_env()` with no
-  table chosen plays it. Its catalogue holds 143 cards, ids 0 to 142 as before; the two event
-  cards at 143 and 144 (`SuperHogRider`, `GlobalLightning`) are not in it. On it an Elixir
-  Collector pays every 15 s, not 13, the Goblin Barrel's goblins are a unit type of their own
-  (`BarrelGoblin`), and the unit types gain `BarrelGoblin`, `ElectroGiant_EV1`,
-  `ElectroWizardHero`, `Giant_EV1`, `IceWizardHero` and `IceWizardHero_IceCube`.
-  `calibration_overrides={"cards.CARD_TABLE": "client15535"}` keeps the 15.535 table.
-- What that means for a run built on the old default: every observation field sized by the
-  catalogue loses two entries (the default vector goes from 1783 numbers to 1759), and a
-  `card_ids` or `unit_ids` pin taken on it is refused on the new default. Keep such a run on
-  `client15535`, or re-pin; a unit pin moves to the 16.635 table by appending the new unit names.
-- A snapshot bank or a `save_state()` battle saved on the old default loads only into an engine
-  on `client15535`; royalesim's error names the override. The tables `client160402017_20261006`
-  and `client160402017_20261019` are removed, so a save made on either cannot be loaded at all.
+- `royalegym[sim]` and `[all]` need royalesim 0.1.64, and this release runs the coming royalesim
+  0.1.65 too, whose default card table is the 16.635 one (`cards.CARD_TABLE =
+  client160635007_20261103`) rather than the 15.535 one: with it, a `RustEngine()` or
+  `make_env()` with no table chosen plays the 16.635 table. That catalogue holds 143 cards, ids 0
+  to 142 as before; the two event cards at 143 and 144 (`SuperHogRider`, `GlobalLightning`) are
+  not in it. On it an Elixir Collector pays every 15 s, not 13, the Goblin Barrel's goblins are a
+  unit type of their own (`BarrelGoblin`), and the unit types gain `BarrelGoblin`,
+  `ElectroGiant_EV1`, `ElectroWizardHero`, `Giant_EV1`, `IceWizardHero` and
+  `IceWizardHero_IceCube`. `calibration_overrides={"cards.CARD_TABLE": "client15535"}` keeps the
+  15.535 table.
+- What that means, once royalesim 0.1.65 is installed, for a run built on the old default: every
+  observation field sized by the catalogue loses two entries (the default vector goes from 1783
+  numbers to 1759), and a `card_ids` or `unit_ids` pin taken on it is refused on the new default.
+  Keep such a run on `client15535`, or re-pin; a unit pin moves to the 16.635 table by appending
+  the new unit names.
+- Saves: royalesim 0.1.64 refuses a snapshot bank or a `save_state()` battle saved by an earlier
+  build (its card data gained the Arrows volley): save it again. On royalesim 0.1.65, one saved on
+  0.1.64's default loads only into an engine on `client15535` (royalesim's error names the
+  override), and the tables `client160402017_20261006` and `client160402017_20261019` are
+  removed, so a save made on either cannot be loaded at all.
 - `RustEngine.card_table_stamp()` stamps the table the engine runs, with that table's vintage,
   where it read `cards.json`'s whatever the battle ran (a battle on any other table was stamped
   "unknown"). `RustEngine.card_table_arm` names the table, and `protocol.CARD_TABLES`,

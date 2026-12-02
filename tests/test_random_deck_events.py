@@ -95,10 +95,13 @@ def test_the_engine_s_event_cards_never_reach_a_random_deck():
     on_15535 = {c.name for c in RustEngine(
         calibration_overrides={"cards.CARD_TABLE": "client15535"}).cards()}
     assert EVENT_CARDS & on_15535 in (frozenset(), EVENT_CARDS), sorted(EVENT_CARDS - on_15535)
+    from royalegym.protocol import card_table_arm
+
     cards = RustEngine().cards()
     names = {c.name for c in cards}
     present = EVENT_CARDS & names
-    assert present == EVENT_CARDS - {"GlobalLightning", "SuperHogRider"}, sorted(present)
+    absent = set() if card_table_arm() == "client15535" else {"GlobalLightning", "SuperHogRider"}
+    assert present == EVENT_CARDS - absent, sorted(present)
     plain = [c for c in cards if c.name not in EVENT_CARDS]
     assert [c.card_id for c in plain] == list(range(len(plain)))  # the events come last
     main = ["Knight", "Archer", "Goblins", "Giant", "Pekka", "Minions", "Balloon", "Witch"]

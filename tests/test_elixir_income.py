@@ -56,15 +56,15 @@ from royalegym.rust_engine import CORE_IMPORT_ERROR, RustEngine, core_available
 
 needs_core = pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 
-#: What the default table (the 16.635 one since royalesim 0.1.65) pays, as RoyaleSim reports it.
-DEFAULT_TABLE_MANA = {
+#: What the 16.635 table (the default from royalesim 0.1.65) pays, as RoyaleSim reports it.
+TABLE_16635_MANA = {
     "ElixirCollector": (1000, 15000, 1000, 0),
     "ElixirGolem1": (0, 0, 0, 1000),
     "ElixirGolem2": (0, 0, 0, 500),
     "ElixirGolem4": (0, 0, 0, 500),
 }
-#: The 15.535 table's (client15535, the default until royalesim 0.1.65): a Collector every 13 s.
-TABLE_15535_MANA = {**DEFAULT_TABLE_MANA, "ElixirCollector": (1000, 13000, 1000, 0)}
+#: The 15.535 table's (client15535, the default before royalesim 0.1.65): a Collector every 13 s.
+TABLE_15535_MANA = {**TABLE_16635_MANA, "ElixirCollector": (1000, 13000, 1000, 0)}
 DECK = (
     "Elixir Collector",
     "ElixirGolem",
@@ -413,9 +413,12 @@ def test_an_economy_arm_the_count_does_not_follow_is_refused() -> None:
 
 @needs_core
 def test_the_engine_says_what_each_unit_pays_on_the_default_table() -> None:
-    assert engine().unit_mana() == DEFAULT_TABLE_MANA
-    on_15535 = engine(calibration_overrides={"cards.CARD_TABLE": "client15535"})
-    assert on_15535.unit_mana() == TABLE_15535_MANA
+    from royalegym.protocol import card_table_arm
+
+    pays = {"client15535": TABLE_15535_MANA, "client160635007_20261103": TABLE_16635_MANA}
+    assert engine().unit_mana() == pays[card_table_arm()]
+    for arm, want in pays.items():
+        assert engine(calibration_overrides={"cards.CARD_TABLE": arm}).unit_mana() == want
 
 
 @needs_core
