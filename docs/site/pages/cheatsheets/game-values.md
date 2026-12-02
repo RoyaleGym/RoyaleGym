@@ -119,19 +119,22 @@ RoyaleGym writes card names without spaces. Most are the game's names run togeth
 ## Evolutions and Heroes
 
 The cards you can play in their evolved form (`1` in `forms`), and in their hero form (`2`),
-on the default (15.535) card table and the same engine build as the card list below. Every
-champion's ability works too. The 16.635 card table adds the Hero Ice Wizard, the Hero Electro
-Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror.
+on the default (16.635) card table and the same engine build as the card list below. Every
+champion's ability works too. On the older 15.535 table (`cards.CARD_TABLE = "client15535"`)
+the Hero Ice Wizard, the Hero Electro Wizard, the Evo Giant, the Evo Electro Giant and the Evo
+Mirror don't load.
 
-**Evolutions (42):** `AngryBarbarians`, `Archer`, `AxeMan`, `BabyDragon`, `Barbarians`, `Bats`, `BattleRam`, `BlowdartGoblin`, `Bomber`, `Cannon`, `ElectroDragon`, `Firecracker`, `FirespiritHut`, `Ghost`, `GoblinBarrel`, `GoblinCage`, `GoblinDrill`, `GoblinGiant`, `Hunter`, `IceSpirits`, `InfernoDragon`, `Knight`, `MegaKnight`, `MinionHorde`, `Mortar`, `Musketeer`, `Pekka`, `Princess`, `RageBarbarian`, `RoyalGiant`, `RoyalHogs`, `RoyalRecruits`, `SkeletonArmy`, `SkeletonBalloon`, `Skeletons`, `Snowball`, `Tesla`, `Valkyrie`, `Wallbreakers`, `Witch`, `Wizard`, `Zap`
+**Evolutions (45):** `AngryBarbarians`, `Archer`, `AxeMan`, `BabyDragon`, `Barbarians`, `Bats`, `BattleRam`, `BlowdartGoblin`, `Bomber`, `Cannon`, `ElectroDragon`, `ElectroGiant`, `Firecracker`, `FirespiritHut`, `Ghost`, `Giant`, `GoblinBarrel`, `GoblinCage`, `GoblinDrill`, `GoblinGiant`, `Hunter`, `IceSpirits`, `InfernoDragon`, `Knight`, `MegaKnight`, `MinionHorde`, `Mirror`, `Mortar`, `Musketeer`, `Pekka`, `Princess`, `RageBarbarian`, `RoyalGiant`, `RoyalHogs`, `RoyalRecruits`, `SkeletonArmy`, `SkeletonBalloon`, `Skeletons`, `Snowball`, `Tesla`, `Valkyrie`, `Wallbreakers`, `Witch`, `Wizard`, `Zap`
 
-**Heroes (16):** `Balloon`, `BarbLog`, `Berserker`, `Bowler`, `DarkPrince`, `EliteArcher`, `Giant`, `Goblins`, `IceGolemite`, `Knight`, `MegaMinion`, `MiniPekka`, `Musketeer`, `Tombstone`, `Valkyrie`, `Wizard`
+**Heroes (18):** `Balloon`, `BarbLog`, `Berserker`, `Bowler`, `DarkPrince`, `ElectroWizard`, `EliteArcher`, `Giant`, `Goblins`, `IceGolemite`, `IceWizard`, `Knight`, `MegaMinion`, `MiniPekka`, `Musketeer`, `Tombstone`, `Valkyrie`, `Wizard`
 
 ## Cards
 
-The engine's card list on engine build `7838de8892ab54f9` (RoyaleSim 0.1.64), by the names
-RoyaleGym uses. Hitpoints are for one unit at level 11. A few names in the list are special
-versions used in game events. To get the list for the engine you have installed:
+The engine's card list on engine build `64d3f6429789d255` (RoyaleSim 0.1.65), on its default
+(16.635) card table, by the names RoyaleGym uses. Hitpoints are for one unit at level 11. A
+few names in the list are special versions used in game events. The 15.535 table adds the
+`SuperHogRider` and `GlobalLightning` after the last of these, and a few values differ. To get
+the list for the engine you have installed:
 
 ```python
 from royalegym import RustEngine
@@ -142,7 +145,7 @@ print([card.name for card in cards[:3]])
 ```
 
 ```
-145
+143
 ['Knight', 'Archer', 'Goblins']
 ```
 
@@ -169,7 +172,7 @@ print([card.name for card in cards[:3]])
 | `DartBarrell` | 4 | Troop | 1 | 614 |
 | `ElectroDragon` | 5 | Troop | 1 | 1049 |
 | `ElectroGiant` | 7 | Troop | 1 | 3952 |
-| `ElectroSpirit` | 1 | Troop | 1 | 217 |
+| `ElectroSpirit` | 1 | Troop | 1 | 215 |
 | `ElectroWizard` | 4 | Troop | 1 | 714 |
 | `EliteArcher` | 4 | Troop | 1 | 529 |
 | `ElixirGolem` | 3 | Troop | 1 | 1569 |
@@ -177,7 +180,7 @@ print([card.name for card in cards[:3]])
 | `FirespiritHut` | 4 | Troop | 1 | 727 |
 | `FireSpirits` | 1 | Troop | 1 | 215 |
 | `Fisherman` | 3 | Troop | 1 | 870 |
-| `Ghost` | 3 | Troop | 1 | 1210 |
+| `Ghost` | 3 | Troop | 1 | 1152 |
 | `Giant` | 5 | Troop | 1 | 3968 |
 | `GiantBuffer` | 4 | Troop | 1 | 2816 |
 | `GiantSkeleton` | 6 | Troop | 1 | 3361 |
@@ -186,7 +189,7 @@ print([card.name for card in cards[:3]])
 | `GoblinGiant` | 6 | Troop | 1 | 3110 |
 | `GoblinMachine` | 5 | Troop | 1 | 2265 |
 | `Goblins` | 2 | Troop | 4 | 202 |
-| `Goblinstein` | 5 | Troop | 1 | 2385 |
+| `Goblinstein` | 5 | Troop | 1 | 2240 |
 | `GoldenKnight` | 4 | Troop | 1 | 1799 |
 | `Golem` | 8 | Troop | 1 | 5120 |
 | `HogRider` | 4 | Troop | 1 | 1697 |
@@ -236,7 +239,6 @@ print([card.name for card in cards[:3]])
 | `SpearGoblins` | 2 | Troop | 3 | 133 |
 | `SuperArcher` | 3 | Troop | 2 | 701 |
 | `SuperEliteArcher` | 5 | Troop | 1 | 701 |
-| `SuperHogRider` | 5 | Troop | 1 | 1694 |
 | `SuperHogRiderTerry` | 4 | Troop | 1 | 2300 |
 | `SuperIceGolemite` | 4 | Troop | 1 | 3630 |
 | `SuperKnight` | 4 | Troop | 1 | 2030 |
@@ -244,7 +246,7 @@ print([card.name for card in cards[:3]])
 | `SuperMiniPekka` | 5 | Troop | 1 | 1573 |
 | `SuperWitch` | 6 | Troop | 1 | 1064 |
 | `SuspiciousBush` | 2 | Troop | 1 | 81 |
-| `ThreeMusketeers` | 9 | Troop | 3 | 883 |
+| `ThreeMusketeers` | 9 | Troop | 3 | 906 |
 | `TriWizards` | 7 | Troop | 1 | 755 |
 | `Valkyrie` | 4 | Troop | 1 | 1907 |
 | `Wallbreakers` | 2 | Troop | 2 | 330 |
@@ -275,7 +277,6 @@ print([card.name for card in cards[:3]])
 | `Fireball` | 4 | Spell | - | - |
 | `Freeze` | 4 | Spell | - | - |
 | `GlobalClone` | 3 | Spell | - | - |
-| `GlobalLightning` | 1 | Spell | - | - |
 | `GoblinBarrel` | 3 | Spell | - | - |
 | `GoblinCurse` | 2 | Spell | - | - |
 | `GoblinPartyRocket` | 5 | Spell | - | - |

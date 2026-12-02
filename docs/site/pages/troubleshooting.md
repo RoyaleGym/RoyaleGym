@@ -50,11 +50,11 @@ RoyaleGym refuses to start rather than run a battle whose rules are half old and
 There is a second error that looks like this one, about the tiles a tower forbids:
 
 ```
-RuntimeError: the Rust engine and the action mask disagree on troop territory. The engine read ...; the mask reads the one under data_dir() (...). Make them the same file: point ROYALESIM_DATA_DIR at that checkout's data/ folder, or build the engine in the checkout whose data you want:
+RuntimeError: the Rust engine and the action mask disagree on troop territory. The engine read ...; the mask reads the ledger's table under data_dir() (...). Make them agree: point ROYALESIM_DATA_DIR at that checkout's data/ folder, or build the engine in the checkout whose data you want:
 ```
 
-That one has a different cause. The engine and RoyaleGym are reading two different
-`cards.json` files. The engine reads the one in the RoyaleSim folder it was built in. RoyaleGym
+That one has a different cause. The engine and RoyaleGym are reading two different copies of
+the card table. The engine reads the one in the RoyaleSim folder it was built in. RoyaleGym
 reads the one under `ROYALESIM_DATA_DIR` when it is set, otherwise the data the installed engine
 points to, and only then `../RoyaleSim/data`. So the usual cause is `ROYALESIM_DATA_DIR`
 pointing at a different checkout. Make them the same file: point `ROYALESIM_DATA_DIR` at the data folder of the checkout the engine was
@@ -75,8 +75,10 @@ took 2 minutes 38 seconds on 2026-09-22.
 
 Order matters here and it catches people out. Generate the data first, build second, because
 the build copies the arena file into the engine. The card table is different. Every time you
-create an engine, it reads `data/derived/cards.json` from the RoyaleSim folder it was **built
-in**. Putting a different table at that path there changes the cards with no rebuild. Pointing
+create an engine, it reads its card table's file from the RoyaleSim folder it was **built
+in**: `data/derived/cards-160635007-20261103.json`, or `cards.json` under
+`cards.CARD_TABLE = "client15535"`. Putting a different table at that path there changes the
+cards with no rebuild. Pointing
 `ROYALESIM_DATA_DIR` somewhere else does not change which card table the engine reads.
 
 ## 2. The data files were never generated
@@ -124,8 +126,9 @@ explains why.
 !!! warning "Keep `--vintage 2018` on the `extract_cards.py` line, and keep the copy line"
     The extract line writes `data/derived/cards-2018.json`, which a Rust test loads by that
     name. Without the flag the extractor asks for card data that is not shipped. The
-    `Copy-Item` line puts the committed 15.535 table at `data/derived/cards.json`, which is
-    the file the engine loads. You want both.
+    `Copy-Item` line puts the committed 15.535 table at `data/derived/cards.json`, which
+    RoyaleSim's Rust tests load and a battle runs under `cards.CARD_TABLE = "client15535"`. You
+    want both.
 
 ## 3. `extract_cards.py` fails with no `--vintage`
 
@@ -144,9 +147,10 @@ one needs a client asset pack that is not redistributed. A public clone does not
 
 **What to do.** Add `--vintage 2018`, as in problem 2.
 
-**What you give up.** Nothing you need for writing a bot. The copy line in problem 2 puts the
-committed 15.535 table at `cards.json`, so the engine, the examples and both of RoyaleSim's suites
-run on it, `tests/levels.rs` and `tests/jump16402.rs` included. What needs the asset pack itself
+**What you give up.** Nothing you need for writing a bot. The engine and the examples run the
+committed 16.635 table, and the copy line in problem 2 puts the committed 15.535 table at
+`cards.json`, so both of RoyaleSim's suites run, `tests/levels.rs` and `tests/jump16402.rs`
+included. What needs the asset pack itself
 is rebuilding that table, and two RoyaleSim tools: `tools/check_data.py` with no `--vintage` (use
 `--vintage 2018` on a clone) and `tools/mechanic_register.py`. On a clone they stop at once and
 ask for the pack.
@@ -230,8 +234,8 @@ the engine.
 !!! tip "Building from source: the data comes first"
     The part people skip is that the data has to be generated **before** the build. The build
     copies `arena.json` into the engine, so on a clone with no generated data it stops. With
-    the arena generated but not the cards, the build works and the engine fails later, when it
-    looks for `cards.json`. Either way, run the four commands in problem 2 first, then build.
+    the arena generated but not the rest, the build works and the engine fails later, when it
+    looks for a file that isn't there. Either way, run the four commands in problem 2 first, then build.
 
 **What to do.** Either build it, which is the `maturin develop --release` line in problem 1, or
 carry on without it for now:
@@ -261,11 +265,11 @@ page.
 ```
 sssss                                                                    [100%]
 =========================== short test summary info ===========================
-SKIPPED [5] tests\test_rust_engine.py:704: the two engines are reading different card tables, so this comparison would measure the DATA and not the engines. A SKIP IS NOT A PASS -- to run it, the engine's cards.json has to be the 2018 table: it reads data/derived/cards.json in the RoyaleSim checkout it was built in (C:\...\RoyaleSim\data\derived\cards.json), each time one is constructed, and ROYALESIM_DATA_DIR does not move it. Regenerate that file with `python tools/extract_cards.py --vintage 2018 --out data/derived/cards.json` in that checkout; no rebuild is needed. cards.json vintage '15.535.29 client (2026, LIVE build family)' vs MockEngine's 'retroroyale-2018'. Differences (rust/mock) -- count: Goblins 4/3
-5 skipped, 96 deselected in 1.81s
+SKIPPED [5] tests\test_rust_engine.py:739: the two engines are reading different card tables, so this comparison would measure the DATA and not the engines. A SKIP IS NOT A PASS -- to run it, the engine's card table has to be the 2018 table: it reads C:\...\RoyaleSim\data\derived\cards.json in the RoyaleSim checkout it was built in, each time one is constructed, and ROYALESIM_DATA_DIR does not move it. Under cards.CARD_TABLE = client15535 it reads data/derived/cards.json there: regenerate that file with `python tools/extract_cards.py --vintage 2018 --out data/derived/cards.json`; no rebuild is needed. The engine's table '15.535.29 client (2026, LIVE build family)' vs MockEngine's 'retroroyale-2018'. Differences (rust/mock) -- count: Goblins 4/3
+5 skipped, 98 deselected in 1.97s
 ```
 
-That run was RoyaleGym `ecbb80b` on 2026-09-27. The line number and the deselected count move as
+That run was on royalesim 0.1.65 on 2026-12-02. The line number and the deselected count move as
 tests are added.
 
 **What it means.** A skip is not a pass. The check above compares the two engines against each
@@ -291,8 +295,10 @@ Add `-rs` to any pytest run to see the reason for every skip. Without it you get
     The example deck used elsewhere in these docs is drawn entirely from the 18 cards whose
     behaviour is checked against recordings, and Goblins is not one of them.
 
-**What to do.** Nothing. The Install recipe puts the 15.535 table at `cards.json`, so the
-compiled engine reads that table while `MockEngine` reads the 2018 one. Six comparisons like
+**What to do.** Nothing. These comparisons run the compiled engine on the 15.535 table
+(`cards.CARD_TABLE = "client15535"`), whose file is `cards.json`, and the Install recipe puts
+the 15.535 table there, so the compiled engine reads that table while `MockEngine` reads the
+2018 one. Six comparisons like
 this one skip on every normal clone, and that is correct. They still run in RoyaleSim's
 cross-repo job, with the 2018 table on both sides. Before the recipe switched tables, fresh
 clones on 2026-09-22 ran them and passed: RoyaleGym's pytest suite gave 385 passed, 0 skipped, on a

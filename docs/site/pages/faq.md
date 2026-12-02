@@ -167,7 +167,7 @@ have no spaces, except `Elixir Collector`; the full list is in
 
 ### Can it use evolutions, heroes and champions?
 
-Most of them: 42 evolutions, 16 heroes and every champion. The lists are in
+Most of them: 45 evolutions, 18 heroes and every champion. The lists are in
 [Game Values](cheatsheets/game-values.md#evolutions-and-heroes), and
 [Evolutions and heroes](quickstart.md#evolutions-and-heroes) shows how to add them to your deck.
 

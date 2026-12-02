@@ -140,8 +140,8 @@ engine will not build without the generated files.
     cd ..
     ```
 
-That writes `RoyaleSim/data/derived/`, which is the arena, the card table and the game's global
-constants.
+That writes `RoyaleSim/data/derived/`, which is the arena, two more card tables and the game's
+global constants.
 
 ### Why `--vintage 2018`, and why it is not optional
 
@@ -156,9 +156,9 @@ missing .../data/raw/cr-15.535.29/csv_logic: decode the 15.535.29 assets first
 That is not a broken install. It is the tool telling you it needs files that are not there,
 because they are not distributed. `--vintage 2018` builds the card table from the 2018 files
 instead, and those **are** in the repository: 23 tracked files (counted on 2026-09-22), along
-with the calibration data. So the 2018 path is self contained and works for everybody. It is not
-the table the engine plays, though: the copy line puts the committed 15.535 table in place for
-that.
+with the calibration data. So the 2018 path is self contained and works for everybody. It is not a
+table the engine plays, though. A battle runs the committed 16.635 table,
+`cards-160635007-20261103.json`, which the clone already has.
 
 ### Why there are two card table lines
 
@@ -168,7 +168,7 @@ things read them by name.
 | The run | Writes | Read by |
 |---|---|---|
 | `--vintage 2018` | `data/derived/cards-2018.json` | one of the engine's own Rust tests, which loads it by that exact filename |
-| `Copy-Item ...cards-15.535.json ...cards.json` | `data/derived/cards.json` | the engine itself, every time you create one |
+| `Copy-Item ...cards-15.535.json ...cards.json` | `data/derived/cards.json` | RoyaleSim's Rust tests, and the engine when a battle runs the 15.535 table (`cards.CARD_TABLE = "client15535"`) |
 
 Leave either one out and something later goes looking for a file that is not there.
 
@@ -178,11 +178,12 @@ Leave either one out and something later goes looking for a file that is not the
 
     The build copies the arena and the calibration constants into the engine, so it needs
     `data/derived/arena.json` to exist first. The card table works differently. Every time you
-    create an engine, it reads `data/derived/cards.json` from the RoyaleSim folder it was
-    **built in**.
+    create an engine, it reads its card table's file from the RoyaleSim folder it was **built
+    in**: `data/derived/cards-160635007-20261103.json`, or `cards.json` under
+    `cards.CARD_TABLE = "client15535"`.
 
-    Two things follow. Re-running `extract_cards.py` in that folder changes the cards the
-    engine uses, with no rebuild. And pointing the `ROYALESIM_DATA_DIR` environment variable at
+    Two things follow. Putting a different table at that path changes the cards the engine
+    uses, with no rebuild. And pointing the `ROYALESIM_DATA_DIR` environment variable at
     a different data folder does **not** change the card table the engine reads. This was tried.
     An engine built elsewhere, pointed at a 2018 only checkout, still reported the other card
     table.

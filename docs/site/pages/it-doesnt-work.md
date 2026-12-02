@@ -201,7 +201,7 @@ The engine wasn't installed with RoyaleGym. Run the install line from step 5 of
 ### `names '...', which this engine's catalogue of ... cards does not have`
 
 ```text
-ValueError: decks[0] names 'Archers', which this engine's catalogue of 145 cards does not have (close: Archer, SuperArcher, EliteArcher). A deck can only use cards engine.cards() lists.
+ValueError: decks[0] names 'Archers', which this engine's catalogue of 143 cards does not have (close: Archer, SuperArcher, EliteArcher). A deck can only use cards engine.cards() lists.
 ```
 
 A card name in your deck is spelled the way the game shows it, not the way RoyaleGym writes it.
@@ -254,27 +254,53 @@ A bank saved by royalegym 0.1.28 or newer keeps loading after you upgrade royale
 the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 still loaded on
 0.1.54. royalesim 0.1.57 changed the card data, so save your banks again on it, and again on
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
-older: [the next message](#was-removed-in-royalesim-0162) says why. royalesim 0.1.64 changed the
-card data, so save your banks again on it.
+older, and 0.1.65 refuses more: [the next message](#was-removed-in-royalesim-0162-or-0165)
+says why. royalesim 0.1.64 changed the card data, so save your banks again on it. From
+royalesim 0.1.65 a save also loads only on the card table it ran:
+[`snapshot was saved on card table`](#snapshot-was-saved-on-card-table-client15535) explains it.
 
-### `... was removed in RoyaleSim 0.1.62`
+### `... was removed in RoyaleSim 0.1.62` or `0.1.65`
 
 ```text
 ValueError: snapshot: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
 ValueError: the overridden ledger does not load: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
 ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635"
+ValueError: snapshot: pathfinding.ICE_CUBE_REPLAN = client16635_ground_replan was removed in RoyaleSim 0.1.65 (client 16.635's own battles refuted it): the value that remains is client16635_occluder_box; this release cannot restore a battle that ran it, so make the save again with this release
+ValueError: the overridden ledger does not load: cards.CARD_TABLE = client160402017_20261019 was removed in RoyaleSim 0.1.65 (it was the 16.402 client's card table; the engine models client 16.635 only): the value that remains is client160635007_20261103, the current client's table (name it instead, or leave cards.CARD_TABLE out)
 ```
 
 From royalesim 0.1.62 the engine plays only game version 16.635's rules. The settings that only
-older versions used are gone.
+older versions used are gone, and 0.1.65 removed a few more, with the 16.402 client's two card
+tables from October (`client160402017_20261006` and `client160402017_20261019`).
 
-- **`snapshot:`** at the start means your bank, or a battle saved with `save_state()`, was saved on
-  royalesim 0.1.61 or older. Every such save ran one of the removed settings, so none of them
-  loads. Run the code that saved them again on the engine you have now.
+- **`snapshot:`** at the start means your bank, or a battle saved with `save_state()`, ran a
+  removed setting or table: every save from royalesim 0.1.61 or older, and some newer ones. None
+  of them loads, under any setting. Run the code that saved them again on the engine you have
+  now.
 - **`the overridden ledger does not load:`** means one of your `calibration_overrides` picks a
-  removed value. Drop that override, or use the value the message says remains.
+  removed value. Drop that override, or use the value the message says remains. For a removed
+  card table that is the 16.635 one, which is also the default, so you can leave
+  `cards.CARD_TABLE` out.
 - **`client "15.535.29"`** (or `"16.402"`) means your code asks for an older game version with
   `make_env(client=...)`. Leave `client` out: 16.635 is the only version left.
+
+### `snapshot was saved on card table client15535 ...`
+
+```text
+ValueError: snapshot was saved on card table client15535 (cards-15535.1) (the 15.535.29 table: every save made by RoyaleSim 0.1.64 or older with no cards.CARD_TABLE chosen ran it), and this Battle runs card table client160635007_20261103 (cards-160635007-20261103.1): a save is restored only on the table it ran. To load it, build the Battle with calibration_overrides={"cards.CARD_TABLE": "\"client15535\""}
+```
+
+From royalesim 0.1.65 a battle with no card table chosen runs the 16.635 table, and a save loads
+only on the table it was saved on. Saves made before that, with no table chosen, ran the older
+15.535 table.
+
+- The simple fix: save your starts again on the engine you have now.
+- A bank saved on royalesim 0.1.64 loads into an engine on its old table:
+  `RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})` (RoyaleGym takes
+  the plain name; the message shows royalesim's own form, in JSON quotes).
+- A bank saved on royalesim 0.1.63 or older doesn't load either way: on the 15.535 table it is
+  refused as `snapshot was saved against different card data`, because 0.1.64 changed the card
+  data. Save it again.
 
 ### `the saved memory never tracked it`
 
@@ -322,7 +348,10 @@ runs\quickstart holds a run started with another network, environment or opponen
 The bot in that folder was trained under something you've since changed, and it can't carry on
 under the new one. The usual causes: the opponent (`"random"` to `"self"`), `n_envs`, the network
 size, what the bot sees (the observation line), its moves (for example `ability_buttons=True`),
-or the software under it: a new graphics card setup, a new PyTorch, or a RoyaleGym update.
+or the software under it: a new graphics card setup, a new PyTorch, or a RoyaleGym update. A
+royalesim update that changes the default card table counts too, as 0.1.65 did: its table has
+two fewer cards, so what the bot sees changes shape. To carry on a bot from before it, build its
+engine with `RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})`.
 
 Give `save_dir` a new name to start a new bot, or put back what you changed to carry on the old
 one. Your old bot stays in its folder either way.
