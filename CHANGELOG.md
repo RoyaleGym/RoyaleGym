@@ -8,10 +8,12 @@ change the observation's shape; each such change is listed here.
 ## 0.1.34 (2026-12-02)
 
 ### Changed
-- royalesim 0.1.62, which models client 16.635 only and plays more of its rules (its release
-  notes list each one). `make_env(client="16.635")` plays the default battle, that client's setup
-  being the engine's own, and `client="15.535.29"` or `client="16.402"` is refused with royalesim's
-  error, which says their mechanics were removed (`rust_engine.client_overrides` likewise). A
+- royalesim 0.1.63, which models client 16.635 only (since 0.1.62) and plays more of its rules
+  (its release notes list each one). Under a command delay a played card now leaves the hand when
+  it is tapped, as the client does; the observation's memory has followed that since 0.1.33.
+  `make_env(client="16.635")` plays the default battle, that client's setup being the engine's
+  own, and `client="15.535.29"` or `client="16.402"` is refused with royalesim's error, which
+  says their mechanics were removed (`rust_engine.client_overrides` likewise). A
   `calibration_overrides` value royalesim removed is refused, by royalesim's error naming the
   value that remains. `placement.ILLEGAL_TROOP_TAP` keeps `refuse` and
   `client16635_nearest_legal_tile`, so `protocol.ILLEGAL_TROOP_TAP` no longer lists client
