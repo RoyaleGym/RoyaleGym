@@ -240,7 +240,9 @@ shows how.
   again, so nothing saved on 0.1.56 or older loads on 0.1.57 or newer, whichever royalegym saved
   it. royalesim 0.1.61 changed the 16.635 card table's data, so anything saved on that table
   (`client160635007_20261103`) on 0.1.60 or older doesn't load on 0.1.61; saves on the default
-  table still do. A battle saved with `save_state()` is refused the same way.
+  table still do. royalesim 0.1.64 changed it again (the Arrows' volley), so nothing saved on
+  0.1.63 or older loads on 0.1.64 or newer. A battle saved with `save_state()` is refused the
+  same way.
 - **The second** means the bank was saved by royalegym 0.1.27 or older, under other engine
   settings. Such a bank loads only under the settings it was saved under, and most royalesim
   releases change some, so save it again after you upgrade.
@@ -252,7 +254,8 @@ A bank saved by royalegym 0.1.28 or newer keeps loading after you upgrade royale
 the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 still loaded on
 0.1.54. royalesim 0.1.57 changed the card data, so save your banks again on it, and again on
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
-older: [the next message](#was-removed-in-royalesim-0162) says why.
+older: [the next message](#was-removed-in-royalesim-0162) says why. royalesim 0.1.64 changed the
+card data, so save your banks again on it.
 
 ### `... was removed in RoyaleSim 0.1.62`
 

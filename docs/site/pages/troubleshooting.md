@@ -220,7 +220,7 @@ Two more reasons a viewer stays empty, in the order worth checking:
 ImportError: The battle engine (royalesim) is not installed (No module named 'royalesim'). Install it with the install line on https://royalegym.github.io/RoyaleGym/install/. To build it from a RoyaleSim checkout instead, follow docs/site/pages/build-from-source.md: the data is extracted first, then `maturin develop --release`.
 ```
 
-That is the message in royalegym 0.1.33.
+That is the message in royalegym 0.1.35.
 
 **What it means.** Exactly what it says, with one wrong turning in it. The Rust engine was never
 built into the venv you are running, or you are running a different Python from the one you built

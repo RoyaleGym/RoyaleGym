@@ -129,7 +129,7 @@ Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror.
 
 ## Cards
 
-The engine's card list on engine build `69317d1fb27e74f1` (RoyaleSim 0.1.62), by the names
+The engine's card list on engine build `7838de8892ab54f9` (RoyaleSim 0.1.64), by the names
 RoyaleGym uses. Hitpoints are for one unit at level 11. A few names in the list are special
 versions used in game events. To get the list for the engine you have installed:
 

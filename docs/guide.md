@@ -92,13 +92,13 @@ print(f"winner {s.winner}  crowns {[p.crowns for p in s.players]}  tick {s.tick}
 winner 1  crowns [0, 1]  tick 3600
 ```
 
-That is a whole match, re-run 2026-12-01 on engine build `69317d1fb27e74f1` with the **15.535 card
+That is a whole match, re-run 2026-12-02 on engine build `7838de8892ab54f9` with the **15.535 card
 table**, which the Install steps below put at `cards.json`. Red took Blue's left princess tower at
 tick 1800 and Blue took none of Red's, so Red won 1-0 when the three minutes ran out at tick 3600.
 
-Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.62 wheel from
-PyPI, built from **RoyaleSim `c85924e`**. The compiled engine is `engine_binary_sha256`
-`dd056d7c1ec7e7fb`.
+Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.64 wheel from
+PyPI, built from **RoyaleSim `747d598`**. The compiled engine is `engine_binary_sha256`
+`d8001c1d77eab049`.
 
 **This result has moved eight times.** The first six were each traced to one engine rule the same
 way: switch that one rule back, run this exact program, and get the previous result exactly.
