@@ -1314,10 +1314,10 @@ def make_env(
     name, on both seats. A hero has an ability button, so a deck with one gets the action
     parser's buttons (``TileActionParser(ability_buttons=True)``) unless you pass a parser.
 
-    ``client``: play one game client's measured setup instead of the current client's ledger
-    (``rust_engine.client_overrides``). Which clients there are is royalesim's: any other name
-    is refused with a ValueError naming the ones it runs. Needs the real engine, royalesim
-    0.1.33 or newer.
+    ``client``: play one game client's measured setup (``rust_engine.client_overrides``). Which
+    clients there are is royalesim's: the current client's setup is the ledger itself, so its
+    name builds the same engine as no ``client``, and any other name is refused with a
+    ValueError naming the ones it runs. Needs the real engine.
 
     Anything else goes to ``ClashParallelEnv`` (``decision_ms``, ``obs_builder``,
     ``action_parser``, ``command_delay_ticks``, ...). Both seats are agents ("blue" and

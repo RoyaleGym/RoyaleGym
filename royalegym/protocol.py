@@ -893,9 +893,9 @@ class Arena(msgspec.Struct, frozen=True):
     princess_centers: list[list[tuple[int, int]]]  # [team][slot-1] engine frame
     princess_center_status: str
     # [team] each king block's NO_DEPLOY rect, engine frame (x0, y0, x1, y1), from
-    # arena.json's half-cells exactly as the core builds it. Closed under the shipped
-    # troop rule; HALF-OPEN, [x0, x1) x [y0, y1), under placement.TROOP_TOWER_TAPS =
-    # client16402_half_open_relocate. Trailing and defaulted, so an Arena built by
+    # arena.json's half-cells exactly as the core builds it. Closed under
+    # placement.TROOP_TOWER_TAPS = closed_block; HALF-OPEN, [x0, x1) x [y0, y1), under its
+    # shipped client16402_half_open_relocate. Trailing and defaulted, so an Arena built by
     # hand without it still constructs.
     king_blocks: list[tuple[int, int, int, int]] = []
 
@@ -1086,21 +1086,21 @@ BUILDING_TERRITORY = (OWN_HALF_BUILDINGS, BUILDINGS_IN_TROOP_RECTS)
 NO_DEPLOY_REFUSED = "refuse"
 ROLLING_SKIPS_NO_DEPLOY = "client16635_can_place_on_buildings"
 SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = (NO_DEPLOY_REFUSED, ROLLING_SKIPS_NO_DEPLOY)
-#: placement.TAP_REFUSAL arms the mask implements (a royalesim setting after 0.1.59). Under
+#: placement.TAP_REFUSAL arms the mask implements (a royalesim setting since 0.1.61). Under
 #: "touched_cells" a troop or building tap is judged by every half-cell it touches and by its
 #: territory, the rule above. The engine's "client16635_own_cell" (client 16.635) refuses a tap
 #: only on its own water or no-deploy half-cell and moves every other illegal one; the mask does
 #: not implement it, so a ledger at it is refused here and an override of it by RustEngine.
 TOUCHED_CELLS = "touched_cells"
 TAP_REFUSAL = (TOUCHED_CELLS,)
-#: placement.ILLEGAL_TROOP_TAP arms (RoyaleSim 0.1.29). Under either moving arm the engine accepts a
-#: TROOP card (by kind) tapped out of its territory: "client15535_clamp_to_legal_edge" moves the tap
-#: back along its tile column to the first legal tile, "client16635_nearest_legal_tile" (client
-#: 16.635, RoyaleGym's own arm since 0.1.32, ``rust_engine.GYM_ARMS``) to the legal tile centre
-#: nearest the tap. Both move exactly the taps refused out of territory, and the mask keeps
-#: refusing those (``action.mask_disagreements``), so it is the same under every arm.
+#: placement.ILLEGAL_TROOP_TAP arms. Under the moving arm, "client16635_nearest_legal_tile" (client
+#: 16.635, RoyaleGym's own arm since 0.1.32, ``rust_engine.GYM_ARMS``), the engine accepts a TROOP
+#: card (by kind) tapped out of its territory at the legal tile centre nearest the tap. It moves
+#: exactly the taps refused out of territory, and the mask keeps refusing those
+#: (``action.mask_disagreements``), so the mask is the same under both arms. (Client 15.535.29's
+#: column clamp left with that client in royalesim 0.1.62.)
 NEAREST_LEGAL_TILE = "client16635_nearest_legal_tile"
-ILLEGAL_TROOP_TAP = ("refuse", "client15535_clamp_to_legal_edge", NEAREST_LEGAL_TILE)
+ILLEGAL_TROOP_TAP = ("refuse", NEAREST_LEGAL_TILE)
 #: placement.ENEMY_BUILDING_TAPS arms. A moving arm moves a troop tap off an ENEMY building's box
 #: by the ring search, as off an own one (state.rs relocate_off_own_crown_tower, read only when a
 #: tower or building relocation runs), and anchors every building's box on the grid: the half-tile
@@ -1303,8 +1303,8 @@ class DeployRules(msgspec.Struct, frozen=True):
     # the tap at the column's first legal tile; the mask still refuses it, as for a troop.
     illegal_spell_tap: str = "refuse"
     # placement.ILLEGAL_TROOP_TAP (``ILLEGAL_TROOP_TAP``): what the engine does with a troop
-    # tapped outside its territory. Under the clamp it accepts the tap at the column's first
-    # legal tile; the mask still refuses it, deliberately (``mask_disagreements``).
+    # tapped outside its territory. Under the moving arm it accepts the tap at the legal tile
+    # centre nearest it; the mask still refuses it, deliberately (``mask_disagreements``).
     illegal_troop_tap: str = "refuse"
     # placement.ENEMY_BUILDING_TAPS (``ENEMY_BUILDING_TAPS``): whether a troop tap on an ENEMY
     # building's box is moved off it as off an own one ("ignored": refused OCCUPIED).

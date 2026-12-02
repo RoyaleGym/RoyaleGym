@@ -1,15 +1,17 @@
-"""The clamps: a tap out of its territory moved back to the first legal tile of its column.
+"""The clamps: a tap out of its territory moved to a legal tile.
 
-placement.ILLEGAL_TROOP_TAP (RoyaleSim 0.1.29). Under ``client15535_clamp_to_legal_edge`` the
-engine accepts a TROOP card (by kind) tapped out of its territory, inside an alive enemy tower's
-no-deploy rect or (closed-band model) on the river band.
+placement.ILLEGAL_TROOP_TAP. Under ``client16635_nearest_legal_tile`` (RoyaleGym's own arm,
+``GYM_ARMS``) the engine accepts a TROOP card (by kind) tapped out of its territory, inside an
+alive enemy tower's no-deploy rect or (closed-band model) on the river band, at the legal tile
+centre nearest the tap.
 
 spells.ILLEGAL_SPELL_TAP. Under ``client16402_clamp_to_legal_edge`` it accepts a spell judged in
 troop territory (the Log, the Barbarian Barrel, the Royal Delivery, the Heal) tapped out of that
-territory or on water, which the zone check reports before the territory.
+territory or on water, which the zone check reports before the territory, and moves the tap back
+along its tile column to the first legal tile.
 
-Each moves the tap back along its tile column to the first legal tile. Off the arena, no-deploy
-ground, occupied ground and the rest stay refused, and so does a column with no legal tile.
+Off the arena, no-deploy ground, occupied ground and the rest stay refused, and so does a tap
+with no legal tile to move to.
 
 The action mask keeps REFUSING those taps: offering them would give a policy a whole column of
 actions that all land on one edge tile, which the edge tile already offers. So the mask is
@@ -21,7 +23,7 @@ counts. The arms are read from the ledger (``DeployRules.illegal_troop_tap``,
 Two engines grade it. The core's own clamps, through ``calibration_overrides`` (skipped, not
 passed, on a ledger without the key). And a simulation, on any engine, that turns its own
 OUT_OF_TERRITORY refusals of troop-kind cards into acceptances: exactly the set the troop clamp
-can accept, whose real refinements (a column with no legal tile, a line card) only shrink it,
+can accept, whose real refinements (no legal tile to move to, a line card) only shrink it,
 and which plants acceptances the exemption must NOT cover (a troop on water, a spell under the
 troop arm).
 
@@ -68,9 +70,8 @@ from royalegym.rust_engine import (
 )
 from royalegym.state_mutator import DefaultStateMutator
 
-#: RoyaleGym's own troop arm (``GYM_ARMS``), and client 15.535.29's, which RoyaleSim may drop.
+#: RoyaleGym's own troop arm (``GYM_ARMS``).
 CLAMP = "client16635_nearest_legal_tile"
-OLD_CLAMP = "client15535_clamp_to_legal_edge"
 SPELL_CLAMP = "client16402_clamp_to_legal_edge"
 TROOP_KEY = "placement.ILLEGAL_TROOP_TAP"
 SPELL_KEY = "spells.ILLEGAL_SPELL_TAP"
@@ -400,12 +401,11 @@ def test_on_rustengine_the_clamps_leave_every_cards_placement_alone():
     ("deck", "overrides", "refused"),
     [
         (DECK, {TROOP_KEY: CLAMP, SPELL_KEY: "refuse"}, {"troop": "refuse"}),
-        (DECK, {TROOP_KEY: OLD_CLAMP, SPELL_KEY: "refuse"}, {"troop": "refuse"}),
         (SPELL_DECK, {TROOP_KEY: "refuse", SPELL_KEY: SPELL_CLAMP}, {"spell": "refuse"}),
         (MIXED_DECK, {TROOP_KEY: CLAMP, SPELL_KEY: SPELL_CLAMP},
          {"troop": "refuse", "spell": "refuse"}),
     ],
-    ids=["troop-clamp", "old-troop-clamp", "spell-clamp", "both"],
+    ids=["troop-clamp", "spell-clamp", "both"],
 )
 @pytest.mark.parametrize("parser_cls", [TileActionParser, HalfTileActionParser])
 @pytest.mark.parametrize("down", [False, True], ids=["princesses-up", "blue-princess-down"])
@@ -445,11 +445,12 @@ def test_on_rustengine_the_real_clamps_agree_with_the_mask(
 )
 def test_on_rustengine_an_override_of_the_arm_reaches_the_rules(key, arms, field):
     """RoyaleSim ships refuse; a plain RustEngine runs RoyaleGym's own arm, the clamp
-    (``rust_engine.GYM_ARMS``), and an override of either arm reaches the rules."""
+    (``rust_engine.GYM_ARMS``), and an override of either arm reaches the rules. The arms the
+    mask implements are exactly the ones the ledger lists, so a new arm fails here first."""
     shipped = _needs(key)
     assert shipped == "refuse"
     assert getattr(RustEngine().rules(), field) == GYM_ARMS[key]
-    listed = [arm for arm in arms if arm in _listed(key)]
-    assert {"refuse", GYM_ARMS[key]} <= set(listed), listed
-    for arm in listed:
+    assert set(arms) == set(_listed(key)), (arms, _listed(key))
+    assert {"refuse", GYM_ARMS[key]} <= set(arms), arms
+    for arm in arms:
         assert getattr(RustEngine(calibration_overrides={key: arm}).rules(), field) == arm

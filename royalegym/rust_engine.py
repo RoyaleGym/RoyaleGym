@@ -184,8 +184,8 @@ CHAMPIONS_BEFORE_THE_COLUMN = frozenset({
 #: from the engine: refused.
 OVERRIDE_READ_HERE = frozenset({"match", "time"})
 #: Keys of an ``OVERRIDE_READ_HERE`` section that this package does NOT read, so an override of
-#: one goes to the core alone: the order of a tick's phases, which a client's setup selects
-#: (``client_overrides``), and when a delayed play's card leaves the hand (royalesim 0.1.60),
+#: one goes to the core alone: the order of a tick's phases, which nothing here reads, and
+#: when a delayed play's card leaves the hand (royalesim 0.1.60),
 #: which the memories do not read: under a delay they take each play from the engine's report of
 #: its run (``MatchMemory.observe``). Every other key of those sections stays refused.
 OVERRIDE_CORE_ONLY = frozenset({"match.TICK_ORDER", "match.DELAYED_PLAY_HAND"})
@@ -247,15 +247,11 @@ def client_overrides(client: str) -> dict[str, Any]:
     """The ``calibration_overrides`` that run one game client's measured setup: royalesim's
     ``client_arms(client)``, decoded (it gives JSON text per key). Which clients there are is
     royalesim's: the current client's setup is the ledger itself, so its arms are {}, and a
-    client it does not run is refused with a ValueError naming the ones it does. ValueError too
-    for an engine without ``client_arms`` (royalesim 0.1.33 adds it). ``make_env(client=...)``
-    builds its engine with them."""
+    client it does not run is refused with a ValueError naming the ones it does.
+    ``make_env(client=...)`` builds its engine with them."""
     if _core is None:
         raise ImportError(CORE_IMPORT_ERROR)
-    arms = getattr(_core, "client_arms", None)
-    if arms is None:
-        raise ValueError("this royalesim has no client_arms: royalesim 0.1.33 adds it")
-    return {key: json.loads(value) for key, value in arms(client).items()}
+    return {key: json.loads(value) for key, value in _core.client_arms(client).items()}
 
 
 def gym_arms(ledger: Mapping[str, Any], given: Mapping[str, Any]) -> dict[str, str]:
@@ -1741,9 +1737,10 @@ SYMMETRIC_ARMS: dict[str, tuple[str, ...]] = {
     # as_tower_tap moves a tap off an own building by the axis push, measured in arena
     # coordinates; not_relocated moves nothing.
     "placement.TROOP_BUILDING_TAPS": ("not_relocated",),
-    # The measured roll's swept rectangle is open on its max-y edge in the ARENA's frame, so
-    # a Log whose front edge exactly touches a unit misses it rolling +y and hits it rolling
-    # -y; the closed rectangle against the circle's edge is the same for both seats.
+    # The shipped roll takes a building or crown tower by its square, whose low (min x, min y)
+    # sides may meet the box's edges and whose high sides may not, in the ARENA's frame, so a
+    # Log that only touches a tower hits it from one side and misses its rotated twin; the
+    # closed rectangle against the circle's edge is the same for both seats.
     "spells.ROLLING_HIT_SHAPE": ("rect_vs_circle_edge",),
     # The 16.402 client lays a ground release ring (a spell that drops units) around the landing
     # point moved one native unit as formation.GROUND_DEPLOY_POINT moves a ground summon: absolute

@@ -92,10 +92,11 @@ def test_only_a_key_the_ledger_ships_another_arm_of_is_overridden():
         },
     }
     assert symmetric_overrides({"placement": kept}) == {}, "shipped already"
-    # RoyaleSim round 12: the roll's hit shape open on the arena's max-y edge, selected back
-    # to the closed rectangle once it ships.
-    rolls = ["rect_vs_circle_edge", "rect_contains_centre", "client15535_max_y_edge_open"]
-    opened = {"value": "client15535_max_y_edge_open", "candidates": rolls}
+    # The shipped roll (royalesim 0.1.60 on) takes a building by a square half open in the
+    # arena's frame: selected back to the closed rectangle.
+    rolls = ["rect_vs_circle_edge", "rect_contains_centre",
+             "client16635_troop_strict_building_square"]
+    opened = {"value": "client16635_troop_strict_building_square", "candidates": rolls}
     assert symmetric_overrides({"spells": {"ROLLING_HIT_SHAPE": opened}}) == {
         "spells.ROLLING_HIT_SHAPE": "rect_vs_circle_edge"
     }

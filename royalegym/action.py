@@ -1276,9 +1276,9 @@ def mask_disagreements(
     mask = parser.action_mask(state, team)
     out = []
     # The clamps (placement.ILLEGAL_TROOP_TAP, spells.ILLEGAL_SPELL_TAP): the engine accepts a
-    # tap out of its territory at the column's first legal tile, and the mask refuses it on
-    # purpose (a column of actions landing on one tile the edge already offers). Such an
-    # acceptance is not a disagreement (``clamped_tap``).
+    # tap out of its territory, a troop's at the legal tile centre nearest it, a spell's at its
+    # column's first legal tile, and the mask refuses it on purpose (many actions landing on
+    # tiles the mask already offers). Such an acceptance is not a disagreement (``clamped_tap``).
     rules = parser.oracle.rules
     clamp = rules.illegal_troop_tap != "refuse" or rules.illegal_spell_tap != "refuse"
     # The hold is a rule for the policy, stricter than the engine's: it offers nothing, so
@@ -1300,13 +1300,14 @@ def mask_disagreements(
 def clamped_tap(
     parser: GridActionParser, state: BattleState, team: int, cmd: DeployCommand
 ) -> bool:
-    """Whether ``cmd`` is a tap a clamp the rules run moves back to its column's first legal
-    tile (``PlacementOracle.zone_verdict``; a Mirror is the card it copies).
-    placement.ILLEGAL_TROOP_TAP's: a troop-kind card refused OUT_OF_TERRITORY.
-    spells.ILLEGAL_SPELL_TAP's: a spell judged in troop territory (the Log, the Barbarian
-    Barrel, the Royal Delivery, the Heal) refused OUT_OF_TERRITORY or on WATER. Off the arena
-    and no-deploy ground are not moved. A line card's tap counts too: the troop clamp refuses
-    it, but the mask refuses every such tap alike."""
+    """Whether ``cmd`` is a tap a clamp the rules run moves into the legal area
+    (``PlacementOracle.zone_verdict``; a Mirror is the card it copies).
+    placement.ILLEGAL_TROOP_TAP's (client16635_nearest_legal_tile, to the legal tile centre
+    nearest the tap): a troop-kind card refused OUT_OF_TERRITORY.
+    spells.ILLEGAL_SPELL_TAP's (client16402_clamp_to_legal_edge, back along its column to the
+    first legal tile): a spell judged in troop territory (the Log, the Barbarian Barrel, the
+    Royal Delivery, the Heal) refused OUT_OF_TERRITORY or on WATER. Off the arena and no-deploy
+    ground are not moved. A line card's tap counts too: the mask refuses every such tap alike."""
     player = state.players[team]
     if not 0 <= cmd.hand_slot < len(player.hand) or player.hand[cmd.hand_slot] == EMPTY_CARD:
         return False

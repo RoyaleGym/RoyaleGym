@@ -1,4 +1,4 @@
-"""placement.TAP_REFUSAL (a royalesim setting after 0.1.59): which troop and building taps are
+"""placement.TAP_REFUSAL (a royalesim setting since 0.1.61): which troop and building taps are
 refused, and which are moved.
 
 ``touched_cells``: a tap is judged by every half-cell it touches and by its territory, the rule
@@ -10,9 +10,7 @@ RustEngine (the key is read and not followed, ``OVERRIDE_FOLLOWED``), rather tha
 taps the mask still refuses.
 
 SKIPS
-    The engine test skips without the engine. It runs on royalesim 0.1.59 too, whose ledger has no
-    such key: the mask's rules read it all the same (``_ReadRecorder`` records a read before the
-    lookup), so the override is refused by the same guard there.
+    The engine test skips without the engine.
 """
 
 from __future__ import annotations

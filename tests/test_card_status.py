@@ -20,8 +20,7 @@ ENEMY, deduced as a good player does from what it sees played:
 Appended after every other fair field; off by default.
 
 SKIPS
-    The engine tests skip without the engine; the Mirror's skips on a royalesim before 0.1.61,
-    whose November 16.635 table gives the Mirror no evolution.
+    The engine tests skip without the engine.
 """
 
 from __future__ import annotations
@@ -429,8 +428,7 @@ def test_the_enemy_mirror_count_equals_its_counter_on_the_november_table():
     cards = eng.cards()
     ids = {c.name: c.card_id for c in cards}
     mirror, skel, fire = ids["Mirror"], ids["Skeletons"], ids["FireSpirits"]
-    if not cards[mirror].evo_cycle:
-        pytest.skip("royalesim before 0.1.61: the November table gives the Mirror no evolution")
+    assert cards[mirror].evo_cycle == 2, "the November table's Mirror evolves (royalesim 0.1.61)"
     names = ("Mirror", "Skeletons", "FireSpirits", "ElectroSpirit", "Heal", "Goblins",
              "SpearGoblins", "IceGolemite")
     deck = [ids[n] for n in names]

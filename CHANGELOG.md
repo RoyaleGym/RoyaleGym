@@ -7,6 +7,22 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Changed
+- royalesim 0.1.62, which models client 16.635 only and plays more of its rules (its release
+  notes list each one). `make_env(client="16.635")` plays the default battle, that client's setup
+  being the engine's own, and `client="15.535.29"` or `client="16.402"` is refused with royalesim's
+  error, which says their mechanics were removed (`rust_engine.client_overrides` likewise). A
+  `calibration_overrides` value royalesim removed is refused with an error that names the value
+  that remains: `placement.ILLEGAL_TROOP_TAP` keeps `refuse` and `client16635_nearest_legal_tile`,
+  so `protocol.ILLEGAL_TROOP_TAP` no longer lists client 15.535.29's
+  `client15535_clamp_to_legal_edge`.
+- A snapshot bank or a `save_state()` battle saved on royalesim 0.1.61 or older is refused when it
+  loads: every such save ran an engine setting value that 0.1.62 removed. Save your starts again.
+  Banks saved with MockEngine are not affected.
+- From royalesim 0.1.61 a fallen crown tower's `tower_max_hp` is its ladder's maximum, as while it
+  stood: a level-11 Princess Tower reads 3052 after it falls, where it read 3584. Code of your own
+  that divides by it sees the new value.
+
 ### Fixed
 - `card_status` counts the enemy's Mirror by the form of its copy. A Mirror's copy reports the card
   it copied, so an evolved copy never marked the Mirror evolved, and on royalesim 0.1.61's November
