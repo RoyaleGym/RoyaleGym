@@ -3485,7 +3485,13 @@ sub-tiles. The arena is 18 tiles wide and 32 tiles long. Blue (team 0) plays fro
 position in that list. <code>catalogue_json()</code> lists each card with its cost, kind and deploy rule.</p>
 <p><strong>Levels.</strong> Both sides play at one card level and one tower level unless you say otherwise. To give each side its
 own, pass <code>levels=[blue, red]</code> to <code>reset</code>, each a list with one level per deck card (or empty), and
-<code>tower_levels=[blue, red]</code>. A Mirror's copy is one level above the Mirror.</p>
+<code>tower_levels=[blue, red]</code>. The keyword-only <code>tower_troops=["ChefTower", None]</code> equips different tower troops.
+Each side accepts <code>None</code> for the Princess, or <code>"ChefTower"</code>, <code>"Cannoneer"</code> or <code>"DaggerDuchess"</code>. The keyword-only
+<code>king_levels=[13, None]</code> sets the blue king's own level and uses the red side's tower level for its king.</p>
+<p><strong>Mirror.</strong> A Mirror's copy is one level above the Mirror on the shipped tables. On the November 16.635 card table,
+a form-1 Mirror charges after two basic Mirror plays. A charged Mirror uses the last play's base card to look up its
+evolution, including after a hero play or a play from an ordinary deck slot. When no evolution is available, it
+copies the last form as usual. The table gives the ordinary and evolved copies separate level offsets.</p>
 <p><strong>A battle under way.</strong> <code>reset</code> can also start from the middle of a battle:</p>
 <ul>
 <li><code>unit_spawns</code> puts down a unit by its name, a summoned one too (a Golemite, a Witch's Skeleton), each at its own
@@ -3536,6 +3542,11 @@ built on one card table. <code>unit_types_digest()</code> is a short hash of it,
 numbering. <code>buffs</code> lists what is on the unit as <code>[name, milliseconds left]</code> pairs. <code>buff_kinds_json()</code> lists every name
 a unit can carry under the card table, sorted, and <code>buff_kinds_digest()</code> is its short hash. Some names join several of
 the table's buffs with <code>|</code>, where the table gives them identical values, so split a name on <code>|</code> for the buffs in it.</p>
+<p><strong>More per player.</strong> <code>state_json(extra=True)</code> adds three player fields. <code>queue</code> lists the draw queue in order.
+<code>ability_uids</code> gives the live carrier's UID for each ability button, or null when there is no carrier.
+<code>hand_plays</code> gives <code>[record_name, form]</code> for each hand slot: the record the slot would play, such as
+<code>"Knight_EV1"</code> for an evolved Knight, not the catalogue card's name. An empty slot, a Mirror with no target or a
+copy beyond the loaded level ladder gives null.</p>
 <p><strong>More per unit.</strong> <code>state_json(extra=True)</code> adds the columns <code>ENTITY_EXTRA_FIELDS</code> names to the end of every unit row.
 Without it the rows are exactly as before. They are:
 - <code>spawn_ms</code> and <code>spawn_wave_left</code>: a spawner's clock in milliseconds and the units its wave still has to put down (0

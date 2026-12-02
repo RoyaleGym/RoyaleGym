@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0161-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.61 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0160-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3986,6 +3997,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0161-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.61 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0160-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4684,6 +4706,37 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0161-2026-12-01">0.1.61 (2026-12-01)<a class="headerlink" href="#0161-2026-12-01" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>Battle.reset</code> takes two new keyword-only arguments. <code>tower_troops</code> equips each side's crown tower troop (<code>None</code> for
+  the Princess, or <code>"ChefTower"</code>, <code>"Cannoneer"</code> or <code>"DaggerDuchess"</code>), and <code>king_levels</code> sets each side's king level
+  apart from its tower level. A tower or king level under 1, or past its record's ladder, is refused with an error that
+  names the side and the tower, at reset and now also when a save loads. Thanks to jin-wind (PR #4) and 155xp (PR #2).</li>
+<li><code>state_json(extra=True)</code> also gives each player its draw queue (<code>queue</code>), each ability button's carrier
+  (<code>ability_uids</code>) and what each hand slot would play (<code>hand_plays</code>).</li>
+<li>On every table, a fallen tower's <code>tower_max_hp</code> comes from the same ladder as its live maximum: a level-11 Princess
+  Tower reports 3052 after it falls, where it reported 3584.</li>
+<li>The November 16.635 table supports Mirror Evolution (<code>match.MIRROR_EVOLUTION</code>, read off the table, not measured). A
+  charged Mirror plays the evolution of the last card played, the table's <code>MIRROR_EVO_LEVEL_OFFSET</code> above the Mirror,
+  after a play from an ordinary deck slot or a hero play too. A card with no evolution is copied as before, and the
+  charge is spent either way. On that table the catalogue now gives the Mirror an evolution cycle of 2 and takes a
+  Mirror in an evolution slot, so an observation that counts evolution cycles, such as RoyaleGym's card status, now
+  counts the Mirror's. Thanks to jin-wind (PR #4).</li>
+<li>One new setting whose default is unchanged: <code>placement.TAP_REFUSAL</code> (default <code>"touched_cells"</code>, also
+  <code>"client16635_own_cell"</code>). Under <code>"client16635_own_cell"</code> a building tap is refused only off the arena or on its own
+  water or no-deploy half-cell, and any other illegal one is moved to the nearest place the building fits. A troop tap
+  is judged the same way only with a moving <code>placement.ILLEGAL_TROOP_TAP</code> (client 16.635 pairs it with
+  <code>"client16635_nearest_legal_tile"</code>); under that key's shipped <code>"refuse"</code> it is refused as before. Spells, line cards
+  and tunnellers keep their own rules. Thanks to Kazox61, whose
+  measurement of the client in PR #5 this is.</li>
+<li>With a moving <code>placement.ILLEGAL_TROOP_TAP</code> (<code>"client15535_clamp_to_legal_edge"</code> or
+  <code>"client16635_nearest_legal_tile"</code>), a troop tapped on the far edge of the enemy king's block is moved like any other
+  tap outside its territory. It used to be taken and laid where it was tapped, inside the enemy king's area.</li>
+<li><strong>Battles and banks saved on the <code>client160635007_20261103</code> table by an earlier build no longer load.</strong> Recreate them
+  with this build. Mirror Evolution adds a record to that table, which changes its card fingerprint and moves every
+  hero-form and tower troop record index up by one, so state hashes change where those records are on the board. Saves
+  on the other tables load as before.</li>
+</ul>
 <h2 id="0160-2026-12-01">0.1.60 (2026-12-01)<a class="headerlink" href="#0160-2026-12-01" title="Permanent link">&para;</a></h2>
 <ul>
 <li>23 more settings default to the current client's behaviour, each measured against its recorded battles (19 of the

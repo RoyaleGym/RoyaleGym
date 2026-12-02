@@ -3639,8 +3639,9 @@ stay compiled and tested. Four such choices matter today:</p>
 <li><code>match.TICK_ORDER</code>: <code>client16402</code> (<code>lib.rs::TICK_PHASES</code>, attack updates before move updates,
   the move pass in <code>Entities::creation_seq</code> order) is selected; <code>legacy_move_before_attack</code>
   (<code>LEGACY_TICK_PHASES</code>) is the refuted order, kept compiled and tested.</li>
-<li><code>formation.GROUND_Y_CLAMP</code>: <code>client16402_deploy_column_range</code> is selected. A multi-unit
-  summon's GROUND members are held inside the tap column's deployable y range, and that range is
+<li><code>formation.GROUND_Y_CLAMP</code>: <code>client16635_deploy_column_range_own_buildings</code> is selected. A
+  multi-unit summon's GROUND members are held inside the tap column's deployable y range, less
+  the rows an own standing building's box covers (crown towers stay in it), and that range is
   measured per SIDE, so side 1's is not the rotation of side 0's. <code>deploy_column_range_own_frame</code>
   reads side 0's formula in the owner's frame for both seats, and <code>none</code> drops the clamp.</li>
 </ul>
@@ -3785,8 +3786,10 @@ The crate itself has no Python dependency and builds alone.</p>
   the loader merged into one buff because their values are identical, joined by <code>|</code>.
   <code>state_json(extra=True)</code> appends <code>ENTITY_EXTRA_FIELDS</code> to every entity row (state.rs
   <code>BattleState::entity_extras</code>, a read): a spawner's clock and wave, the dash state and the ticks to
-  the dash or the Mega Knight's blow, the buff speed percents and the river leap. Opt-in, so a
-  reader that pins <code>ENTITY_FIELDS</code>' length is untouched.
+  the dash or the Mega Knight's blow, the buff speed percents and the river leap. It also gives
+  each player its draw queue (<code>queue</code>), each ability button's carrier (<code>ability_uids</code>) and what
+  each hand slot would play (<code>hand_plays</code>). Opt-in, so a reader that pins <code>ENTITY_FIELDS</code>' length
+  is untouched.
   <code>unit_hitpoints(card_id, level)</code> lists every unit a card puts on the board, as (role, unit name,
   hitpoints) at the level each one takes. The card's own row comes first; the other roles are
   <code>second_summon</code>, <code>spawn</code>, <code>death_spawn</code> and <code>release</code> (<code>royalesim.UNIT_ROLES</code>). So a unit that
