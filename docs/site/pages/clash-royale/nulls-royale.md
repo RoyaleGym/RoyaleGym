@@ -6,8 +6,8 @@ real matches there, card by card. Two steps: train on the version Nulls runs, th
 
 ## 1. Train on the Nulls version
 
-Nulls Royale runs game version 16.635 (its page offers 16.635.1). RoyaleGym plays the current
-game's rules by default, but its default card values are an older version's, and a few cards
+Nulls Royale runs game version 16.635 (its page offers 16.635.1). RoyaleGym plays version
+16.635's rules by default, but its default card values are an older version's, and a few cards
 differ. To train on the cards your bot will meet on Nulls, pick the 16.635 card table:
 
 ```python

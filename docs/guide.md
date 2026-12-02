@@ -92,13 +92,13 @@ print(f"winner {s.winner}  crowns {[p.crowns for p in s.players]}  tick {s.tick}
 winner 1  crowns [0, 1]  tick 3600
 ```
 
-That is a whole match, re-run 2026-11-27 on engine build `e3a49baedee1c83b` with the **15.535 card
+That is a whole match, re-run 2026-12-01 on engine build `6f3292567b548c71` with the **15.535 card
 table**, which the Install steps below put at `cards.json`. Red took Blue's left princess tower at
 tick 1800 and Blue took none of Red's, so Red won 1-0 when the three minutes ran out at tick 3600.
 
-Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.59 wheel from
-PyPI, built from **RoyaleSim `eecd5d8`**. The compiled engine is `engine_binary_sha256`
-`d29c799d01b12228`.
+Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.60 wheel from
+PyPI, built from **RoyaleSim `6178926`**. The compiled engine is `engine_binary_sha256`
+`691aa117b5161aa2`.
 
 **This result has moved eight times.** The first six were each traced to one engine rule the same
 way: switch that one rule back, run this exact program, and get the previous result exactly.
@@ -292,7 +292,7 @@ as two skips, because three of them share one file. RoyaleLearn is the trainer. 
 needs it except the documentation site build (see Read next, below).
 
 Two card tables get written and only one of them is the one the engine loads.
-`cards-15.535.json` is committed to RoyaleSim, so the copy line puts the current game's table at
+`cards-15.535.json` is committed to RoyaleSim, so the copy line puts that 15.535 table at
 `cards.json`, which is what the engine reads. That is the table this README's numbers are measured
 on and the one you want.
 
