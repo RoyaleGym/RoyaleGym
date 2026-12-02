@@ -5,7 +5,7 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
-## Unreleased
+## 0.1.34 (2026-12-02)
 
 ### Changed
 - royalesim 0.1.62, which models client 16.635 only and plays more of its rules (its release
