@@ -3365,6 +3365,11 @@ UNIT_ID_OFFSET = 1
 #: behaviour differs outside the stats. The evolved Goblin Cage's brawler is merged: it is a
 #: plain brawler in behaviour, the engine plays it at the plain one's hp from royalesim 0.1.20
 #: (it had less in 0.1.17), and its STATUS_EVOLVED bit still says it is the evolved one.
+#: Deliberately NOT merged: BarrelGoblin, the Goblin Barrel's goblins on the 16.635 table (the
+#: default since royalesim 0.1.65; the 15.535 table plays them as Goblin). Its row differs from
+#: Goblin only by load time, but a barrel's goblins land at its target, which a player reads as a
+#: different event from a goblin deploy, and merging it would move the unit ids every
+#: observation on that table has shown. Revisit only with a release that breaks observations.
 SAME_UNIT_ALIASES: Mapping[str, str] = MappingProxyType({
     "Graveyard_rework_Skeleton": "Skeleton",
     "SkeletonKingSkeleton": "Skeleton",
