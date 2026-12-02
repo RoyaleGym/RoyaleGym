@@ -5,6 +5,16 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
+## Unreleased
+
+### Fixed
+- `card_status` counts the enemy's Mirror by the form of its copy. A Mirror's copy reports the card
+  it copied, so an evolved copy never marked the Mirror evolved, and on royalesim 0.1.61's November
+  16.635 table, where the Mirror can take an evolution slot, its `enemy_evo_next` stayed on after two
+  plays. Once the Mirror has shown an evolved copy its count follows the engine's own rule: a
+  charged play spends the charge even when the copied card has no evolution. The copy never counts
+  towards the copied card, nor marks it evolved.
+
 ## 0.1.33 (2026-12-01)
 
 ### Changed

@@ -20,7 +20,8 @@ ENEMY, deduced as a good player does from what it sees played:
 Appended after every other fair field; off by default.
 
 SKIPS
-    The engine test skips only without the engine.
+    The engine tests skip without the engine; the Mirror's skips on a royalesim before 0.1.61,
+    whose November 16.635 table gives the Mirror no evolution.
 """
 
 from __future__ import annotations
@@ -42,9 +43,11 @@ from royalegym.protocol import (
     RED,
     STATUS_EVOLVED,
     STATUS_HERO,
+    DeployCommand,
     EntityKind,
     EntityState,
     MatchSetup,
+    Placement,
 )
 from royalegym.rust_engine import CORE_IMPORT_ERROR, RustEngine, _core, core_available
 
@@ -350,3 +353,133 @@ def test_a_unit_of_an_earlier_evolved_play_does_not_make_a_basic_play_evolved():
     assert play(0, STATUS_EVOLVED) == (0.5, 0, 1), "the summon made a basic play evolved"
     assert play(0) == (1.0, 1, 1)
     assert play(STATUS_EVOLVED) == (0.0, 0, 1), "the count's evolved play"
+
+
+# --- the Mirror: its play's form is the form of its copy --------------------------------------
+
+
+MIRROR = 5  # MockEngine's card 5, made a Mirror with an evolution (as on the November table)
+
+
+class _MirrorCycles(_Cycles):
+    """``_Cycles`` with card 5 a Mirror whose evo_cycle is 2."""
+
+    def cards(self):
+        return [msgspec.structs.replace(c, placement=Placement.MIRROR, evo_cycle=2)
+                if c.card_id == MIRROR else c for c in super().cards()]
+
+
+def test_a_mirror_play_has_the_form_of_its_copy_and_its_charge_is_spent_either_way():
+    """A Mirror's copy reports the card it copied, so Red's Mirror (evo_cycle 2) is read off the
+    units of its side's last non-Mirror play. Its third play, charged, puts down the evolution of
+    card 3: Blue sees the Mirror evolved, not card 3, whose own count the copy leaves alone. From
+    then on the count decides, so the Mirror's next charged play is counted spent though the card
+    it copies (12) has no evolution and nothing evolved appears (the engine's
+    ``EvoCounter::count_play``, tests/test_card_status.py's engine test below)."""
+    _, parser, b, state = _builder(_MirrorCycles())
+    off = b.vector_offsets()
+    hand = [3, MIRROR, 12, 13]
+    tick, uid = state.tick, 900
+    s = _reporting(state, p1={"hand": list(hand)})
+    b.reset(s)
+
+    def play(card, enters, units_of, status=0):
+        """Red plays ``card`` (``enters`` refills its slot); a unit of ``units_of`` appears."""
+        nonlocal s, tick, uid
+        tick += 5
+        hand[hand.index(card)] = enters
+        s = msgspec.structs.replace(
+            _reporting(state, p1={"hand": list(hand)}), tick=tick,
+            entities=[*s.entities, _enemy_unit(uid, units_of, status)],
+        )
+        uid += 1
+        v = _vec(b, parser, s)
+        return {c: (v[off["enemy_evo_progress"]][c], v[off["enemy_evo_next"]][c],
+                    v[off["enemy_seen_evolved"]][c]) for c in (MIRROR, 3)}
+
+    play(3, 14, 3)
+    assert play(MIRROR, 7, 3)[MIRROR] == (0.5, 0, 0)  # copies card 3
+    play(14, MIRROR, 14)
+    assert play(MIRROR, 9, 14)[MIRROR] == (1.0, 1, 0)  # copies card 14
+    play(9, 3, 9)
+    assert play(3, MIRROR, 3)[3] == (1.0, 1, 0)  # card 3's own second basic play
+    charged = play(MIRROR, 11, 3, STATUS_EVOLVED)  # copies card 3, evolved
+    assert charged[MIRROR] == (0.0, 0, 1), "the Mirror's evolved copy was not seen"
+    assert charged[3] == (1.0, 1, 0), "the Mirror's copy moved card 3's own count"
+    play(12, MIRROR, 12)
+    assert play(MIRROR, 9, 12)[MIRROR] == (0.5, 0, 1)
+    play(13, MIRROR, 13)
+    assert play(MIRROR, 14, 13)[MIRROR] == (1.0, 1, 1)
+    play(7, MIRROR, 7)
+    # Charged, copying card 7, which has no evolution: nothing evolved appears, the charge is spent.
+    assert play(MIRROR, 12, 7)[MIRROR] == (0.0, 0, 1), "the charge was kept"
+
+
+NOVEMBER = "client160635007_20261103"
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_the_enemy_mirror_count_equals_its_counter_on_the_november_table():
+    """Red's Mirror in its evolution slot on the November 16.635 table, against Red's own counter
+    row (the engine's). Red's Mirror copies Skeletons until its first charged play, an Evo
+    Skeletons Blue sees; then Fire Spirits, which have no evolution, so a later charged play shows
+    nothing evolved and is spent all the same. From the first evolved copy on, Blue's count is
+    Red's counter at every observation."""
+    eng = RustEngine(calibration_overrides={"cards.CARD_TABLE": NOVEMBER})
+    cards = eng.cards()
+    ids = {c.name: c.card_id for c in cards}
+    mirror, skel, fire = ids["Mirror"], ids["Skeletons"], ids["FireSpirits"]
+    if not cards[mirror].evo_cycle:
+        pytest.skip("royalesim before 0.1.61: the November table gives the Mirror no evolution")
+    names = ("Mirror", "Skeletons", "FireSpirits", "ElectroSpirit", "Heal", "Goblins",
+             "SpearGoblins", "IceGolemite")
+    deck = [ids[n] for n in names]
+    forms = [[0] * 8, [1] + [0] * 7]
+    eng.reset(3, MatchSetup(decks=[deck, deck], forms=forms, elixir_milli=[10000, 10000]))
+    parser = TileActionParser(ability_buttons=True)
+    parser.bind(eng)
+    b = SpatialObsBuilder(card_status=True)
+    b.bind(eng, parser)
+    off = b.vector_offsets()
+    state = eng.state()
+    b.reset(state)
+    arena = eng.arena()
+    last, charged_plays, after, checked, it = None, [], 0, 0, 0
+    while not state.game_over and it < 2000 and after < 4:
+        it += 1
+        red = state.players[RED]
+        row = next(r for r in red.evo if int(r[0]) == mirror)
+        want = skel if not charged_plays else fire
+        if mirror in red.hand and last == want:
+            pick = mirror
+        elif want in red.hand:
+            pick = want
+        else:  # cycle the hand until ``want`` comes
+            pick = next(c for c in red.hand if c != mirror)
+        cost = cards[pick].elixir + (cards[last].elixir if pick == mirror else 0)
+        commands = []
+        if red.elixir_milli >= 1000 * cost:
+            x = arena.width * (3 + 2 * (it % 7)) // 20
+            commands = [DeployCommand(RED, red.hand.index(pick), x, arena.height * 13 // 16)]
+        results = eng.step(commands, 10)
+        if commands and results and results[0].status == 0:
+            if pick == mirror:
+                if int(row[2]):
+                    charged_plays.append(last)
+                if charged_plays:
+                    after += 1
+            else:
+                last = pick
+        state = eng.state()
+        v = b.build(state, BLUE, parser.action_mask(state, BLUE))["vector"]
+        if charged_plays:
+            assert v[off["enemy_seen_evolved"]][mirror] == 1, "the evolved copy was not seen"
+            row = next(r for r in state.players[RED].evo if int(r[0]) == mirror)
+            plays, nxt, cycle = int(row[1]), int(row[2]), int(row[3])
+            assert v[off["enemy_evo_progress"]][mirror] == pytest.approx(min(1, plays / cycle)), (
+                state.tick, list(row))
+            assert v[off["enemy_evo_next"]][mirror] == nxt, (state.tick, list(row))
+            checked += 1
+    assert charged_plays[:1] == [skel], charged_plays
+    assert fire in charged_plays, f"no charged copy of a card without an evolution: {charged_plays}"
+    assert checked > 50, checked
