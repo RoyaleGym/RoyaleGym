@@ -278,3 +278,17 @@ def test_royalesim_0152s_seat_keys_take_their_owner_frame_arm(key, arm):
     forged = {section: {name: {"value": "client", "candidates": ["client", arm]}}}
     assert symmetric_overrides(forged) == {key: arm}
     assert symmetric_overrides(compiled_ledger()).get(key, arm) == arm
+
+
+def test_the_arrows_ring_chain_takes_the_single_disc():
+    """The Arrows ring chain (a royalesim release after 0.1.63) draws each cast's ring from the
+    battle generator and lays it out unmirrored, so a symmetric engine selects the single disc.
+    An engine that ships the disc (royalesim 0.1.63 and earlier) is left as it is."""
+    key, arm = "spells.WAVE_AREA_MODEL", "single_disc_one_hit_per_wave"
+    assert SYMMETRIC_ARMS[key] == (arm,)
+    forged = {"spells": {"WAVE_AREA_MODEL": {
+        "value": "client16635_ring_chain", "candidates": [arm, "client16635_ring_chain"]}}}
+    assert symmetric_overrides(forged) == {key: arm}
+    shipped = {"spells": {"WAVE_AREA_MODEL": {"value": arm, "candidates": [arm]}}}
+    assert key not in symmetric_overrides(shipped)
+    assert key not in symmetric_overrides({"spells": {}})

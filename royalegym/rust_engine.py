@@ -1722,6 +1722,10 @@ def tunnelling_cards(engine: RustEngine, battle_args: tuple, overrides: dict) ->
 #: preferred first. ``SymmetricRustEngine`` selects the first one the ledger lists as a
 #: candidate, through ``calibration_overrides``.
 SYMMETRIC_ARMS: dict[str, tuple[str, ...]] = {
+    # The Arrows ring chain (a royalesim release after 0.1.63): each cast draws its own ring
+    # offsets from the battle generator and lays the ring out unmirrored, so a Red volley is not
+    # the rotation of a Blue one; the single disc lands each wave on the tap for both seats.
+    "spells.WAVE_AREA_MODEL": ("single_disc_one_hit_per_wave",),
     # The client's own lane rule read in the placer's own frame (a candidate since RoyaleSim
     # 1d661b0), else the old rule by the unit's x, which is symmetric but not the client's.
     "targeting.FIRST_TOWER_PICK": ("client_spawn_lane_own_frame", "current_x"),

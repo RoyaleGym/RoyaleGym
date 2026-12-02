@@ -23,6 +23,10 @@ change the observation's shape; each such change is listed here.
 - From royalesim 0.1.61 a fallen crown tower's `tower_max_hp` is its ladder's maximum, as while it
   stood: a level-11 Princess Tower reads 3052 after it falls, where it read 3584. Code of your own
   that divides by it sees the new value.
+- `SymmetricRustEngine`, the engine of the rotation-mirror tests, selects the single-disc Arrows
+  wave (`spells.WAVE_AREA_MODEL = single_disc_one_hit_per_wave`) where an engine ships a wave that
+  is not the same for both seats, as a coming royalesim release does. royalesim 0.1.62 and 0.1.63
+  ship the single disc, so nothing changes on them.
 
 ### Fixed
 - `card_status` counts the enemy's Mirror by the form of its copy. A Mirror's copy reports the card
