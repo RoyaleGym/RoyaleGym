@@ -5,7 +5,7 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
-## Unreleased
+## 0.1.35 (2026-12-02)
 
 ### Changed
 - `royalegym[sim]` and `[all]` need royalesim 0.1.64, and this release runs the coming royalesim
