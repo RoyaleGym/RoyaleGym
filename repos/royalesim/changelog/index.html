@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0160-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.60 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0159-2026-11-25" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3975,6 +3986,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0160-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.60 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0159-2026-11-25" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4662,6 +4684,65 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0160-2026-12-01">0.1.60 (2026-12-01)<a class="headerlink" href="#0160-2026-12-01" title="Permanent link">&para;</a></h2>
+<ul>
+<li>23 more settings default to the current client's behaviour, each measured against its recorded battles (19 of the
+  settings are new, marked new):</li>
+<li>An Evo Royal Ghost puts its pair down only on a hit that ends a swing begun while it was hidden (its first hit
+    always does); a swing begun while it was still visible makes none (<code>targeting.GHOST_PAIR_HIDDEN</code>, new).</li>
+<li>A straight shot (a Bowler's boulder, an Executioner's axe, a Hunter's pellet) passes over a Little Prince guard in
+    its charge and for a few ticks after it lands, instead of being spent on it (<code>combat.GUARD_LANDING_STRAIGHT_SHOT</code>,
+    new).</li>
+<li>The Evo P.E.K.K.A.'s kill heal sizes every victim by its card's hitpoints at level 10 of the Common ladder, a
+    champion included (<code>combat.KILL_HEAL_SIZE_LEVEL</code>, new).</li>
+<li>After her warp back, the Boss Bandit's next sight of a target is a first sight from where she landed, so she can
+    dash at it again (<code>combat.WARP_BACK_DASH_SIGHT</code>, new).</li>
+<li>A rolling spell hits a troop only when the troop's body reaches strictly inside the rolling box, and a building or a
+    crown tower by its square (<code>spells.ROLLING_HIT_SHAPE</code>, new value <code>"client16635_troop_strict_building_square"</code>).</li>
+<li>The Evo Firecracker's fireworks start, pulse and end a tick later (<code>spells.FIREWORKS_SCHEDULE</code>, new).</li>
+<li>A unit caught by an Evo Giant Snowball cannot be targeted while it rides the ball (<code>spells.CAPTURE_TARGETABILITY</code>,
+    new).</li>
+<li>An Evo Tesla's ring takes an ordinary building by its square, strictly inside the ring; troops and crown towers as
+    before (<code>spells.RING_BUILDING_REACH</code>, new).</li>
+<li>A pulsing spell's crown-tower damage is worked out per second and then shared between its pulses, so the Tornado's
+    pulse deals 40, not 41, to a tower at level 16 (<code>status.CROWN_PULSE_SHARE</code>, new).</li>
+<li>An Evo Tesla's ring stop also stuns: the unit drops its target and picks again once it is free
+    (<code>status.RING_STOP_LANDING</code>, new).</li>
+<li>A Phoenix egg that would land on water stands on the nearest land (<code>spawner.DEATH_PROJECTILE_WATER_POINT</code>, new).</li>
+<li>A kamikaze that launches itself on the tick a Hero Ice Wizard's shot lands is no longer the hero's kill
+    (<code>spawner.ICE_KILL_LAUNCH</code>, new).</li>
+<li>A Lava Pup or a Golemite sliding out of its dying troop near an arena edge stops 250 inside the edge
+    (<code>spawner.TROOP_SLIDE_END</code>, new).</li>
+<li>A line spawn's members may stand on the second row behind the King (<code>formation.LINE_KING_BACK_ROW</code>, new value
+    <code>"client16635_second_row_members"</code>).</li>
+<li>An arc rider's offset reads its mount's heading through the game's octant table instead of the nearest whole degree
+    (<code>rider.OFFSET_DEGREE</code>, new).</li>
+<li>An enchanter gathers its targets again on the tick before its launch, from the friends then in reach
+    (<code>enchant.LAUNCH_TARGETS</code>, new).</li>
+<li>A Hero Ice Wizard's ice cube and the Goblin Demolisher's kamikaze form are no longer read as doomed by the shots in
+    flight at them, so attackers keep and take them (<code>targeting.DOOMED_LIFETIME_TARGET</code>, new).</li>
+<li>The King tower, as the princess towers do, keeps a target past its reach only once its attack cycle has passed its
+    first tick (<code>targeting.TOWER_HOLD_HIT_STARTED</code>, new value <code>"client16635_king_too"</code>).</li>
+<li>A homing shot works out its arrival once and counts it down; an attacker deciding whether a target is already doomed
+    reads that (<code>targeting.DOOMED_ETA</code>, new).</li>
+<li>A Hero Ice Wizard's ice cube appearing or melting makes its side's ground troops re-plan their step
+    (<code>pathfinding.ICE_CUBE_REPLAN</code>, new).</li>
+<li>The Evo Dart Goblin's poison pulses a tick later (<code>combat.DART_POISON_PULSE</code>, new value
+    <code>"client16635_pulses_tick_later"</code>).</li>
+<li>The Hunter's pellets spread at the angles the game's sine table gives (<code>combat.FAN_AIM_TURN</code>, new).</li>
+<li>A Hero Wizard who was attacking when his lift's descent comes takes one step toward his target, then stands for his
+    next swing (<code>status.LIFT_DESCENT_STEP</code>, new).</li>
+<li>Three new settings whose defaults are unchanged: <code>status.LEVEL_SET_PHASE</code> (default <code>"status_phase"</code>, also
+  <code>"client16635_after_hits"</code>), <code>combat.COLLISION_HITS</code> (default <code>"every_unit_in_reach"</code>, also
+  <code>"client16635_first_unit"</code>) and <code>match.DELAYED_PLAY_HAND</code> (default <code>"cycles_at_run"</code>, also
+  <code>"client16635_cycles_at_touch"</code>: with a command delay, a played card leaves the hand at the touch, so the card it
+  brings in can be played before the first one runs, while the elixir and the units still go when it runs).</li>
+<li>Each older behaviour stays available as that setting's old value, and <code>client_arms("15.535.29")</code> and <code>replay_parity</code>
+  keep the older client's values for its battles.</li>
+<li>A battle or bank saved by 0.1.59 loads on 0.1.60, but it keeps the settings it was saved with, so it plays the 23
+  changes above the old way. The new settings read their old values from a save that lacks them. Save banks again on
+  0.1.60 to get the new behaviour.</li>
+</ul>
 <h2 id="0159-2026-11-25">0.1.59 (2026-11-25)<a class="headerlink" href="#0159-2026-11-25" title="Permanent link">&para;</a></h2>
 <ul>
 <li>3 more settings default to the current client's behaviour, each measured against its recorded battles (2 of the

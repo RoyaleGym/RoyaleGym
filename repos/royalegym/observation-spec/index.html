@@ -4497,7 +4497,7 @@ full card list, which is larger and gives a wider vector. Read offsets from
 <td><code>own_hand_pending</code></td>
 <td>4</td>
 <td>0/1</td>
-<td>this slot's card has a play waiting to run (command delay, RoyaleSim df69520); the seat's own taps only</td>
+<td>this slot's card has a play waiting to run (command delay, RoyaleSim df69520); the seat's own taps only. Always 0 under <code>match.DELAYED_PLAY_HAND = client16635_cycles_at_touch</code> (royalesim 0.1.60), where the card leaves the hand at its touch</td>
 <td>fair</td>
 </tr>
 <tr>
@@ -4793,7 +4793,10 @@ those four out of the hand as a set; <code>SpatialObsBuilder(enemy_queue=True)</
   5 (its next card) first. Index n means not deduced: no play has reached that position yet.</li>
 </ul>
 <p>While played slots wait for their refill (one slot per refill period, a rule of the clock), that
-many more cards are behind the hand, and the queue reaches that much further back. Nothing is
+many more cards are behind the hand, and the queue reaches that much further back. Under a
+command delay that is not counted: a delayed play's card can leave the enemy hand at a touch the
+client does not show (royalesim 0.1.60's <code>match.DELAYED_PLAY_HAND</code>), so the memory takes each play
+from its run and does not read the enemy hand. Nothing is
 deduced once the elixir count is not exact (<code>MatchMemory.exact</code>), since a missed play would shift
 every position. Only the enemy's plays are logged; the own cycle has its own fields.</p>
 <h3 id="own-commands-and-the-enemys-cycle-three-options-each-off-by-default">Own commands and the enemy's cycle (three options, each off by default)<a class="headerlink" href="#own-commands-and-the-enemys-cycle-three-options-each-off-by-default" title="Permanent link">&para;</a></h3>

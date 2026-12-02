@@ -10799,6 +10799,10 @@ replacement), and when states are sampled with GAPS rather than every decision,
 several plays inside one gap are attributed in hand-slot order -- own-frame, so
 still identical for the two seats of a mirrored battle, but not necessarily the
 order they happened in.</p>
+<p>UNDER A COMMAND DELAY, with the engine's run reports (<code>observe</code>'s <code>runs</code>, which the env
+passes), a play is read from its run instead: the run is the public event, and the hand may
+change before it (royalesim 0.1.60's match.DELAYED_PLAY_HAND = client16635_cycles_at_touch
+cycles a delayed play's card at its touch). The own cycle still follows the own hand.</p>
 <p>AND A PRESS. An ability press (a hero's, a champion's) is paid from the bar and changes
 no hand slot, so it is read from the side's <code>abilities</code> rows instead, which name the
 same public event: a hero's charge turns spent, or a champion's button goes dark while
@@ -10949,9 +10953,15 @@ exact at any gap. Without them the presses are read off the rows (<code>presses_
 which misses a unit pressed and killed between two observations.</p>
 <p><code>runs</code>, where the engine reports them (<code>RustEngine.step_commands_run</code>), are the
 delayed commands that ran or were dropped since the last observation, each <code>(tick,
-team, kind, what, reason)</code>. For a side with a command delay they replace <code>presses</code>:
-a press is charged when it RAN (reason 0), at the tick it ran, so one the engine
-refused when it came to run it (its hero died while it waited) is never charged.</p>
+team, kind, what, reason)</code>. For a side with a command delay they replace <code>presses</code>
+AND the hand: a press or a play is charged when it RAN (reason 0), at the tick it ran,
+so one the engine refused when it came to run (a hero dead, a point no longer legal)
+is never charged, and the enemy sees a play at its run, the public event. The hand
+cannot say it: under royalesim 0.1.60's match.DELAYED_PLAY_HAND =
+client16635_cycles_at_touch a delayed play's card leaves the hand at its touch, which
+the client does not show of an opponent (tests/test_delayed_play_hand.py). The own
+cycle still follows the own hand, which the player sees; the enemy hand is not read at
+all, so <code>enemy_queue</code> counts no enemy slot waiting for its refill.</p>
 
 
     </div>
@@ -10986,7 +10996,7 @@ step and the queue keeps four cards, as it always did.</p>
 
 
 <h4 id="royalegym.obs.MatchMemory.advance" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">advance</span><span class="p">(</span><span class="n">tick</span><span class="p">,</span> <span class="n">regular_ticks</span><span class="p">,</span> <span class="n">overtime</span><span class="p">,</span> <span class="n">own_plays</span><span class="p">,</span> <span class="n">foe_plays</span><span class="p">,</span> <span class="n">own_presses</span><span class="o">=</span><span class="p">(),</span> <span class="n">foe_presses</span><span class="o">=</span><span class="p">(),</span> <span class="n">producers</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">advance</span><span class="p">(</span><span class="n">tick</span><span class="p">,</span> <span class="n">regular_ticks</span><span class="p">,</span> <span class="n">overtime</span><span class="p">,</span> <span class="n">own_plays</span><span class="p">,</span> <span class="n">foe_plays</span><span class="p">,</span> <span class="n">own_presses</span><span class="o">=</span><span class="p">(),</span> <span class="n">foe_presses</span><span class="o">=</span><span class="p">(),</span> <span class="n">producers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">own_cycled</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#royalegym.obs.MatchMemory.advance" class="headerlink" title="Permanent link">&para;</a></h4>
 
@@ -11017,6 +11027,9 @@ moment it was made. That is what <code>observe</code> has always recorded, and a
 trained on it reads <code>own_ticks_since_play</code> that way.</p>
 <p><code>producers</code> is <code>observe</code>'s own, with <code>count_income</code> on: each side's producers
 standing over this interval (<code>_income_interval</code>), whose payouts the bars take in.</p>
+<p><code>own_cycled</code>, from <code>observe</code> under a command delay with run reports: the own cards
+that left the hand in this interval, which go to the back of the own queue now, while
+<code>own_plays</code> (what ran) are only paid. None: the own plays are both.</p>
 
 
     </div>
@@ -12219,7 +12232,9 @@ engine's prices; RoyaleImitate rebuilds the same ones from its log (from its cc7
 <p><code>own_pending</code> is the player's OWN commands accepted and not run yet, under a command
 delay (<code>PlayerState.pending</code>: [kind, what, x, y, ticks_left, cost] rows). A player
 knows its own taps, so it is fair: a hand slot whose card has a play waiting is flagged
-and not affordable, and the bar a new play is paid from is the own bar less the waiting
+and not affordable (under match.DELAYED_PLAY_HAND = client16635_cycles_at_touch the card
+has left the hand at its touch, so none is), and the bar a new play is paid from is the own
+bar less the waiting
 cost, as the engine accepts. The own bar itself stays unspent until a command runs, as
 the client's does. The enemy's waiting commands are never an input: the client shows
 an opponent's play only when it runs, and so does the enemy count.</p>
@@ -15228,9 +15243,12 @@ not list them: which of the higher bits it sets is then not said.</p>
 
         <p>THE COMMAND DELAY, in ticks, from the next <code>reset</code> on: an int for both seats, or
 (Blue, Red). A play or press accepted on tick T runs on T + delay, checked again in
-full then; until it runs the card stays in hand, the bar unspent, and the card or
-button refuses another command (CARD_PENDING). 0, the default, runs every command at
-once. The live client's is measured at 21-22 ticks (RoyaleSim df69520).</p>
+full then; until it runs the bar is unspent and a card or button with a command
+waiting refuses another (CARD_PENDING). Under match.DELAYED_PLAY_HAND = cycles_at_run
+the card stays in hand until then; under client16635_cycles_at_touch (royalesim
+0.1.60, the client's) it leaves at its touch, so another card can be played while it
+waits. 0, the default, runs every command at once. The live client's is measured at
+21-22 ticks (RoyaleSim df69520).</p>
 <p>A delay above 0 needs an engine that has it and can name its refusal: refused here,
 not at the first refused command.</p>
 
@@ -15587,10 +15605,10 @@ works before PyPI too, then the page for a source build.</p>
     <div class="doc doc-contents ">
 
         <p>The <code>calibration_overrides</code> that run one game client's measured setup: royalesim's
-<code>client_arms(client)</code>, decoded (it gives JSON text per key). "15.535.29" (any
-"15.535.<build>") is the older client's mechanics and its card tables' own values; "16.402"
-gives {}, the ledger being the current client's. ValueError for any other client, and for
-an engine without <code>client_arms</code> (royalesim 0.1.33 adds it). <code>make_env(client=...)</code>
+<code>client_arms(client)</code>, decoded (it gives JSON text per key). Which clients there are is
+royalesim's: the current client's setup is the ledger itself, so its arms are {}, and a
+client it does not run is refused with a ValueError naming the ones it does. ValueError too
+for an engine without <code>client_arms</code> (royalesim 0.1.33 adds it). <code>make_env(client=...)</code>
 builds its engine with them.</p>
 
 
