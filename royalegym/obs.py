@@ -1693,10 +1693,15 @@ class EnemyForms:
     Mirror play's form is read off the units of the card it copies: its side's last play that
     was not a Mirror. Where the Mirror takes an evolution slot (royalesim 0.1.61's November
     16.635 table: Mirror Evolution, the Mirror's evo_cycle 2), its charged play puts down the
-    copied card's evolution, and the charge is spent whether or not that card has one. So once
-    the Mirror has shown an evolved copy, the count decides, as for any card. The copy never
-    counts towards the copied card's own counter, nor says that card is evolved in the enemy's
-    deck: a charged Mirror plays the evolution of a card from any slot.
+    copied card's evolution, and the charge is spent whether or not that card has one. A Mirror
+    play is read as evolved only where it can be charged, its count of plays at its cycle, so an
+    evolved unit of the copied card that an earlier evolved play spawns on the Mirror's step (an
+    Evo Skeletons' copy) does not count; once the Mirror has shown an evolved copy, the count
+    decides, as for any card. A Mirror play never moves the copied card's own count (a charged
+    Mirror plays the evolution of a card from any slot). Its units still carry that card's id, so
+    an evolved copy's units, or units they spawn, that are new on a step where the enemy plays
+    that card itself make that play read as evolved, as an earlier evolved play's summons do
+    before the card has shown its evolution.
     """
 
     def __init__(
@@ -1722,15 +1727,12 @@ class EnemyForms:
         self.uids: set[int] = set()
         self.plays = 0
         self.tick = -1
-        # The enemy's last play that was not a Mirror: what its next Mirror copies.
-        self.last = EMPTY_CARD
 
     def seed(self, state: BattleState, team: int, memory: MatchMemory) -> None:
         """Start of a match, beside ``MatchMemory.seed``: the units on the board are not plays."""
         self.reset()
         self.uids = {e.uid for e in state.entities if e.team != team}
         self.plays = memory.foe_plays
-        self.last = memory.last_play[1]
         self.tick = state.tick
 
     def see(self, state: BattleState, team: int, memory: MatchMemory) -> None:
@@ -1761,18 +1763,29 @@ class EnemyForms:
             )
         played = memory.foe_plays - self.plays
         self.plays = memory.foe_plays
-        recent = memory.foe_recent[len(memory.foe_recent) - played :] if played > 0 else []
+        start = max(0, len(memory.foe_recent) - played)
+        recent = memory.foe_recent[start:]
+        # What a Mirror copies: its side's last play that was not a Mirror (``MatchMemory._price``
+        # follows the same plays in the same order). A Mirror cannot follow a Mirror, so the
+        # recent plays before this step hold it whenever there is one.
+        last = next((c for c in reversed(memory.foe_recent[:start]) if not memory.is_mirror[c]),
+                    EMPTY_CARD)
         for card in recent:
+            cycle = self.cycles[card] if card < len(self.cycles) else 0
             if memory.is_mirror[card]:
-                # Its copy's units report the copied card; a copy of a hero play is the Mirror's
-                # play, not a hero of the Mirror's.
-                copied = self.last
-                evolved = copied != EMPTY_CARD and new.get(copied, (False, False))[0]
+                # Its copy's units report the copied card. Evolved only where the play can be
+                # charged, so a unit an earlier evolved play spawns does not count; a copy of a
+                # hero play is the Mirror's play, not a hero of the Mirror's.
+                evolved = (
+                    cycle > 0
+                    and self.basic_since[card] >= cycle
+                    and last != EMPTY_CARD
+                    and new.get(last, (False, False))[0]
+                )
                 hero = False
             else:
                 evolved, hero = new.get(card, (False, False))
-                self.last = card
-            cycle = self.cycles[card] if card < len(self.cycles) else 0
+                last = card
             if self.seen_evolved[card] and cycle > 0:
                 # Its evolution is known, so the count decides, by the engine's own rule: the
                 # next play is evolved exactly when ``cycle`` basic plays have passed since the

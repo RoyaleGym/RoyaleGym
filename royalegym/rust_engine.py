@@ -1737,10 +1737,10 @@ SYMMETRIC_ARMS: dict[str, tuple[str, ...]] = {
     # as_tower_tap moves a tap off an own building by the axis push, measured in arena
     # coordinates; not_relocated moves nothing.
     "placement.TROOP_BUILDING_TAPS": ("not_relocated",),
-    # The shipped roll takes a building or crown tower by its square, whose low (min x, min y)
-    # sides may meet the box's edges and whose high sides may not, in the ARENA's frame, so a
-    # Log that only touches a tower hits it from one side and misses its rotated twin; the
-    # closed rectangle against the circle's edge is the same for both seats.
+    # The shipped roll takes a building or crown tower by its square against the box, whose low
+    # (min x, min y) edges take a square that only meets them and whose high edges do not, in
+    # the ARENA's frame, so a Log that only touches a tower hits it from one side and misses its
+    # rotated twin; the closed rectangle against the circle's edge is the same for both seats.
     "spells.ROLLING_HIT_SHAPE": ("rect_vs_circle_edge",),
     # The 16.402 client lays a ground release ring (a spell that drops units) around the landing
     # point moved one native unit as formation.GROUND_DEPLOY_POINT moves a ground summon: absolute

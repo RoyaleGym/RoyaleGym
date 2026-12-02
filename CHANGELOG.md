@@ -12,10 +12,11 @@ change the observation's shape; each such change is listed here.
   notes list each one). `make_env(client="16.635")` plays the default battle, that client's setup
   being the engine's own, and `client="15.535.29"` or `client="16.402"` is refused with royalesim's
   error, which says their mechanics were removed (`rust_engine.client_overrides` likewise). A
-  `calibration_overrides` value royalesim removed is refused with an error that names the value
-  that remains: `placement.ILLEGAL_TROOP_TAP` keeps `refuse` and `client16635_nearest_legal_tile`,
-  so `protocol.ILLEGAL_TROOP_TAP` no longer lists client 15.535.29's
-  `client15535_clamp_to_legal_edge`.
+  `calibration_overrides` value royalesim removed is refused, by royalesim's error naming the
+  value that remains. `placement.ILLEGAL_TROOP_TAP` keeps `refuse` and
+  `client16635_nearest_legal_tile`, so `protocol.ILLEGAL_TROOP_TAP` no longer lists client
+  15.535.29's `client15535_clamp_to_legal_edge`, and an override selecting it is refused by
+  RoyaleGym's own check, which names the arms the action mask implements.
 - A snapshot bank or a `save_state()` battle saved on royalesim 0.1.61 or older is refused when it
   loads: every such save ran an engine setting value that 0.1.62 removed. Save your starts again.
   Banks saved with MockEngine are not affected.
@@ -27,9 +28,10 @@ change the observation's shape; each such change is listed here.
 - `card_status` counts the enemy's Mirror by the form of its copy. A Mirror's copy reports the card
   it copied, so an evolved copy never marked the Mirror evolved, and on royalesim 0.1.61's November
   16.635 table, where the Mirror can take an evolution slot, its `enemy_evo_next` stayed on after two
-  plays. Once the Mirror has shown an evolved copy its count follows the engine's own rule: a
-  charged play spends the charge even when the copied card has no evolution. The copy never counts
-  towards the copied card, nor marks it evolved.
+  plays. A Mirror play now reads as evolved when its copy is, and only once the count of its plays
+  has reached its cycle; from then on its count follows the engine's own rule, so a charged play
+  spends the charge even when the copied card has no evolution. A Mirror play never moves the
+  copied card's own count.
 
 ## 0.1.33 (2026-12-01)
 

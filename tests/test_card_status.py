@@ -397,7 +397,9 @@ def test_a_mirror_play_has_the_form_of_its_copy_and_its_charge_is_spent_either_w
                     v[off["enemy_seen_evolved"]][c]) for c in (MIRROR, 3)}
 
     play(3, 14, 3)
-    assert play(MIRROR, 7, 3)[MIRROR] == (0.5, 0, 0)  # copies card 3
+    first = play(MIRROR, 7, 3)  # copies card 3
+    assert first[MIRROR] == (0.5, 0, 0)
+    assert first[3] == (0.5, 0, 0), "the Mirror's copy moved card 3's own count"
     play(14, MIRROR, 14)
     assert play(MIRROR, 9, 14)[MIRROR] == (1.0, 1, 0)  # copies card 14
     play(9, 3, 9)
@@ -412,6 +414,77 @@ def test_a_mirror_play_has_the_form_of_its_copy_and_its_charge_is_spent_either_w
     play(7, MIRROR, 7)
     # Charged, copying card 7, which has no evolution: nothing evolved appears, the charge is spent.
     assert play(MIRROR, 12, 7)[MIRROR] == (0.0, 0, 1), "the charge was kept"
+
+
+def _red_plays(engine, hand):
+    """A forged battle where Red holds ``hand``: ``play(card, enters, *units)`` plays ``card``
+    (``enters`` refills its slot) with ``units`` ``(card_id, status)`` new on its step, and gives
+    Blue's vector."""
+    _, parser, b, state = _builder(engine)
+    hand = list(hand)
+    s = _reporting(state, p1={"hand": list(hand)})
+    b.reset(s)
+    tick, uid = state.tick, 900
+
+    def play(card, enters, *units):
+        nonlocal s, tick, uid
+        tick += 5
+        hand[hand.index(card)] = enters
+        new = []
+        for unit_card, status in units:
+            new.append(_enemy_unit(uid, unit_card, status))
+            uid += 1
+        s = msgspec.structs.replace(_reporting(state, p1={"hand": list(hand)}), tick=tick,
+                                    entities=[*s.entities, *new])
+        return _vec(b, parser, s)
+
+    return b.vector_offsets(), play
+
+
+def _forms(off, v, card):
+    return (v[off["enemy_evo_progress"]][card], v[off["enemy_evo_next"]][card],
+            v[off["enemy_seen_evolved"]][card])
+
+
+def test_a_unit_an_earlier_evolved_play_spawns_does_not_make_an_uncharged_mirror_evolved():
+    """An Evo Skeletons' copies keep appearing evolved after its play. One that appears on the
+    step of the Mirror's first play, which copies that card and cannot be charged, leaves the
+    Mirror basic: the Mirror's count of plays has not reached its cycle."""
+    off, play = _red_plays(_MirrorCycles(), [3, MIRROR, 12, 13])
+    play(3, 14, (3, STATUS_EVOLVED))  # an evolved play of card 3
+    v = play(MIRROR, 7, (3, 0), (3, STATUS_EVOLVED))  # its copy, and a spawn of the earlier play
+    assert _forms(off, v, MIRROR) == (0.5, 0, 0), "a spawn made an uncharged Mirror evolved"
+
+
+class _PlainMirror(_Cycles):
+    """``_Cycles`` with card 5 a Mirror without an evolution (evo_cycle 0), as on every table
+    but the November 16.635 one."""
+
+    def cards(self):
+        return [msgspec.structs.replace(c, placement=Placement.MIRROR, evo_cycle=0)
+                if c.card_id == MIRROR else c for c in super().cards()]
+
+
+def test_a_mirror_without_an_evolution_is_never_read_evolved():
+    off, play = _red_plays(_PlainMirror(), [3, MIRROR, 12, 13])
+    seen = []
+    for enters, back in ((7, 14), (9, 7), (11, 9)):
+        play(3, back, (3, STATUS_EVOLVED))
+        v = play(MIRROR, enters, (3, STATUS_EVOLVED))
+        seen.append(float(v[off["enemy_seen_evolved"]][MIRROR]))
+        play(back, MIRROR, (back, 0))
+        play(enters, 3, (enters, 0))
+    assert seen == [0.0, 0.0, 0.0], seen
+
+
+def test_a_mirror_copy_of_a_hero_play_is_not_a_hero_of_the_mirrors():
+    """The copy of a hero play puts down the hero form (its units carry the hero bit and the
+    copied card's id): the copied card is a hero, the Mirror is not."""
+    off, play = _red_plays(_MirrorCycles(), [13, MIRROR, 12, 3])
+    play(13, 14, (13, STATUS_HERO))
+    v = play(MIRROR, 7, (13, STATUS_HERO))
+    assert v[off["enemy_seen_hero"]][13] == 1
+    assert v[off["enemy_seen_hero"]][MIRROR] == 0, "a copy of a hero play made the Mirror a hero"
 
 
 NOVEMBER = "client160635007_20261103"

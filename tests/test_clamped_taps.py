@@ -13,8 +13,9 @@ along its tile column to the first legal tile.
 Off the arena, no-deploy ground, occupied ground and the rest stay refused, and so does a tap
 with no legal tile to move to.
 
-The action mask keeps REFUSING those taps: offering them would give a policy a whole column of
-actions that all land on one edge tile, which the edge tile already offers. So the mask is
+The action mask keeps REFUSING those taps: offering them would give a policy many actions that
+land on tiles the mask already offers (a troop's at the legal tile centre nearest the tap, a
+spell's at its column's first legal tile). So the mask is
 deliberately stricter than the engine there, and ``mask_disagreements`` counts such an
 acceptance as intended under its arm, and only that: a disagreement anywhere else still
 counts. The arms are read from the ledger (``DeployRules.illegal_troop_tap``,

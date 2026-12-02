@@ -92,8 +92,8 @@ def test_only_a_key_the_ledger_ships_another_arm_of_is_overridden():
         },
     }
     assert symmetric_overrides({"placement": kept}) == {}, "shipped already"
-    # The shipped roll (royalesim 0.1.60 on) takes a building by a square half open in the
-    # arena's frame: selected back to the closed rectangle.
+    # The shipped roll (royalesim 0.1.60 on) takes a building by its square against a box half
+    # open in the arena's frame: selected back to the closed rectangle.
     rolls = ["rect_vs_circle_edge", "rect_contains_centre",
              "client16635_troop_strict_building_square"]
     opened = {"value": "client16635_troop_strict_building_square", "candidates": rolls}

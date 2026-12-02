@@ -6,7 +6,8 @@ client, "16.635" (or a build of it, "16.635.1"), whose arms are {} because the l
 client's, and refuses the older "15.535.29" and "16.402" by name, saying their mechanics were
 removed, and any other name, naming the clients it knows. ``rust_engine.client_overrides`` decodes
 the arms into ``calibration_overrides`` values, and ``make_env(client=...)`` builds its RustEngine
-with them, passing a refusal on.
+with them, passing a refusal on. Every client 0.1.62 runs has no arms, so the decoding and the
+hand-over are tested with a stand-in client whose arms select the troop arm ``refuse``.
 
 A key in a section this package reads outside the engine (the elixir law, the clock) is refused
 as an override, except the two this package does not read, which go to the core alone
@@ -104,6 +105,35 @@ def test_make_env_with_the_current_client_is_the_default_battle():
         assert mask_disagreements(engine, parser, state, team) == []
     env.close()
     plain.close()
+
+
+def test_a_clients_arms_are_decoded_and_reach_the_engine_and_the_mask(monkeypatch):
+    """A stand-in client with one arm (JSON text, as royalesim gives it): ``client_overrides``
+    decodes it, ``make_env`` builds the engine with it in place of RoyaleGym's own arm for that
+    key, the mask's rules follow it, and the mask agrees with the engine on both seats."""
+    _needs_engine()
+    import royalegym.rust_engine as rust_engine
+
+    real = rust_engine._core.client_arms
+    arms = {"placement.ILLEGAL_TROOP_TAP": '"refuse"'}
+    monkeypatch.setattr(rust_engine._core, "client_arms",
+                        lambda name: dict(arms) if name == CLIENT else real(name))
+    want = {"placement.ILLEGAL_TROOP_TAP": "refuse"}
+    assert client_overrides(CLIENT) == want
+    env = make_env(client=CLIENT)
+    engine = env.engine
+    assert engine.calibration_overrides == want
+    assert "placement.ILLEGAL_TROOP_TAP" not in engine.gym_arms, "RoyaleGym's arm won"
+    assert engine.rules().illegal_troop_tap == "refuse"
+    env.reset(seed=3)
+    for _ in range(12):
+        env.step({"blue": 0, "red": 0})
+    parser = TileActionParser()
+    parser.bind(engine)
+    state = engine.state()
+    for team in (BLUE, RED):
+        assert mask_disagreements(engine, parser, state, team) == []
+    env.close()
 
 
 def test_make_env_refuses_a_removed_client():
