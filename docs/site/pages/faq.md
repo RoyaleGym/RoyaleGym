@@ -65,7 +65,9 @@ machine learning. The [Quick Start](quickstart.md) shows you everything step by 
 
 ### Is it free?
 
-Yes. It's open source, under the MIT license.
+Yes. It's open source, under the MIT license, except some of the engine's code, which is under
+the Apache License 2.0. RoyaleSim's
+[notices file](https://github.com/RoyaleGym/RoyaleSim/blob/main/THIRD_PARTY_NOTICES.md) lists it.
 
 ## Training
 

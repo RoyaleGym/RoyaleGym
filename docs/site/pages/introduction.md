@@ -41,7 +41,9 @@ further by trial and error, but that's harder than it sounds, and it can make th
 the new bot the same way you tested the clone, and compare.
 
 **Is it free?**
-Yes. It's open source, under the MIT license.
+Yes. It's open source, under the MIT license, except some of the engine's code, which is under
+the Apache License 2.0. RoyaleSim's
+[notices file](https://github.com/RoyaleGym/RoyaleSim/blob/main/THIRD_PARTY_NOTICES.md) lists it.
 
 **Is it the real game?**
 Close. The engine is checked against recordings of real battles, and most cards behave the same.

@@ -251,7 +251,27 @@ shows how.
 A bank saved by royalegym 0.1.28 or newer keeps loading after you upgrade royalesim, as long as
 the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 still loaded on
 0.1.54. royalesim 0.1.57 changed the card data, so save your banks again on it, and again on
-0.1.61 if they use the 16.635 card table.
+0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
+older: [the next message](#was-removed-in-royalesim-0162) says why.
+
+### `... was removed in RoyaleSim 0.1.62`
+
+```text
+ValueError: snapshot: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
+ValueError: the overridden ledger does not load: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
+ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635"
+```
+
+From royalesim 0.1.62 the engine plays only game version 16.635's rules. The settings that only
+older versions used are gone.
+
+- **`snapshot:`** at the start means your bank, or a battle saved with `save_state()`, was saved on
+  royalesim 0.1.61 or older. Every such save ran one of the removed settings, so none of them
+  loads. Run the code that saved them again on the engine you have now.
+- **`the overridden ledger does not load:`** means one of your `calibration_overrides` picks a
+  removed value. Drop that override, or use the value the message says remains.
+- **`client "15.535.29"`** (or `"16.402"`) means your code asks for an older game version with
+  `make_env(client=...)`. Leave `client` out: 16.635 is the only version left.
 
 ### `the saved memory never tracked it`
 

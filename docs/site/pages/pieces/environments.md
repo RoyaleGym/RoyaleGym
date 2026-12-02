@@ -98,8 +98,8 @@ winner 1  crowns [0, 1]  tick 3600
 
 Blue is player 0 and Red is player 1. Tick 3600 is the full three minutes. Red took Blue's left
 princess tower at tick 1800 and Blue took none of Red's, so when the three minutes ran out Red
-won 1-0 (re-run 2026-12-01 on engine build `24cb8427f33c0eb2`, RoyaleSim 0.1.61, commit
-`348455d`, with the 15.535 card table).
+won 1-0 (re-run 2026-12-01 on engine build `69317d1fb27e74f1`, RoyaleSim 0.1.62, commit
+`c85924e`, with the 15.535 card table).
 
 One env step is half a second of game time, which is 10 ticks. That battle was 360 steps, the full
 three minutes, so each player made 360 decisions. It takes under a second of real time.
@@ -163,7 +163,7 @@ out. Run it twice and you get the same numbers, because the seed fixes everythin
 
 The exact numbers depend on the engine build, the deck and the card table your machine built, so
 treat them as "this ran", not as constants. These were run on 2026-12-01 on engine build
-`24cb8427f33c0eb2`, RoyaleSim 0.1.61, commit `348455d`, with the 15.535 card table.
+`69317d1fb27e74f1`, RoyaleSim 0.1.62, commit `c85924e`, with the 15.535 card table.
 
 ## The legality mask, which is the part people like
 
