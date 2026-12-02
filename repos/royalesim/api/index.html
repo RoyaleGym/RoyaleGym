@@ -3568,10 +3568,10 @@ of the file it read. Card ids are the same on every table. A build from a checko
 current client's table from before its 2026-10-06 update; a wheel has no copy.</p>
 <p><strong>Overrides are JSON.</strong> Each value in <code>calibration_overrides</code> is JSON text: pass <code>json.dumps("none")</code>, which is
 <code>'"none"'</code>. A bare <code>"none"</code> raises ValueError.</p>
-<p><strong>The older client.</strong> The engine runs the current client's (16.402) mechanics and card values. For a battle on the
-older client's rules, pass <code>calibration_overrides=royalesim.client_arms("15.535.29")</code>. That is the 15.535.29 client's
-measured mechanics and the card tables' own values: the same setup <code>replay_parity</code> runs for a battle recorded on that
-client. Any <code>"15.535.&lt;build&gt;"</code> gets the same setup; it was measured on 15.535.29. <code>client_arms("16.402")</code> is <code>{}</code>.</p>
+<p><strong>Older clients.</strong> The engine models the current client, 16.635. The older clients' own mechanics were removed in
+RoyaleSim 0.1.62: <code>client_arms("15.535.29")</code> and <code>client_arms("16.402")</code> raise ValueError, and so does an override
+that names a removed value whose engine branch is gone (the error names the value that remains).
+<code>client_arms("16.635")</code> is <code>{}</code>.</p>
 <h2 id="module-level-helpers">Module-level helpers<a class="headerlink" href="#module-level-helpers" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3591,7 +3591,7 @@ client. Any <code>"15.535.&lt;build&gt;"</code> gets the same setup; it was meas
 </tr>
 <tr>
 <td><code>royalesim.client_arms(client)</code></td>
-<td>The <code>calibration_overrides</code> that run one client's measured setup: <code>"15.535.29"</code> or <code>"16.402"</code>.</td>
+<td>The <code>calibration_overrides</code> that run one client's measured setup: <code>"16.635"</code> (<code>{}</code>).</td>
 </tr>
 <tr>
 <td><code>Battle.provenance()</code></td>

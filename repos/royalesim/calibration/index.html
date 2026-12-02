@@ -3650,7 +3650,7 @@ ledger disagree, because these figures went stale twice in one afternoon before 
   entries; one further entry, <code>pathfinding.PATHFINDING_COSTS.application</code>, is nested inside
   another and carries its own <code>measured</code> status, so counting every status in the file gives 741
   and 628 measured. The tools agree on 740 by convention, and the convention undercounts by one. 681 name the rivals the
-  value was chosen against and 579 state what would move it, and 558 do both. The gap is mostly
+  value was chosen against and 484 state what would move it, and 463 do both. The gap is mostly
   the 30 <code>datamined</code> keys, where the number was read out of a shipped table and no choice was
   made, so a candidate list would be a category error; those carry a vintage and an engine
   contract instead, which is the right shape for them. But the gap is not only those. 26 of
@@ -3698,7 +3698,7 @@ edits need no rebuild (see <code>contributing.md</code>).</p>
 </tr>
 <tr>
 <td>Live captures</td>
-<td>16.402</td>
+<td>16.402, 16.635</td>
 <td>recorded from the real game by the client instrument; each entry names the capture it rests on, and the recordings are not distributed</td>
 </tr>
 <tr>
@@ -3708,8 +3708,10 @@ edits need no rebuild (see <code>contributing.md</code>).</p>
 </tr>
 </tbody>
 </table>
-<p>Where the two clients disagree, <strong>the live 16.402 client wins</strong> and the entry says so: the target
-is the live game, not a frozen build. Shipped data from 2016-2018 is evidence, not spec. Ground
+<p>Where the clients disagree, <strong>the newest live client wins</strong> (16.635 today) and the entry says so: the
+target is the live game, not a frozen build. Since RoyaleSim 0.1.62 the ledger keeps the newest client's arms
+only: an arm read on an older client alone, which the newest client's battles beat, is removed, and a
+calibration or a save that names it is refused by name (<code>docs/api.md</code>). Shipped data from 2016-2018 is evidence, not spec. Ground
 movement was rewritten on 2025-03-31, so anything pre-2025 about movement is archaeology until
 somebody re-measures it.</p>
 <p><code>tools/oracle_diff.py</code> diffs the engine against a trace tick by tick;

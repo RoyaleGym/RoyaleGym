@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0162-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.62 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0161-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3997,6 +4008,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0162-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.62 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0161-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4706,6 +4728,37 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0162-2026-12-02">0.1.62 (2026-12-02)<a class="headerlink" href="#0162-2026-12-02" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The engine models one client, 16.635.</strong> <code>client_arms("16.635")</code> (or <code>"16.635.&lt;build&gt;"</code>) returns <code>{}</code>, because the
+  shipped settings are that client's. <code>client_arms("15.535.29")</code> and <code>client_arms("16.402")</code> (and their builds) raise
+  <code>ValueError</code> saying that client's own mechanics were removed in 0.1.62; any other name raises <code>ValueError</code> listing
+  the known clients. <code>replay_parity</code> no longer keeps an older client's values for its battles.</li>
+<li>245 settings lose a value that only an older client used. None of them is a default, so apart from the two changes
+  below, a battle on the shipped settings plays as on 0.1.61. Selecting a removed value, through
+  <code>calibration_overrides</code>, a ledger, or one of the binding's direct arguments (<code>path_search</code>, <code>ground_y_clamp</code>,
+  <code>ground_deploy_point</code>, <code>death_spawn_pushback</code>, <code>tap_snap</code>), raises an error that names the setting, the removed
+  value and the value that remains, instead of running it. Among them, <code>placement.ILLEGAL_TROOP_TAP</code> keeps <code>"refuse"</code>
+  and <code>"client16635_nearest_legal_tile"</code>; <code>"client15535_clamp_to_legal_edge"</code> is gone.</li>
+<li><strong>Battles and banks saved by earlier versions no longer load.</strong> A save keeps the settings it ran, and every save
+  from 0.1.61 or earlier ran <code>targeting.TAUNT_ENDS_WAIT = "waits"</code>, a removed value (see below), so it is refused at
+  load with the same message rather than played on another value. Save again on 0.1.62.</li>
+<li>Two settings default to the current client's behaviour, each measured against its recorded battles:</li>
+<li>A Little Prince's guard knocked back during its charge lands two ticks after the knockback lets it go, whatever its
+    charge reached (<code>combat.GUARD_KNOCKED_CHARGE</code>, value <code>"client16635_lands_after_ladder"</code>).</li>
+<li>A taunt ends a unit's wait after a kill, and the unit takes the hero on the taunt's tick
+    (<code>targeting.TAUNT_ENDS_WAIT</code>, value <code>"client16402_taunt_ends_wait"</code>; the old value, <code>"waits"</code>, is removed).</li>
+<li>Five more behaviours follow the current client, with no setting: a Little Prince's guard is born from his point
+  after his press tick's moves; a Hero Magic Archer's arrow tests its first step's segment; a unit holding a hiding
+  building lets it go once the building is fully under; a Hero Wizard walks during his lift's descent; and a first
+  attack whose target is lost runs on only with full credit.</li>
+<li>Nine settings no longer change anything a battle computes, because each acted only together with a removed value:
+  <code>combat.DOOMED_READ_IN_PASS</code>, <code>combat.PASS_KILL_CHASE</code>, <code>combat.KAMIKAZE_LAUNCH_PASS</code>, <code>combat.DEATH_BLOW_VICTIM_REAP</code>,
+  <code>movement.STRUCK_CONTACT_ORDER</code>, <code>movement.KNOCKED_DOOMED_AVOIDANCE</code>, <code>movement.KAMIKAZE_DEATH_CONTACT</code>,
+  <code>movement.DOOMED_OWN_UPDATE</code> and <code>spawner.DEATH_BOMB_TIMING_SCOPE</code> (which still changes one tick's state hash, and
+  nothing else, when a death bomb's fuse ends).</li>
+<li>Some engine code is now under the Apache License 2.0; <code>THIRD_PARTY_NOTICES.md</code> lists it. The rest stays MIT.</li>
+</ul>
 <h2 id="0161-2026-12-01">0.1.61 (2026-12-01)<a class="headerlink" href="#0161-2026-12-01" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>Battle.reset</code> takes two new keyword-only arguments. <code>tower_troops</code> equips each side's crown tower troop (<code>None</code> for
