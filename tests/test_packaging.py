@@ -73,11 +73,12 @@ def test_the_learner_extras_require_a_royalelearn_that_has_the_learner():
     fraction rounded into a ``uint8`` plane (``health/obs_codec_rounded``) and keeps a plane's
     fractions with ``rollout.codec_float16_planes``, and 0.5.21 to 0.5.26 add CUDA-graph rollouts
     (``rollout.cuda_graphs``), opponent affinity, a ladder that rolls back to its champion, and
-    evaluation on the GPU and in lockstep, each off by default."""
+    evaluation on the GPU and in lockstep, each off by default, and 0.5.27 trains one update on
+    several GPUs of one machine (``rollout.learner_gpus``), off by default."""
     extras = _extras()
     for extra in ("learn", "all"):
         pins = [r for r in extras[extra] if r.startswith("royalelearn")]
-        assert pins == ["royalelearn[torch]>=0.5.26"], f"[{extra}]: {pins}"
+        assert pins == ["royalelearn[torch]>=0.5.27"], f"[{extra}]: {pins}"
 
 
 def test_the_engine_data_comes_from_the_installed_engine(monkeypatch, tmp_path):
@@ -313,8 +314,9 @@ def test_the_imitate_extras_require_record_and_clone():
     ``ShardReader`` keeps the packed rows after the first epoch (``cache="auto"``), 0.2.14 reads
     a snapshot reference through royalelearn's ``ppo.policy_transform``, 0.2.15's
     ``ShardReader`` warns once per plane when the run's codec stores a part's values rounded, and
-    0.2.16 and 0.2.17 add a ``champion`` reference and ``demo_bc``, each at its own precision."""
+    0.2.16 and 0.2.17 add a ``champion`` reference and ``demo_bc``, each at its own precision, and
+    0.2.18 runs both under royalelearn's ``rollout.learner_gpus``."""
     extras = _extras()
     for extra in ("imitate", "all"):
         pins = [r for r in extras[extra] if r.startswith("royaleimitate")]
-        assert pins == ["royaleimitate[replays]>=0.2.17"], f"[{extra}]: {pins}"
+        assert pins == ["royaleimitate[replays]>=0.2.18"], f"[{extra}]: {pins}"

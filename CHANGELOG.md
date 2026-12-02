@@ -7,22 +7,26 @@ change the observation's shape; each such change is listed here.
 
 ## 0.1.33 (2026-12-01)
 
-### Fixed
-- Under a command delay, `MatchMemory` takes each play from the engine's report of its run
-  (`RustEngine.step_commands_run`, which the env hands every builder) instead of from the hand
-  changing. With royalesim 0.1.60's `match.DELAYED_PLAY_HAND = client16635_cycles_at_touch` a
-  delayed play's card leaves the hand at its touch, so the memory charged plays before they were
-  paid and stopped counting exactly, the enemy memory saw a play before its units appeared, an
-  enemy evolution or hero went unseen (`card_status`), a play refused when it came to run was
-  charged, and a memory started while a play waited never charged it. The own cycle still follows
-  the own hand. Under a delay the enemy's hand is no longer read at all, so `enemy_queue` counts
-  no enemy slot waiting for its refill there. A caller that drives the memory itself under a
-  delay passes `runs=`.
-
 ### Changed
+- `royalegym[learn]` and `[all]` need royalelearn 0.5.27, which can train one update on several
+  GPUs of one machine (`rollout.learner_gpus`, off by default), and `[imitate]` and `[all]` need
+  royaleimitate 0.2.18, whose terms run under it. `pip install --upgrade "royalegym[all]"` moves
+  both.
 - `RustEngine(calibration_overrides=...)` passes `match.DELAYED_PLAY_HAND` (a royalesim setting
   after 0.1.59) to the engine, where it refused every `match` key but `match.TICK_ORDER`: the
   memory follows either arm, so an override of it runs as given.
+
+### Fixed
+- Under a command delay, `MatchMemory` takes each play from the engine's report of its run
+  (`RustEngine.step_commands_run`, which the env hands every builder) instead of from the hand
+  changing. Under `match.DELAYED_PLAY_HAND = client16635_cycles_at_touch` (a royalesim setting
+  after 0.1.59) a delayed play's card leaves the hand at its touch, so the memory charged plays
+  before they were paid and stopped counting exactly, the enemy memory saw a play before its
+  units appeared, an enemy evolution or hero went unseen (`card_status`), a play refused when it
+  came to run was charged, and a memory started while a play waited never charged it. The own
+  cycle still follows the own hand. Under a delay the enemy's hand is no longer read at all, so
+  `enemy_queue` counts no enemy slot waiting for its refill there. A caller that drives the
+  memory itself under a delay passes `runs=`.
 
 ## 0.1.32 (2026-12-01)
 
