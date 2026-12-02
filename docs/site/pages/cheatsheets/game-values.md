@@ -121,7 +121,7 @@ RoyaleGym writes card names without spaces. Most are the game's names run togeth
 The cards you can play in their evolved form (`1` in `forms`), and in their hero form (`2`),
 on the default (15.535) card table and the same engine build as the card list below. Every
 champion's ability works too. The 16.635 card table adds the Hero Ice Wizard, the Hero Electro
-Wizard, the Evo Giant and the Evo Electro Giant.
+Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror.
 
 **Evolutions (42):** `AngryBarbarians`, `Archer`, `AxeMan`, `BabyDragon`, `Barbarians`, `Bats`, `BattleRam`, `BlowdartGoblin`, `Bomber`, `Cannon`, `ElectroDragon`, `Firecracker`, `FirespiritHut`, `Ghost`, `GoblinBarrel`, `GoblinCage`, `GoblinDrill`, `GoblinGiant`, `Hunter`, `IceSpirits`, `InfernoDragon`, `Knight`, `MegaKnight`, `MinionHorde`, `Mortar`, `Musketeer`, `Pekka`, `Princess`, `RageBarbarian`, `RoyalGiant`, `RoyalHogs`, `RoyalRecruits`, `SkeletonArmy`, `SkeletonBalloon`, `Skeletons`, `Snowball`, `Tesla`, `Valkyrie`, `Wallbreakers`, `Witch`, `Wizard`, `Zap`
 
@@ -129,7 +129,7 @@ Wizard, the Evo Giant and the Evo Electro Giant.
 
 ## Cards
 
-The engine's card list on engine build `6f3292567b548c71` (RoyaleSim 0.1.60), by the names
+The engine's card list on engine build `24cb8427f33c0eb2` (RoyaleSim 0.1.61), by the names
 RoyaleGym uses. Hitpoints are for one unit at level 11. A few names in the list are special
 versions used in game events. To get the list for the engine you have installed:
 

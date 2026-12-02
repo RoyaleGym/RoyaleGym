@@ -166,10 +166,12 @@ building sits in the wrong place. That is engine behaviour, so it is fixed here.
 
 **A mechanic is not modelled.** These are the ones the engine does not do yet, in plain words:
 the morphs of event-only cards, the push of most troops' own shots, like the Zappies', air units
-doing anything cleverer than flying straight at their target, and tower troops. On the default
-card table, 42 evolutions, 16 hero forms and every champion's button run. The Hero Ice Wizard,
-the Hero Electro Wizard, the Evo Giant and the Evo Electro Giant need the 16.635 card table
-(`cards.CARD_TABLE`). Rage and Heal load, but parts of how they work
+doing anything cleverer than flying straight at their target. On the default card table, 42
+evolutions, 16 hero forms and every champion's button run. The Hero Ice Wizard, the Hero Electro
+Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror need the 16.635 card table
+(`cards.CARD_TABLE`). The engine runs the tower troops too (the Cannoneer, the Dagger Duchess and
+the Royal Chef, through `Battle.reset`), but RoyaleGym doesn't pick one, so its towers are the
+normal Princess Towers. Rage and Heal load, but parts of how they work
 are not measured yet. The 18 cards in `thin_slice` are the ones the engine has been checked on.
 For the other cards it loads from the 15.535 table, only some rules are measured against
 recordings, such as the Inferno damage ramp and the Mortar's minimum range.
@@ -225,7 +227,7 @@ leaves out. The default catalogue, which is what you get when you name no cards,
 the Mirror, the Miner and the Goblin Drill included. A card that becomes loadable is appended, so
 no card's id moves: the Minion Giant, the Little Prince, Goblinstein and the Boss Bandit, then the
 nine event versions, come last.
-Counted on RoyaleSim 0.1.60 on 2026-12-01.
+Counted on RoyaleSim 0.1.61 on 2026-12-01.
 
 **Speed.** On a 4-core laptop with 8 GB of RAM, with other programs running, the engine did
 18,000 ticks in 0.35 to 0.42 seconds on one core. That is 43,000 to 51,000 ticks a second.
