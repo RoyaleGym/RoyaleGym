@@ -3386,26 +3386,31 @@
 With <a href="https://github.com/RoyaleGym/RoyaleBot">RoyaleBot</a>, a bot you made with RoyaleGym plays
 real matches there, card by card. Two steps: train on the version Nulls runs, then play.</p>
 <h2 id="1-train-on-the-nulls-version">1. Train on the Nulls version<a class="headerlink" href="#1-train-on-the-nulls-version" title="Permanent link">&para;</a></h2>
-<p>Nulls Royale runs game version 16.635 (its page offers 16.635.1). RoyaleGym plays version
-16.635's rules by default, but its default card values are an older version's, and a few cards
-differ. To train on the cards your bot will meet on Nulls, pick the 16.635 card table:</p>
+<p>Nulls Royale runs game version 16.635 (its page offers 16.635.1), and so does RoyaleGym: its
+rules and, from royalesim 0.1.65, its card values too. A bot you train with the
+<a href="../../quickstart/">Quick Start</a> already trains on the cards it will meet on Nulls. To check your
+engine, compare its default with the older 15.535 card table:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">royalegym</span><span class="w"> </span><span class="kn">import</span> <span class="n">RustEngine</span><span class="p">,</span> <span class="n">make_env</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">NULLS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cards.CARD_TABLE"</span><span class="p">:</span> <span class="s2">"client160635007_20261103"</span><span class="p">}</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">for</span> <span class="n">overrides</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">NULLS</span><span class="p">):</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">OLDER</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cards.CARD_TABLE"</span><span class="p">:</span> <span class="s2">"client15535"</span><span class="p">}</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">for</span> <span class="n">overrides</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">OLDER</span><span class="p">):</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">engine</span><span class="o">=</span><span class="n">RustEngine</span><span class="p">(</span><span class="n">calibration_overrides</span><span class="o">=</span><span class="n">overrides</span><span class="p">))</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">musketeers</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">card</span> <span class="k">for</span> <span class="n">card</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">cards</span><span class="p">()</span> <span class="k">if</span> <span class="n">card</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"ThreeMusketeers"</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"16.635"</span> <span class="k">if</span> <span class="n">overrides</span> <span class="k">else</span> <span class="s2">"default"</span><span class="p">,</span> <span class="n">musketeers</span><span class="o">.</span><span class="n">hitpoints</span><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"15.535"</span> <span class="k">if</span> <span class="n">overrides</span> <span class="k">else</span> <span class="s2">"default"</span><span class="p">,</span> <span class="n">musketeers</span><span class="o">.</span><span class="n">hitpoints</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>default 883
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>16.635 906
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>default 906
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>15.535 883
 </code></pre></div>
-<p><code>pip install --upgrade "royalegym[all]"</code> gets you an engine that has this table.</p>
+<p>If your default prints 883, your engine is older: <code>pip install --upgrade "royalegym[all]"</code>
+gets you one whose default is the 16.635 table.</p>
 <div class="admonition tip">
-<p class="admonition-title">In your quickstart.py</p>
-<p>In <code>build_env</code>, change <code>RustEngine()</code> to
-<code>RustEngine(calibration_overrides={"cards.CARD_TABLE": "client160635007_20261103"})</code>. It
-changes the battles, so it needs a new bot: change <code>save_dir</code> to a new name too.</p>
+<p class="admonition-title">A bot you trained before royalesim 0.1.65</p>
+<p>It was trained on the 15.535 card values, and it can't carry on under the new default: the
+16.635 table has two fewer cards, so what the bot sees changes shape. Start a new bot with a
+new <code>save_dir</code>, or keep the old one on its table: in <code>build_env</code>, change <code>RustEngine()</code> to
+<code>RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})</code>. If you followed
+this page's earlier tip and named <code>client160635007_20261103</code> there, that still works, and it
+is now the same as the default.</p>
 </div>
 <p><strong>How close is it?</strong> The table is the game's own 16.635 card data. We haven't checked it against
 battles recorded on Nulls yet, and Nulls can change cards in its own updates.</p>

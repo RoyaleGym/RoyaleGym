@@ -3564,12 +3564,12 @@ PettingZoo, so the API is the one those libraries' examples use.</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>winner 1  crowns [0, 1]  tick 3600
 </code></pre></div>
-<p>That is a whole match, re-run 2026-12-02 on engine build <code>7838de8892ab54f9</code> with the <strong>15.535 card
-table</strong>, which the Install steps below put at <code>cards.json</code>. Red took Blue's left princess tower at
+<p>That is a whole match, re-run 2026-12-02 on engine build <code>64d3f6429789d255</code> with the <strong>16.635 card
+table</strong>, the one a battle runs unless you choose another. Red took Blue's left princess tower at
 tick 1800 and Blue took none of Red's, so Red won 1-0 when the three minutes ran out at tick 3600.</p>
-<p>Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.64 wheel from
-PyPI, built from <strong>RoyaleSim <code>747d598</code></strong>. The compiled engine is <code>engine_binary_sha256</code>
-<code>d8001c1d77eab049</code>.</p>
+<p>Measured on the project's desktop, not on a clean runner, with the royalesim 0.1.65 wheel from
+PyPI, built from <strong>RoyaleSim <code>9e8118e</code></strong>. The compiled engine is <code>engine_binary_sha256</code>
+<code>0c78c3181d1807ea</code>.</p>
 <p><strong>This result has moved eight times.</strong> The first six were each traced to one engine rule the same
 way: switch that one rule back, run this exact program, and get the previous result exactly.</p>
 <ul>
@@ -3626,7 +3626,7 @@ printed line is fine.</p>
 is the bar your bot starts from.</p>
 <p>These eight cards are here so the battle comes out the same on your machine as it did on ours.
 They are an example, not a recommendation. All eight are from the 18 whose behaviour is checked
-against recordings, which <code>cards.json</code> lists under <code>thin_slice</code>, so the example leans on the
+against recordings, which the card table lists under <code>thin_slice</code>, so the example leans on the
 best-measured part of the engine. Any eight will do. Leave the deck out and each team is dealt a
 random eight, which is the default.</p>
 <p>One env step is half a second of game time, which is 10 ticks. The battle ended at tick 3600,
@@ -3691,9 +3691,9 @@ refused at the install step. If <code>python --version</code> already prints 3.1
 .venv</code> works too.</p>
 <p>Optional: <a href="https://github.com/RoyaleGym/RoyaleImitate">RoyaleImitate</a> adds imitation learning to
 RoyaleLearn. Its README has its own two install lines.</p>
-<p>Now generate the card and arena data the engine reads. A clone carries only <code>cards-15.535.json</code>
-in <code>RoyaleSim/data/derived/</code>; these lines generate the rest, and the engine cannot start without
-them:</p>
+<p>Now generate the card and arena data the engine reads. A clone carries the committed card tables
+in <code>RoyaleSim/data/derived/</code>, the 16.635 one a battle runs among them; these lines generate the
+rest, and the engine cannot start without them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cd RoyaleSim
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>..\.venv\Scripts\python tools\extract_arena.py
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>..\.venv\Scripts\python tools\extract_cards.py --vintage 2018
@@ -3724,17 +3724,19 @@ about 5 GB of CUDA wheels:</p>
 viewer. Four tests in this repo's suite need it, and they skip without it; pytest reports them
 as two skips, because three of them share one file. RoyaleLearn is the trainer. Nothing here
 needs it except the documentation site build (see Read next, below).</p>
-<p>Two card tables get written and only one of them is the one the engine loads.
-<code>cards-15.535.json</code> is committed to RoyaleSim, so the copy line puts that 15.535 table at
-<code>cards.json</code>, which is what the engine reads. That is the table this README's numbers are measured
-on and the one you want.</p>
+<p>Two card tables get written, and a battle runs neither of them unless you ask. A battle runs the
+committed 16.635 table, <code>cards-160635007-20261103.json</code>, which the clone already has. That is the
+table this README's numbers are measured on and the one you want. <code>cards-15.535.json</code> is
+committed to RoyaleSim too, and the copy line puts that 15.535 table at <code>cards.json</code>: RoyaleSim's
+Rust tests load it, and a battle runs it under <code>cards.CARD_TABLE = "client15535"</code>.</p>
 <p><code>extract_cards.py --vintage 2018</code> builds the older table beside it, under its own name. Keep the
 <code>--vintage 2018</code> flag on that line: without it the extractor asks for card data that is not shipped
 with the repo. The 2018 table is not left over - it is what the cross-engine comparisons use, and
 that is the next paragraph.</p>
 <p>On macOS or Linux the copy line is <code>cp data/derived/cards-15.535.json data/derived/cards.json</code>.</p>
 <p><strong>Six tests that compare the two engines skip on this install, and that is correct.</strong> <code>MockEngine</code>
-reads RoyaleSim's raw 2018 CSVs while the compiled engine reads <code>cards.json</code>; with different
+reads RoyaleSim's raw 2018 CSVs while the compiled engine, which those tests run on the 15.535
+table, reads <code>cards.json</code>; with different
 vintages those tests would be measuring the card data rather than the engines, so they decline and
 say so. The comparison still happens: RoyaleSim's cross-repo job runs exactly those files with the
 2018 table written to <code>cards.json</code>, so both halves are on one vintage. One table for running the
@@ -3742,8 +3744,9 @@ simulator, another for the one check that puts two engines side by side.</p>
 <p>The order of the data step and the build step matters. The build copies the arena and the
 calibration constants into the engine, so the data has to exist first. The card table works
 differently. Every time
-you create an engine, it reads <code>data/derived/cards.json</code> from the RoyaleSim folder it was
-<strong>built in</strong>. Re-running <code>extract_cards.py</code> in that folder changes the cards with no rebuild.
+you create an engine, it reads its card table's file from the RoyaleSim folder it was <strong>built
+in</strong>: <code>data/derived/cards-160635007-20261103.json</code>, or <code>cards.json</code> under <code>client15535</code>. Putting a
+different table at that path there changes the cards with no rebuild.
 Pointing <code>ROYALESIM_DATA_DIR</code> at other data does not change which card table the engine reads.
 So extract first, build second, and build in the checkout whose data you want.</p>
 <p>One hazard if you keep more than one checkout. <code>maturin develop</code> installs the engine into the

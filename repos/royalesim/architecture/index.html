@@ -3612,9 +3612,19 @@ different card data or a different arena.</p>
 <td>compiled in with <code>include_str!</code>; parsed in <code>state.rs</code> into <code>Calib</code></td>
 </tr>
 <tr>
+<td><code>data/derived/cards-160635007-20261103.json</code></td>
+<td>the 16.635 client's card table, the one a battle runs by default (<code>cards.CARD_TABLE</code>)</td>
+<td>read by <code>card.rs</code>; compiled in as well, for a wheel</td>
+</tr>
+<tr>
+<td><code>data/derived/cards-172612006.json</code></td>
+<td>the 17.456 client's card table, which <code>client_arms("17.456")</code> runs (<code>cards.CARD_TABLE = "client172612006"</code>, with <code>status.BUFF_PULSE_AMOUNT = "per_pulse"</code> for its per-hit buffs)</td>
+<td>read by <code>card.rs</code>; compiled in as well, for a wheel</td>
+</tr>
+<tr>
 <td><code>data/derived/cards.json</code></td>
-<td>card stats, generated from <code>data/raw/</code></td>
-<td>read by <code>card.rs</code> (through the env layer for Python callers)</td>
+<td>the 15.535.29 card table (stage 3's copy of the committed <code>cards-15.535.json</code>), which the Rust test configs and <code>cards.CARD_TABLE = "client15535"</code> run</td>
+<td>read by <code>card.rs</code>; compiled in as well</td>
 </tr>
 <tr>
 <td><code>data/derived/arena.json</code></td>
@@ -3764,10 +3774,12 @@ The crate itself has no Python dependency and builds alone.</p>
   returning to Python, with the GIL released (<code>py.allow_threads</code>), so a threaded vectorised env is
   not serialised by it. Bulk state crosses as one JSON byte string (<code>state_json()</code>), which the env
   layer decodes with msgspec's typed C decoder.</li>
-<li><strong>The catalogue.</strong> <code>Battle(card_names=None, ...)</code> loads every simulable non-tower card in
-  <code>cards.json</code> order. The table holds 145 cards (103 troops, 15 buildings, 27 spells)
-  and 335 units, the 15.535.29 client's 144 and the Minion Giant added last (<code>data/client_additions</code>), and <code>catalogue_json()</code> lists the ones that loaded while <code>CardDb::rejected</code> names
-  the rest with the reason. That includes the Mirror (code 6) and the cards that travel under
+<li><strong>The catalogue.</strong> <code>Battle(card_names=None, ...)</code> loads every simulable non-tower card of its
+  card table (<code>cards.CARD_TABLE</code>: the 16.635 client's, <code>cards-160635007-20261103.json</code>, unless an
+  override names another), in catalogue order. That table holds 145 cards, of which 143 load (the
+  event cards Super Hog Rider and GlobalLightning do not), and <code>catalogue_json()</code> lists the ones that
+  loaded while <code>CardDb::rejected</code> names the rest with the reason. Card ids are the 15.535.29
+  table's, whose 145 all load. That includes the Mirror (code 6) and the cards that travel under
   ground (the Miner and the Goblin Drill, code 5), which RoyaleGym places. <code>path_search="trace_fitted_astar"</code>
   selects the frame-planned arm and <code>ground_y_clamp="deploy_column_range_own_frame"</code> the own-frame
   summon clamp (see "Selectable model arms"); each defaults to the ledger's value,

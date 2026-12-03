@@ -3938,22 +3938,25 @@ engine's values, which follow the game's.</p>
 </table>
 <h2 id="evolutions-and-heroes">Evolutions and Heroes<a class="headerlink" href="#evolutions-and-heroes" title="Permanent link">&para;</a></h2>
 <p>The cards you can play in their evolved form (<code>1</code> in <code>forms</code>), and in their hero form (<code>2</code>),
-on the default (15.535) card table and the same engine build as the card list below. Every
-champion's ability works too. The 16.635 card table adds the Hero Ice Wizard, the Hero Electro
-Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror.</p>
-<p><strong>Evolutions (42):</strong> <code>AngryBarbarians</code>, <code>Archer</code>, <code>AxeMan</code>, <code>BabyDragon</code>, <code>Barbarians</code>, <code>Bats</code>, <code>BattleRam</code>, <code>BlowdartGoblin</code>, <code>Bomber</code>, <code>Cannon</code>, <code>ElectroDragon</code>, <code>Firecracker</code>, <code>FirespiritHut</code>, <code>Ghost</code>, <code>GoblinBarrel</code>, <code>GoblinCage</code>, <code>GoblinDrill</code>, <code>GoblinGiant</code>, <code>Hunter</code>, <code>IceSpirits</code>, <code>InfernoDragon</code>, <code>Knight</code>, <code>MegaKnight</code>, <code>MinionHorde</code>, <code>Mortar</code>, <code>Musketeer</code>, <code>Pekka</code>, <code>Princess</code>, <code>RageBarbarian</code>, <code>RoyalGiant</code>, <code>RoyalHogs</code>, <code>RoyalRecruits</code>, <code>SkeletonArmy</code>, <code>SkeletonBalloon</code>, <code>Skeletons</code>, <code>Snowball</code>, <code>Tesla</code>, <code>Valkyrie</code>, <code>Wallbreakers</code>, <code>Witch</code>, <code>Wizard</code>, <code>Zap</code></p>
-<p><strong>Heroes (16):</strong> <code>Balloon</code>, <code>BarbLog</code>, <code>Berserker</code>, <code>Bowler</code>, <code>DarkPrince</code>, <code>EliteArcher</code>, <code>Giant</code>, <code>Goblins</code>, <code>IceGolemite</code>, <code>Knight</code>, <code>MegaMinion</code>, <code>MiniPekka</code>, <code>Musketeer</code>, <code>Tombstone</code>, <code>Valkyrie</code>, <code>Wizard</code></p>
+on the default (16.635) card table and the same engine build as the card list below. Every
+champion's ability works too. On the older 15.535 table (<code>cards.CARD_TABLE = "client15535"</code>)
+the Hero Ice Wizard, the Hero Electro Wizard, the Evo Giant, the Evo Electro Giant and the Evo
+Mirror don't load.</p>
+<p><strong>Evolutions (45):</strong> <code>AngryBarbarians</code>, <code>Archer</code>, <code>AxeMan</code>, <code>BabyDragon</code>, <code>Barbarians</code>, <code>Bats</code>, <code>BattleRam</code>, <code>BlowdartGoblin</code>, <code>Bomber</code>, <code>Cannon</code>, <code>ElectroDragon</code>, <code>ElectroGiant</code>, <code>Firecracker</code>, <code>FirespiritHut</code>, <code>Ghost</code>, <code>Giant</code>, <code>GoblinBarrel</code>, <code>GoblinCage</code>, <code>GoblinDrill</code>, <code>GoblinGiant</code>, <code>Hunter</code>, <code>IceSpirits</code>, <code>InfernoDragon</code>, <code>Knight</code>, <code>MegaKnight</code>, <code>MinionHorde</code>, <code>Mirror</code>, <code>Mortar</code>, <code>Musketeer</code>, <code>Pekka</code>, <code>Princess</code>, <code>RageBarbarian</code>, <code>RoyalGiant</code>, <code>RoyalHogs</code>, <code>RoyalRecruits</code>, <code>SkeletonArmy</code>, <code>SkeletonBalloon</code>, <code>Skeletons</code>, <code>Snowball</code>, <code>Tesla</code>, <code>Valkyrie</code>, <code>Wallbreakers</code>, <code>Witch</code>, <code>Wizard</code>, <code>Zap</code></p>
+<p><strong>Heroes (18):</strong> <code>Balloon</code>, <code>BarbLog</code>, <code>Berserker</code>, <code>Bowler</code>, <code>DarkPrince</code>, <code>ElectroWizard</code>, <code>EliteArcher</code>, <code>Giant</code>, <code>Goblins</code>, <code>IceGolemite</code>, <code>IceWizard</code>, <code>Knight</code>, <code>MegaMinion</code>, <code>MiniPekka</code>, <code>Musketeer</code>, <code>Tombstone</code>, <code>Valkyrie</code>, <code>Wizard</code></p>
 <h2 id="cards">Cards<a class="headerlink" href="#cards" title="Permanent link">&para;</a></h2>
-<p>The engine's card list on engine build <code>7838de8892ab54f9</code> (RoyaleSim 0.1.64), by the names
-RoyaleGym uses. Hitpoints are for one unit at level 11. A few names in the list are special
-versions used in game events. To get the list for the engine you have installed:</p>
+<p>The engine's card list on engine build <code>64d3f6429789d255</code> (RoyaleSim 0.1.65), on its default
+(16.635) card table, by the names RoyaleGym uses. Hitpoints are for one unit at level 11. A
+few names in the list are special versions used in game events. The 15.535 table adds the
+<code>SuperHogRider</code> and <code>GlobalLightning</code> after the last of these, and a few values differ. To get
+the list for the engine you have installed:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">royalegym</span><span class="w"> </span><span class="kn">import</span> <span class="n">RustEngine</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">cards</span> <span class="o">=</span> <span class="n">RustEngine</span><span class="p">()</span><span class="o">.</span><span class="n">cards</span><span class="p">()</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">print</span><span class="p">([</span><span class="n">card</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">card</span> <span class="ow">in</span> <span class="n">cards</span><span class="p">[:</span><span class="mi">3</span><span class="p">]])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>145
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>143
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>['Knight', 'Archer', 'Goblins']
 </code></pre></div>
 <table>
@@ -4119,7 +4122,7 @@ versions used in game events. To get the list for the engine you have installed:
 <td>1</td>
 <td>Troop</td>
 <td>1</td>
-<td>217</td>
+<td>215</td>
 </tr>
 <tr>
 <td><code>ElectroWizard</code></td>
@@ -4175,7 +4178,7 @@ versions used in game events. To get the list for the engine you have installed:
 <td>3</td>
 <td>Troop</td>
 <td>1</td>
-<td>1210</td>
+<td>1152</td>
 </tr>
 <tr>
 <td><code>Giant</code></td>
@@ -4238,7 +4241,7 @@ versions used in game events. To get the list for the engine you have installed:
 <td>5</td>
 <td>Troop</td>
 <td>1</td>
-<td>2385</td>
+<td>2240</td>
 </tr>
 <tr>
 <td><code>GoldenKnight</code></td>
@@ -4584,13 +4587,6 @@ versions used in game events. To get the list for the engine you have installed:
 <td>701</td>
 </tr>
 <tr>
-<td><code>SuperHogRider</code></td>
-<td>5</td>
-<td>Troop</td>
-<td>1</td>
-<td>1694</td>
-</tr>
-<tr>
 <td><code>SuperHogRiderTerry</code></td>
 <td>4</td>
 <td>Troop</td>
@@ -4644,7 +4640,7 @@ versions used in game events. To get the list for the engine you have installed:
 <td>9</td>
 <td>Troop</td>
 <td>3</td>
-<td>883</td>
+<td>906</td>
 </tr>
 <tr>
 <td><code>TriWizards</code></td>
@@ -4852,13 +4848,6 @@ versions used in game events. To get the list for the engine you have installed:
 <tr>
 <td><code>GlobalClone</code></td>
 <td>3</td>
-<td>Spell</td>
-<td>-</td>
-<td>-</td>
-</tr>
-<tr>
-<td><code>GlobalLightning</code></td>
-<td>1</td>
 <td>Spell</td>
 <td>-</td>
 <td>-</td>

@@ -3584,16 +3584,25 @@ fixture's playability. Then the fixtures, rebuilt against that card list and tha
 Then the corpus run, whole battles and prefixes together. The last line is the whole-battle-only
 run, which is the smaller population and the one to quote when a figure is about complete
 battles.</p>
+<p>Both tools default to the card table a battle runs, the ledger's <code>cards.CARD_TABLE</code>: since
+RoyaleSim 0.1.65 the 16.635 client's, whose census is
+<code>data/derived/replay/card_census-160635007-20261103.json</code>. That is the table for captures of
+client 16.635. This page's corpus is client 16.402's, recorded before captures carried a content
+stamp, and it was run on the 15.535.29 table, so the commands below name that table on every
+step: <code>--calibration-override</code> for the census and the runs (its census is <code>card_census.json</code>), and
+<code>--table 15.535.29</code> for the fixtures. Leave both out for 16.635 captures.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cd crates\royalesim
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cargo run --release --example replay_parity -- --census
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cargo run --release --example replay_parity -- --census --calibration-override 'cards.CARD_TABLE=\"client15535\"'
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cd ..\..
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>$env:ROYALELIVE_REPORTS = "&lt;the recordings folder&gt;"
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python tools\make_replay_fixture.py --all
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python tools\make_replay_fixture.py --all --table 15.535.29
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>cd crates\royalesim
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>cargo run --release --example replay_parity -- --all --prefix
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>cargo run --release --example replay_parity -- --all
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>cargo run --release --example replay_parity -- --all --prefix --calibration-override 'cards.CARD_TABLE=\"client15535\"'
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>cargo run --release --example replay_parity -- --all --calibration-override 'cards.CARD_TABLE=\"client15535\"'
 </code></pre></div>
-<p>The fixtures and the census must be built against the card table the engine loads. A fixture
+<p>The quotes go to the engine as JSON, so in Windows PowerShell they are written <code>\"</code>; in bash,
+<code>'cards.CARD_TABLE="client15535"'</code>.</p>
+<p>The fixtures and the census must be built against the card table the run loads. A fixture
 built against another one classifies a unit as a spawn that the engine deploys, and the run
 scores the difference as the engine's error. Both carry the table's hash, and the manifest and
 the per-fixture report each say when they disagree. The run below carries no such note.</p>

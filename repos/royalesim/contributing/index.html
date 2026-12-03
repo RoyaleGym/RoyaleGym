@@ -3633,11 +3633,12 @@ and builds the 2018 table beside it:</p>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Copy-Item data\derived\cards-15.535.json data\derived\cards.json
 </code></pre></div>
 <p>The first writes <code>data\derived\cards-2018.json</code>. The second puts the 15.535.29 table in
-<code>data\derived\cards.json</code>, which is the file the engine loads. So in this recipe <code>cards.json</code>
-comes from a copy, not from an extractor. Do not write the 2018 table over <code>cards.json</code>: the
+<code>data\derived\cards.json</code>, the file the Rust tests load and a battle runs under <code>cards.CARD_TABLE =
+"client15535"</code> (by default a battle runs the committed 16.635 table, <code>cards-160635007-20261103.json</code>).
+So in this recipe <code>cards.json</code> comes from a copy, not from an extractor. Do not write the 2018 table over <code>cards.json</code>: the
 ledger's measured card values (<code>cards.CLIENT16402_VALUES</code>) correct the 15.535.29 table and no
 other, so on the 2018 table they do not apply.</p>
-<p>Both files are needed. The engine reads <code>cards.json</code>, and some tests load <code>cards-2018.json</code> by
+<p>Both files are needed. The Rust tests read <code>cards.json</code>, and some tests load <code>cards-2018.json</code> by
 that name (<code>crates/royalesim/tests/charge.rs</code>, <code>crates/royalesim/tests/loadable_census.rs</code> and
 <code>tests/test_card_reads.py</code> among them). Two Rust tests about the 15.535 table itself read it from
 <code>cards.json</code>, so the copy is what they need: <code>tests/levels.rs</code> (the level ladder against recorded
@@ -3728,9 +3729,10 @@ catalogue needs the built extension module, and the per-object pass needs
   against that pack's <code>spells_*.csv</code> row order. Their committed fixtures stand on their own; only
   re-deriving them needs the inputs.</li>
 <li>The replay sample <code>crates/royalesim/tests/fixtures/replay/sample.json</code> is the recording
-  <code>20260920-003751-B</code>, cut at tick 1440. This line checks that it is current:</li>
+  <code>20260920-003751-B</code>, cut at tick 1440, made on the 15.535.29 card table (<code>--table 15.535.29</code>; the
+  tool's default is the table a battle runs). This line checks that it is current:</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ROYALELIVE_REPORTS=&lt;the recordings folder&gt; python tools/make_replay_fixture.py 20260920-003751-B --until-tick 1440 --check crates/royalesim/tests/fixtures/replay/sample.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ROYALELIVE_REPORTS=&lt;the recordings folder&gt; python tools/make_replay_fixture.py 20260920-003751-B --until-tick 1440 --table 15.535.29 --check crates/royalesim/tests/fixtures/replay/sample.json
 </code></pre></div>
 <p>It prints <code>is current</code> or <code>STALE</code>. To rebuild the sample, put <code>--out &lt;dir&gt;</code> in place of
   <code>--check ...</code>, then copy <code>&lt;dir&gt;/20260920-003751-B.replay.json</code> over <code>sample.json</code>.
@@ -3791,7 +3793,7 @@ into a shipped build:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>RUSTFLAGS='--cfg clash_plant="id_tiebreak"' CARGO_TARGET_DIR=target/plant cargo test --test mirror
 </code></pre></div>
 <p>Use a separate <code>CARGO_TARGET_DIR</code>, or the plant build poisons the normal one.</p>
-<p>There are 1399 of them, each declared at the site it corrupts and named in the header of the test
+<p>There are 1423 of them, each declared at the site it corrupts and named in the header of the test
 it is aimed at. To list them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>grep -rho 'clash_plant *= *"[a-z_0-9]*"' src tests | sed 's/.*= *//' | tr -d '"' | sort -u
 </code></pre></div>

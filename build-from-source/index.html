@@ -3892,8 +3892,8 @@ engine will not build without the generated files.</p>
 </div>
 </div>
 </div>
-<p>That writes <code>RoyaleSim/data/derived/</code>, which is the arena, the card table and the game's global
-constants.</p>
+<p>That writes <code>RoyaleSim/data/derived/</code>, which is the arena, two more card tables and the game's
+global constants.</p>
 <h3 id="why-vintage-2018-and-why-it-is-not-optional">Why <code>--vintage 2018</code>, and why it is not optional<a class="headerlink" href="#why-vintage-2018-and-why-it-is-not-optional" title="Permanent link">&para;</a></h3>
 <p><code>extract_cards.py</code> defaults to a newer card table that is built from a client asset pack the
 project is not allowed to redistribute. A public clone does not have that pack, so the command
@@ -3903,9 +3903,9 @@ with no flag fails. This is the real message you get:</p>
 <p>That is not a broken install. It is the tool telling you it needs files that are not there,
 because they are not distributed. <code>--vintage 2018</code> builds the card table from the 2018 files
 instead, and those <strong>are</strong> in the repository: 23 tracked files (counted on 2026-09-22), along
-with the calibration data. So the 2018 path is self contained and works for everybody. It is not
-the table the engine plays, though: the copy line puts the committed 15.535 table in place for
-that.</p>
+with the calibration data. So the 2018 path is self contained and works for everybody. It is not a
+table the engine plays, though. A battle runs the committed 16.635 table,
+<code>cards-160635007-20261103.json</code>, which the clone already has.</p>
 <h3 id="why-there-are-two-card-table-lines">Why there are two card table lines<a class="headerlink" href="#why-there-are-two-card-table-lines" title="Permanent link">&para;</a></h3>
 <p>The two lines put two different card tables under two different names, because two different
 things read them by name.</p>
@@ -3926,7 +3926,7 @@ things read them by name.</p>
 <tr>
 <td><code>Copy-Item ...cards-15.535.json ...cards.json</code></td>
 <td><code>data/derived/cards.json</code></td>
-<td>the engine itself, every time you create one</td>
+<td>RoyaleSim's Rust tests, and the engine when a battle runs the 15.535 table (<code>cards.CARD_TABLE = "client15535"</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -3936,10 +3936,11 @@ things read them by name.</p>
 <p class="admonition-title">The engine reads its card table from the folder it was built in</p>
 <p>The build copies the arena and the calibration constants into the engine, so it needs
 <code>data/derived/arena.json</code> to exist first. The card table works differently. Every time you
-create an engine, it reads <code>data/derived/cards.json</code> from the RoyaleSim folder it was
-<strong>built in</strong>.</p>
-<p>Two things follow. Re-running <code>extract_cards.py</code> in that folder changes the cards the
-engine uses, with no rebuild. And pointing the <code>ROYALESIM_DATA_DIR</code> environment variable at
+create an engine, it reads its card table's file from the RoyaleSim folder it was <strong>built
+in</strong>: <code>data/derived/cards-160635007-20261103.json</code>, or <code>cards.json</code> under
+<code>cards.CARD_TABLE = "client15535"</code>.</p>
+<p>Two things follow. Putting a different table at that path changes the cards the engine
+uses, with no rebuild. And pointing the <code>ROYALESIM_DATA_DIR</code> environment variable at
 a different data folder does <strong>not</strong> change the card table the engine reads. This was tried.
 An engine built elsewhere, pointed at a 2018 only checkout, still reported the other card
 table.</p>

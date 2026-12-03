@@ -3471,7 +3471,7 @@
 
 <h1 id="the-engine">The engine<a class="headerlink" href="#the-engine" title="Permanent link">&para;</a></h1>
 <p><a href="https://github.com/RoyaleGym/RoyaleSim"><img alt="repo" src="https://img.shields.io/badge/repo-RoyaleSim-DEA584?style=flat-square&amp;logo=rust&amp;logoColor=white" /></a>
-<img alt="cards" src="https://img.shields.io/badge/cards-145%20of%20145%20load%2C%20same%20in%20a%20clone-555?style=flat-square" />
+<img alt="cards" src="https://img.shields.io/badge/cards-143%20by%20default%2C%20same%20in%20a%20clone-555?style=flat-square" />
 <img alt="tick" src="https://img.shields.io/badge/tick-50%20ms%2C%2020%20per%20second-555?style=flat-square" />
 <img alt="speed" src="https://img.shields.io/badge/one%20worker-16%2C100%20battles%2Fhour-2ea043?style=flat-square" />
 <img alt="same seed" src="https://img.shields.io/badge/same%20seed-same%20battle-2ea043?style=flat-square" /></p>
@@ -3565,9 +3565,9 @@ hitting it. Nobody steered it. It picked its own route.</p>
 <p class="admonition-title">Your hitpoints may not match, and that is fine</p>
 <p>On the same engine and card table, the positions, the timing and the hitpoints above are
 the same on any checkout. The engine keeps changing, though, and a newer one can move all
-three. Card levels come from the card table your machine built, and the run above used the 15.535
-table, which is the one a clean install reads. On the <code>--vintage 2018</code> table the two
-right-hand columns move. If your route matches and your hitpoints do not, nothing is wrong.</p>
+three. Card levels come from the card table the battle runs. The run above used the 15.535
+table, and the 16.635 table, which a battle runs by default from royalesim 0.1.65, prints the
+same. On the <code>--vintage 2018</code> table the two right-hand columns move. If your route matches and your hitpoints do not, nothing is wrong.</p>
 </div>
 <p>To watch a battle instead of reading numbers, run this from the RoyaleSim folder:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Windows</label><label for="__tabbed_1_2">macOS and Linux</label></div>
@@ -3608,14 +3608,14 @@ for.</p>
 building sits in the wrong place. That is engine behaviour, so it is fixed here.</p>
 <p><strong>A mechanic is not modelled.</strong> These are the ones the engine does not do yet, in plain words:
 the morphs of event-only cards, the push of most troops' own shots, like the Zappies', air units
-doing anything cleverer than flying straight at their target. On the default card table, 42
-evolutions, 16 hero forms and every champion's button run. The Hero Ice Wizard, the Hero Electro
-Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror need the 16.635 card table
-(<code>cards.CARD_TABLE</code>). The engine runs the tower troops too (the Cannoneer, the Dagger Duchess and
+doing anything cleverer than flying straight at their target. On the default card table, 45
+evolutions, 18 hero forms and every champion's button run. The Hero Ice Wizard, the Hero Electro
+Wizard, the Evo Giant, the Evo Electro Giant and the Evo Mirror don't load on the older 15.535
+table (<code>cards.CARD_TABLE = "client15535"</code>). The engine runs the tower troops too (the Cannoneer, the Dagger Duchess and
 the Royal Chef, through <code>Battle.reset</code>), but RoyaleGym doesn't pick one, so its towers are the
 normal Princess Towers. Rage and Heal load, but parts of how they work
 are not measured yet. The 18 cards in <code>thin_slice</code> are the ones the engine has been checked on.
-For the other cards it loads from the 15.535 table, only some rules are measured against
+For the other cards, only some rules are measured against
 recordings, such as the Inferno damage ramp and the Mortar's minimum range.
 <a href="https://github.com/RoyaleGym/RoyaleSim/blob/main/docs/mechanics.md">RoyaleSim's mechanics page</a>
 lists which.</p>
@@ -3636,9 +3636,10 @@ because you can fix it, not because it is top of the table.</p>
 change those first and build second. RoyaleGym refuses an engine whose built-in copies do not
 match the files on disk, which is the error you will see if you forget.</p>
 <p>The card table works differently. Every time you create an engine, a <code>RustEngine</code> or a
-<code>royalesim.Battle</code>, it reads <code>data/derived/cards.json</code> fresh from the RoyaleSim folder it was
-built in. So re-running <code>tools/extract_cards.py</code> in that folder changes the cards of every
-engine you create after that, with no rebuild. RoyaleGym's rebuild check does not look at
+<code>royalesim.Battle</code>, it reads its card table's file fresh from the RoyaleSim folder it was
+built in: <code>data/derived/cards-160635007-20261103.json</code> by default, or <code>cards.json</code> under
+<code>cards.CARD_TABLE = "client15535"</code>. So putting a different table at that path changes the
+cards of every engine you create after that, with no rebuild. RoyaleGym's rebuild check does not look at
 the card table, so nothing warns you. The <code>ROYALESIM_DATA_DIR</code> setting, which tells
 RoyaleGym where to find RoyaleSim's data, does not change which card table the engine reads.
 Build in the folder whose card data you want.</p>
@@ -3677,14 +3678,14 @@ Build in the folder whose card data you want.</p>
 <p>None of those need the engine rebuilt. That is the point of the split. The engine knows nothing
 about rewards, so you can change a reward without recompiling anything.</p>
 <h2 id="the-numbers-and-where-they-come-from">The numbers, and where they come from<a class="headerlink" href="#the-numbers-and-where-they-come-from" title="Permanent link">&para;</a></h2>
-<p><strong>Cards.</strong> The card table that comes with a clone has 145 cards: the 15.535 client's 144, plus
-the Minion Giant. The engine loads all 145, from RoyaleSim 0.1.24 on, including nine special
-versions used in game events, such as the Super Witch and Global Lightning, which a random deck
-leaves out. The default catalogue, which is what you get when you name no cards, holds all 145,
-the Mirror, the Miner and the Goblin Drill included. A card that becomes loadable is appended, so
-no card's id moves: the Minion Giant, the Little Prince, Goblinstein and the Boss Bandit, then the
-nine event versions, come last.
-Counted on RoyaleSim 0.1.64 on 2026-12-02.</p>
+<p><strong>Cards.</strong> A battle runs the 16.635 card table unless you choose another, and its catalogue,
+which is what you get when you name no cards, holds 143 cards, the Mirror, the Miner and the
+Goblin Drill included. Seven of them are special versions used in game events, such as the Super
+Witch, which a random deck leaves out. The older 15.535 table (<code>cards.CARD_TABLE =
+"client15535"</code>) loads 145: the same 143 with the same ids, then the Super Hog Rider and Global
+Lightning. A card that becomes loadable is appended, so no card's id moves: the Minion Giant,
+the Little Prince, Goblinstein and the Boss Bandit, then the event versions, come last.
+Counted on RoyaleSim 0.1.65 on 2026-12-02.</p>
 <p><strong>Speed.</strong> On a 4-core laptop with 8 GB of RAM, with other programs running, the engine did
 18,000 ticks in 0.35 to 0.42 seconds on one core. That is 43,000 to 51,000 ticks a second.</p>
 <p>There is a piece of arithmetic here worth keeping. A three-minute battle is 3,600 ticks, and an

@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0165-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.65 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0164-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4030,6 +4041,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0165-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.65 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0164-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4772,6 +4794,44 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0165-2026-12-02">0.1.65 (2026-12-02)<a class="headerlink" href="#0165-2026-12-02" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The default card table is the current client's</strong> (16.635, content 16.635.8): <code>cards.CARD_TABLE</code> now ships
+  <code>"client160635007_20261103"</code>, so a <code>Battle</code> with no override runs it and <code>Battle.card_table()</code> returns
+  <code>"cards-160635007-20261103.1"</code>. Card values and the playable evolved and hero forms follow that table (among them
+  the Evo Giant, Evo Mirror, Evo Electro Giant, Hero Ice Wizard and Hero Electro Wizard). The default catalogue has 143
+  cards: the Super Hog Rider and GlobalLightning (ids 143 and 144 before) do not load from it; every other card id is
+  unchanged. For the old default pass <code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>;
+  <code>cards.CLIENT16402_VALUES</code> only changes that table.</li>
+<li>A save is restored only on the card table it ran. <code>Battle.load</code> of a save made on another table raises ValueError
+  naming both tables and the override that loads it: a save made by 0.1.64 or older with no table chosen ran
+  <code>"client15535"</code>.</li>
+<li>A wheel's <code>royalesim.data_dir()</code> also carries the default table's file
+  (<code>derived/cards-160635007-20261103.json</code>) and the 17.456 table's (<code>derived/cards-172612006.json</code>).</li>
+<li><strong>The 17.456 client's table, as an option</strong>: <code>royalesim.client_arms("17.456")</code> returns
+  <code>{"cards.CARD_TABLE": "\"client172612006\"", "status.BUFF_PULSE_AMOUNT": "\"per_pulse\""}</code>; pass it as
+  <code>calibration_overrides</code>. Its buffs give their damage and healing per hit, which only <code>per_pulse</code> reads, so a battle
+  on that table under another pulse setting is refused. It adds the Barbarian King (id 143, after the 16.635 cards) and
+  the client's reworked Ronin parry, Earthquake, Hero Balloon and Hero Electro Wizard. No 17.456 battle has been
+  measured against it yet.</li>
+<li>The Fisherman's drag steps on native axes, and the Evo Mega Knight's thrown unit holds and leaves the push pass from
+  the hit's next tick, as client 16.402 measured and the 16.635 battles now confirm (combat.HOOK_DRAG_ROUNDING,
+  knockback.UPPERCUT_FLIGHT_CONTACT, knockback.UPPERCUT_FLIGHT_HOLD).</li>
+<li><code>Battle.set_command_delay_ticks</code> also applies to the battle running now, so a call right after <code>reset</code> takes effect
+  in that battle (before, it reached only the next battle and was silently ignored for this one). It raises ValueError
+  while a command is already waiting under the old delay.</li>
+<li>Removed: the 16.402 client's 2026-10-06 and 2026-10-19 card tables (<code>cards.CARD_TABLE</code> <code>"client160402017_20261006"</code>
+  and <code>"client160402017_20261019"</code>) and the constants <code>royalesim.EMBEDDED_CARDS_160402017_JSON</code> and
+  <code>royalesim.EMBEDDED_CARDS_160402017_20261019_JSON</code>. An override or a save that names either raises ValueError: use
+  <code>"client160635007_20261103"</code>. <code>"client160402017"</code>, the 16.402 table from before its 2026-10-06 update, still works in
+  a build from a checkout.</li>
+<li>Removed calibration values: <code>combat.PASS_KILL_CHASE</code> <code>"client15535_chaser_reads_pass"</code>, <code>combat.KAMIKAZE_LAUNCH_PASS</code>
+  <code>"client15535_gone_at_launch"</code> and <code>"client15535_launcher_reads_start"</code>, <code>movement.STRUCK_CONTACT_ORDER</code>
+  <code>"client15535_after_striker"</code> and <code>movement.DOOMED_OWN_UPDATE</code> <code>"client15535_kamikaze_stays"</code> (these five did nothing
+  since 0.1.62), <code>spawner.ABILITY_BOMB_FUSE</code> <code>"client15535_tick_after_fuse"</code> and <code>pathfinding.ICE_CUBE_REPLAN</code>
+  <code>"client16635_ground_replan"</code>. An override or a save that names one raises ValueError naming 0.1.65 and the value that
+  remains; so does a save made before <code>spawner.ABILITY_BOMB_FUSE</code> existed.</li>
+</ul>
 <h2 id="0164-2026-12-02">0.1.64 (2026-12-02)<a class="headerlink" href="#0164-2026-12-02" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Arrows: each wave is ten projectiles on a ring, each with one draw of the battle generator (30 per cast), landing on

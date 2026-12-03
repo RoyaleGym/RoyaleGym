@@ -3556,22 +3556,30 @@ Without it the rows are exactly as before. They are:
 - <code>speed_pct</code> and <code>hit_speed_pct</code>: how its buffs change the unit's walking speed and attack speed, in percent (100
   with no buff, 0 frozen). A charge is not a buff and is in <code>charge</code>.
 - <code>jumping</code>: 1 while the unit leaps over the river.</p>
-<p><strong>Saving.</strong> <code>save()</code> returns bytes, and <code>load(blob)</code> restores them into a Battle with the same cards.</p>
+<p><strong>Saving.</strong> <code>save()</code> returns bytes, and <code>load(blob)</code> restores them into a Battle with the same cards. A save made on
+another card table raises ValueError naming both tables and the override that loads it. A save made by RoyaleSim 0.1.64
+or older with no table chosen ran the 15.535.29 table, so it loads in a Battle built with
+<code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>.</p>
 <p><strong>Play delay.</strong> <code>set_command_delay_ticks(blue, red)</code> makes a play land that many ticks after it is sent, like the
 real client. <code>pending_commands()</code> lists what is waiting.</p>
-<p><strong>Card table.</strong> A Battle runs the 15.535.29 client's card table unless you pass
-<code>calibration_overrides={"cards.CARD_TABLE": '"client160635007_20261103"'}</code>, which runs the current client's table
-(16.635, from its game update of 2026-11-03) instead. <code>"client160402017_20261019"</code> runs the 16.402 client's table
-after its Season 88 mid-season update of 2026-10-19, and <code>"client160402017_20261006"</code> the same client's table from
-2026-10-06 to that update. <code>card_table()</code> names the table a Battle runs, and <code>card_table_fnv1a64()</code> gives the hash
-of the file it read. Card ids are the same on every table. A build from a checkout also takes <code>"client160402017"</code>, the
-current client's table from before its 2026-10-06 update; a wheel has no copy.</p>
+<p><strong>Card table.</strong> A Battle runs the current client's card table (16.635, from its game update of 2026-11-03) unless you
+pass <code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>, which runs the 15.535.29 client's table instead, the
+default before RoyaleSim 0.1.65. The engine does not load two event cards from the 16.635 table, the Super Hog Rider and
+GlobalLightning, the last two ids of the 15.535.29 catalogue. <code>card_table()</code> names the table a Battle runs, and
+<code>card_table_fnv1a64()</code> gives the hash of the file it read. Card ids are the same on every table. A build from a checkout
+also takes <code>"client160402017"</code>, the 16.402 client's table from before its 2026-10-06 update; a wheel has no copy. The
+same client's later tables, <code>"client160402017_20261006"</code> and <code>"client160402017_20261019"</code>, were removed in RoyaleSim
+0.1.65: an override or a saved battle that names one raises ValueError, naming <code>"client160635007_20261103"</code>.
+<code>calibration_overrides=royalesim.client_arms("17.456")</code> runs the 17.456 client's table (<code>"client172612006"</code>: the
+16.635 table's card ids with the Barbarian King appended) under <code>status.BUFF_PULSE_AMOUNT = "per_pulse"</code>, which its
+per-hit buffs need; that table under another pulse arm raises ValueError at <code>reset</code>.</p>
 <p><strong>Overrides are JSON.</strong> Each value in <code>calibration_overrides</code> is JSON text: pass <code>json.dumps("none")</code>, which is
 <code>'"none"'</code>. A bare <code>"none"</code> raises ValueError.</p>
 <p><strong>Older clients.</strong> The engine models the current client, 16.635. The older clients' own mechanics were removed in
 RoyaleSim 0.1.62: <code>client_arms("15.535.29")</code> and <code>client_arms("16.402")</code> raise ValueError, and so does an override
 that names a removed value whose engine branch is gone (the error names the value that remains).
-<code>client_arms("16.635")</code> is <code>{}</code>.</p>
+<code>client_arms("16.635")</code> is <code>{}</code>. <code>client_arms("17.456")</code> selects the 17.456 client's table and the pulse arm its
+per-hit buffs need; its other mechanics are the ledger's, and no 17.456 battle has been scored yet.</p>
 <h2 id="module-level-helpers">Module-level helpers<a class="headerlink" href="#module-level-helpers" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3587,11 +3595,11 @@ that names a removed value whose engine branch is gone (the error names the valu
 </tr>
 <tr>
 <td><code>royalesim.card_table_source()</code></td>
-<td><code>"embedded"</code> for an installed wheel, or <code>"file:&lt;path&gt;"</code> in a source checkout.</td>
+<td>Where the default card table comes from: <code>"embedded"</code> for an installed wheel, or <code>"file:&lt;path&gt;"</code> in a source checkout.</td>
 </tr>
 <tr>
 <td><code>royalesim.client_arms(client)</code></td>
-<td>The <code>calibration_overrides</code> that run one client's measured setup: <code>"16.635"</code> (<code>{}</code>).</td>
+<td>The <code>calibration_overrides</code> that run one client's setup: <code>"16.635"</code> (<code>{}</code>), <code>"17.456"</code> (its card table and <code>per_pulse</code>).</td>
 </tr>
 <tr>
 <td><code>Battle.provenance()</code></td>
