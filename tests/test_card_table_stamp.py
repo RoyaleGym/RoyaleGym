@@ -372,6 +372,33 @@ def test_an_engine_that_reads_its_compiled_table_stamps_that_table(monkeypatch, 
     assert rust_engine.engine_card_table() == (default.resolve(), None)
 
 
+@needs_core
+def test_each_table_is_its_stem_and_the_tables_own_revision(rust):
+    """``protocol.CARD_TABLES`` names each table's version stem. The revision after it (the 2 of
+    ``cards-172612006.2``) is the table's own: RoyaleSim moves it with the table's numbers, so it
+    is read off the table (its "version", what ``Battle.card_table()`` reports). Until royalegym
+    0.1.36 the field held whole versions, typed in, and nothing read them: royalesim 0.1.66 moved
+    the 17.456 table to .2 while it still said .1, and every test passed."""
+    read = {}
+    for arm, (stem, name, _) in protocol.CARD_TABLES.items():
+        path, text = rust_engine.engine_card_table(arm)
+        if path is None and text is None:
+            continue  # this engine has no copy of the table, and refuses its arm
+        version = json.loads(text if text is not None else path.read_text(encoding="utf-8"))[
+            "version"
+        ]
+        head, _, revision = version.rpartition(".")
+        # cards.json holds whatever table a checkout extracted into it (protocol.CARD_TABLES).
+        stems = {stem, "cards-2018"} if text is None and name == "cards.json" else {stem}
+        assert head in stems, f"{arm}: the table is {version}, not {stem}.N"
+        assert revision.isdigit(), f"{arm}: the table is {version}, not {stem}.N"
+        read[arm] = version
+    compiled = {arm for arm, (_, _, const) in protocol.CARD_TABLES.items()
+                if const is not None and hasattr(rust_engine._core, const)}
+    assert compiled | {"client15535", rust.card_table_arm} <= set(read), sorted(read)
+    assert rust._battle.card_table() == read[rust.card_table_arm]
+
+
 def test_an_engine_hash_that_is_not_one_is_refused():
     assert rust_engine._engine_card_hash(types.SimpleNamespace()) is None
     upper = types.SimpleNamespace(card_table_fnv1a64="0123456789ABCDEF")

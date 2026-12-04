@@ -1144,23 +1144,24 @@ KING_TOWER_NAME = "KingTower"
 PRINCESS_TOWER_NAME = "PrincessTower"
 
 
-#: Each card table the engine runs, by its calibration ``cards.CARD_TABLE`` arm: the table's
-#: ``version`` (``royalesim.Battle.card_table()``), its file under data/derived/ (what a build
-#: from a RoyaleSim checkout reads, and what this package reads under ``data_dir()``), and the
-#: royalesim constant holding the copy compiled into a wheel (None: a wheel carries none).
-#: RoyaleSim's card.rs ``CardDb::table_text``. client15535's file, cards.json, is whatever table
-#: a checkout extracted into it (the 2018 one on a public clone's 2018 CI row).
+#: Each card table the engine runs, by its calibration ``cards.CARD_TABLE`` arm: the stem of
+#: the table's ``version``, its file under data/derived/ (what a build from a RoyaleSim checkout
+#: reads, and what this package reads under ``data_dir()``), and the royalesim constant holding
+#: the copy compiled into a wheel (None: a wheel carries none). RoyaleSim's card.rs
+#: ``CardDb::table_text``. The whole version is the stem, a dot and a revision RoyaleSim moves
+#: whenever the table's numbers do (``cards-172612006.2``): it is the table's own "version", which
+#: ``royalesim.Battle.card_table()`` reports, so it is read there and never typed in here.
+#: client15535's file, cards.json, is whatever table a checkout extracted into it (the 2018 one,
+#: ``cards-2018``, on a public clone's 2018 CI row).
 CARD_TABLES: dict[str, tuple[str, str, str | None]] = {
-    "client15535": ("cards-15535.1", "cards.json", "EMBEDDED_CARDS_JSON"),
-    "client160402017": ("cards-160402017.1", "cards-160402017.json", None),
+    "client15535": ("cards-15535", "cards.json", "EMBEDDED_CARDS_JSON"),
+    "client160402017": ("cards-160402017", "cards-160402017.json", None),
     "client160635007_20261103": (
-        "cards-160635007-20261103.1",
+        "cards-160635007-20261103",
         "cards-160635007-20261103.json",
         "EMBEDDED_CARDS_160635007_20261103_JSON",
     ),
-    "client172612006": (
-        "cards-172612006.1", "cards-172612006.json", "EMBEDDED_CARDS_172612006_JSON"
-    ),
+    "client172612006": ("cards-172612006", "cards-172612006.json", "EMBEDDED_CARDS_172612006_JSON"),
 }
 
 

@@ -5,6 +5,15 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
+## Unreleased
+
+### Changed
+- `protocol.CARD_TABLES` gives each table's version stem (`cards-172612006`), not a whole
+  version. The revision after the stem belongs to the table, and royalesim moves it whenever the
+  table's numbers move: read it from the table's `version`, which `Battle.card_table()` reports.
+  The whole versions typed in here went out of date: royalesim 0.1.66 moved the 17.456 table to
+  `cards-172612006.2` while this said `.1`.
+
 ## 0.1.35 (2026-12-02)
 
 ### Changed
