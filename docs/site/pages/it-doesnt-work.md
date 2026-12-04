@@ -298,9 +298,17 @@ only on the table it was saved on. Saves made before that, with no table chosen,
 - A bank saved on royalesim 0.1.64 loads into an engine on its old table:
   `RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})` (RoyaleGym takes
   the plain name; the message shows royalesim's own form, in JSON quotes).
-- A bank saved on royalesim 0.1.63 or older doesn't load either way: on the 15.535 table it is
-  refused as `snapshot was saved against different card data`, because 0.1.64 changed the card
-  data. Save it again.
+- A bank saved on royalesim 0.1.63 or older doesn't load either way, because 0.1.64 changed the
+  card data. From royalesim 0.1.66 the message says so, and names no override:
+
+    ```text
+    ValueError: snapshot was saved on card table client15535 (...): a save is restored only on the table it ran, and on that table this one is refused too: snapshot was saved against different card data (another royalesim release or card table): make it again with this release
+    ```
+
+    On the 15.535 table it is refused as `snapshot was saved against different card data`. Save
+    it again.
+- It works the other way too: a bank saved on the 16.635 table doesn't load into an engine on
+  `client15535`, and the message names the 16.635 table's override.
 
 ### `the saved memory never tracked it`
 

@@ -130,7 +130,7 @@ Mirror don't load.
 
 ## Cards
 
-The engine's card list on engine build `64d3f6429789d255` (RoyaleSim 0.1.65), on its default
+The engine's card list on engine build `64d3f6429789d255` (RoyaleSim 0.1.66), on its default
 (16.635) card table, by the names RoyaleGym uses. Hitpoints are for one unit at level 11. A
 few names in the list are special versions used in game events. The 15.535 table adds the
 `SuperHogRider` and `GlobalLightning` after the last of these, and a few values differ. To get
