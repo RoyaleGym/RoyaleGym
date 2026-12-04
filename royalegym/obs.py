@@ -2708,9 +2708,15 @@ HERO_SPATIAL_CHANNELS: list[tuple[str, str]] = [
 STATUS_SPATIAL_CHANNELS: list[tuple[str, str]] = [
     ("own_shield", "own units' shield hp left, summed in the tile / HP_SCALE"),
     ("enemy_shield", "enemy units' shield hp left, summed in the tile / HP_SCALE"),
-    ("own_raged", "count of own units under a Rage"),
-    ("enemy_raged", "count of enemy units under a Rage"),
-    ("own_slowed", "count of own units slowed by cold (an Ice Wizard's, a hero Ice Golem's)"),
+    (
+        "own_raged",
+        "count of own raged units (a Rage spell's, an evolved Barbarian's, a Barbarian King's)",
+    ),
+    ("enemy_raged", "count of enemy raged units"),
+    (
+        "own_slowed",
+        "count of own units slowed by cold (an Ice Wizard's, a hero Ice Wizard's or Ice Golem's)",
+    ),
     ("enemy_slowed", "count of enemy units slowed by cold"),
     ("own_on_tower", "count of own units whose current target is a crown tower"),
     ("enemy_on_tower", "count of enemy units whose current target is a crown tower"),
@@ -2725,12 +2731,26 @@ STATUS_SPATIAL_CHANNELS: list[tuple[str, str]] = [
     ("own_hidden", "count of own buildings hidden in the ground (STATUS_HIDDEN)"),
     ("enemy_hidden", "count of enemy buildings hidden in the ground"),
 ]
-#: The buff families the status planes read. A unit's ``buffs`` entry names an effect family,
-#: its members joined by "|" (the engine's grouping), so a family is matched by one member's
-#: name, never by the whole string, which grows when the engine adds a member. A Freeze is not
-#: here: it sets ``stun_ticks``, which ``own_stunned`` / ``enemy_stunned`` count.
-RAGE_BUFF = "Rage"
-SLOW_BUFF = "IceWizardSlowDown"
+#: The buff families the status planes read, by the names of their members: every buff row with
+#: a Rage's effect (move and hit 30% faster), and every one with an Ice Wizard's cold (30%
+#: slower). A unit's ``buffs`` entry joins rows the engine treats alike with "|", and a unit is
+#: counted when any member of it is in a family: matched by a member's name, never by the whole
+#: string, which grows when the engine adds a member. The engine's groups are not these
+#: families: a row with the same effect stays a group of its own when it stacks or is ignored
+#: differently (the hero Ice Wizard's IceWizardHeroSlow, the evolved Barbarians'
+#: Barbarian_EVO_Rage), and royalesim 0.1.67 takes BarbarianKing_Rage_Buff, a Barbarian King's
+#: quest, out of the Rage's group. tests/test_unit_status_obs.py reads every card table the
+#: engine has and fails on a row with a family's effect that is not named here. A Freeze is
+#: not here: it sets ``stun_ticks``, which ``own_stunned`` / ``enemy_stunned`` count.
+RAGE_BUFFS = frozenset({"Rage", "Barbarian_EVO_Rage", "BarbarianKing_Rage_Buff"})
+SLOW_BUFFS = frozenset({
+    "IceWizardSlowDown",
+    "IceWizardCold",
+    "IceGolemiteHero_Slow_Buff_Tower",
+    "IceWizardHeroCold",
+    "IceWizardHero_SlowBuff",
+    "IceWizardHeroSlow",
+})
 
 #: The planes ``SpatialObsBuilder(unit_actions=True)`` adds, after the status planes: what a
 #: unit is doing, from royalesim 0.1.8's columns (``EntityState.charge``, ``dest_x`` /
@@ -3037,7 +3057,7 @@ def status_channels(entities: Sequence[EntityState], team: int, arena: Arena) ->
     """float32 [18, tiles_y, tiles_x], seen by ``team``: ``STATUS_SPATIAL_CHANNELS``.
 
     Counted on the centre tile like ``entity_channels``: shield hp summed as an integer and
-    scaled once by ``HP_SCALE``, raged and slowed units counted (``RAGE_BUFF``, ``SLOW_BUFF``),
+    scaled once by ``HP_SCALE``, raged and slowed units counted (``RAGE_BUFFS``, ``SLOW_BUFFS``),
     units whose ``target_uid`` is a crown tower's uid (a locked unit ignores a building put
     down to pull it) or another building's, each side's strongest unit's hp fraction (the
     largest max hp, ties to the lowest uid, so a function of the entity set), and units with
@@ -3070,9 +3090,9 @@ def status_channels(entities: Sequence[EntityState], team: int, arena: Arena) ->
         shield.append(e.shield)
         if e.buffs:
             members = {m for name, _ in e.buffs for m in name.split("|")}
-            if RAGE_BUFF in members:
+            if members & RAGE_BUFFS:
                 counted.append((2 + side) * plane + cell)
-            if SLOW_BUFF in members:
+            if members & SLOW_BUFFS:
                 counted.append((4 + side) * plane + cell)
         if e.target_uid in towers:
             counted.append((6 + side) * plane + cell)

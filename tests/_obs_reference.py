@@ -24,8 +24,8 @@ from royalegym.obs import (
     ENTITY_CHANNELS,
     HP_CHANNELS,
     HP_SCALE,
-    RAGE_BUFF,
-    SLOW_BUFF,
+    RAGE_BUFFS,
+    SLOW_BUFFS,
     SPELL_ROWS,
     STATUS_SPATIAL_CHANNELS,
     TEAM_STRIDE,
@@ -208,7 +208,7 @@ def status_channels(entities: Sequence[EntityState], team: int, arena: Arena) ->
     """float32 [18, tiles_y, tiles_x], seen by ``team``: ``STATUS_SPATIAL_CHANNELS``.
 
     Counted on the centre tile like ``entity_channels``: shield hp summed as an integer and
-    scaled once by ``HP_SCALE``, raged and slowed units counted (``RAGE_BUFF``, ``SLOW_BUFF``),
+    scaled once by ``HP_SCALE``, raged and slowed units counted (``RAGE_BUFFS``, ``SLOW_BUFFS``),
     units whose ``target_uid`` is a crown tower's uid (a locked unit ignores a building put
     down to pull it) or another building's, each side's strongest unit's hp fraction (the
     largest max hp, ties to the lowest uid, so a function of the entity set), and units with
@@ -236,9 +236,9 @@ def status_channels(entities: Sequence[EntityState], team: int, arena: Arena) ->
         side = 0 if e.team == team else 1
         acc[side, ty, tx] += e.shield
         members = {m for name, _ in e.buffs for m in name.split("|")}
-        if RAGE_BUFF in members:
+        if members & RAGE_BUFFS:
             acc[2 + side, ty, tx] += 1
-        if SLOW_BUFF in members:
+        if members & SLOW_BUFFS:
             acc[4 + side, ty, tx] += 1
         if e.target_uid in towers:
             acc[6 + side, ty, tx] += 1

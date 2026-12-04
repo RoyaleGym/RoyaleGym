@@ -3,8 +3,10 @@
 Eighteen planes, own then enemy, per tile like the troop planes:
 - ``own_shield`` / ``enemy_shield``: shield hp left, summed and scaled like the hp planes (a
   Dark Prince's shield is drawn over it, and a shot breaks it before any hp goes);
-- ``own_raged`` / ``enemy_raged``: units under a Rage (drawn purple; they move and hit faster);
-- ``own_slowed`` / ``enemy_slowed``: units slowed by cold (an Ice Wizard's, a hero Ice Golem's);
+- ``own_raged`` / ``enemy_raged``: raged units (drawn purple; they move and hit 30% faster): a
+  Rage spell's, an evolved Barbarian's own, a Barbarian King's quest;
+- ``own_slowed`` / ``enemy_slowed``: units slowed by cold (30% slower): an Ice Wizard's, a hero
+  Ice Wizard's, a hero Ice Golem's;
 - ``own_on_tower`` / ``enemy_on_tower``: units whose current target is a crown tower. A unit
   locked on a tower ignores a building put down to pull it; one not locked yet can be pulled.
 - ``own_on_building`` / ``enemy_on_building``: units whose current target is a building that
@@ -17,9 +19,12 @@ Eighteen planes, own then enemy, per tile like the troop planes:
   building's mound).
 A frozen unit is not here: a Freeze sets ``stun_ticks``, which the stunned planes already count.
 
-A unit's ``buffs`` entry names an EFFECT FAMILY, its members joined by "|" (the engine's own
-grouping: "IceWizardSlowDown|IceWizardCold|..."), so a family is matched by one member's name
-and never by the whole string, which grows when the engine adds a member.
+A unit's ``buffs`` entry joins the buff rows the engine treats alike with "|"
+("IceWizardSlowDown|IceWizardCold|..."). A family (``RAGE_BUFFS``, ``SLOW_BUFFS``) is matched by
+a member's name and never by the whole string, which grows when the engine adds a member. The
+engine's groups are not the families: a row with a Rage's or the cold's effect can be a group of
+its own, so each family names every such row, and a test reads every card table the engine has
+for one it does not name.
 
 Off by default, and appended after every other optional fair plane.
 
@@ -29,13 +34,24 @@ SKIPS
 
 from __future__ import annotations
 
+import contextlib
+import json
+
 import msgspec
 import numpy as np
 import pytest
 
 from royalegym.action import TileActionParser
 from royalegym.mock_engine import MockEngine
-from royalegym.obs import HP_SCALE, Reveal, SpatialObsBuilder, spatial_channels, status_channels
+from royalegym.obs import (
+    HP_SCALE,
+    RAGE_BUFFS,
+    SLOW_BUFFS,
+    Reveal,
+    SpatialObsBuilder,
+    spatial_channels,
+    status_channels,
+)
 from royalegym.protocol import (
     BLUE,
     RED,
@@ -51,7 +67,13 @@ from royalegym.protocol import (
     to_engine,
     to_own,
 )
-from royalegym.rust_engine import CORE_IMPORT_ERROR, RustEngine, core_available
+from royalegym.rust_engine import (
+    CORE_IMPORT_ERROR,
+    RustEngine,
+    client_overrides,
+    core_available,
+    engine_card_table,
+)
 
 needs_engine = pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 
@@ -145,6 +167,90 @@ def test_rage_and_cold_are_matched_by_a_member_of_the_family():
     assert blue[4][_tile(a, BLUE, both)] == 1, "own slowed, the family grown by a member"
     assert blue[2].sum() == 1
     assert blue[4].sum() == 1
+
+
+def test_a_family_member_in_a_group_of_its_own_is_counted():
+    """Rows with a Rage's or the cold's effect that the engine keeps out of the Rage's and the Ice
+    Wizard's groups: the evolved Barbarians' own rage, a Barbarian King's quest (its own group
+    from royalesim 0.1.67, on the 17.456 table), and the hero Ice Wizard's stacking cold. Until
+    royalegym 0.1.36 the planes matched one member's name (Rage, IceWizardSlowDown) and missed
+    all three."""
+    state, a = _board()
+    barbarian, king, frozen = _at(a, 4, 20), _at(a, 14, 22), _at(a, 12, 6)
+    s = _with(state, [
+        _unit(100, RED, barbarian, buffs=[("Barbarian_EVO_Rage", 2000)]),
+        _unit(101, RED, king, buffs=[("BarbarianKing_Rage_Buff", 3000)]),
+        _unit(102, BLUE, frozen, buffs=[("IceWizardHeroSlow", 2500)]),
+    ])
+    blue = status_channels(s.entities, BLUE, a)
+    assert blue[3][_tile(a, BLUE, barbarian)] == 1, "the evolved Barbarian's rage"
+    assert blue[3][_tile(a, BLUE, king)] == 1, "the Barbarian King's quest"
+    assert blue[3].sum() == 2
+    assert blue[4][_tile(a, BLUE, frozen)] == 1, "the hero Ice Wizard's cold"
+    assert blue[4].sum() == 1
+    assert blue[2].sum() == blue[5].sum() == 0
+
+
+def _table_buff_effects(table: dict) -> dict[str, set[tuple]]:
+    """Every named buff row in a card table, wherever it sits (the buffs list, an area's buff, a
+    projectile's target_buff), with the (speed, hit speed, spawn speed) multipliers it states.
+    A row that states none (a name kept for its group) is left out."""
+    found: dict[str, set[tuple]] = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("name"), str) and "speed_multiplier_raw" in o:
+                effect = tuple(o.get(k) for k in (
+                    "speed_multiplier_raw", "hit_speed_multiplier_raw",
+                    "spawn_speed_multiplier_raw",
+                ))
+                if any(v is not None for v in effect):
+                    found.setdefault(o["name"], set()).add(effect)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(table)
+    return found
+
+
+@needs_engine
+def test_every_buff_with_a_familys_effect_is_in_the_family():
+    """On every card table this engine has: a buff a unit can carry (a member of a
+    ``buff_kinds()`` group) that moves and hits like a Rage (its speed and hit-speed multipliers)
+    is in ``RAGE_BUFFS``, and one that slows like the Ice Wizard's cold (all three) is in
+    ``SLOW_BUFFS``; and every family member found has its family's effect. A new table, or a
+    group the engine splits, that brings such a row in fails here, where a forged board would
+    not notice (the hero Ice Wizard's IceWizardHeroSlow was missed this way)."""
+    tables = {
+        arm: {"cards.CARD_TABLE": arm} for arm in ("client15535", "client160635007_20261103")
+    }
+    with contextlib.suppress(ValueError):  # an engine before the 17.456 table (royalesim 0.1.65)
+        tables["client172612006"] = client_overrides("17.456")
+    named = set()
+    for label, overrides in tables.items():
+        eng = RustEngine(calibration_overrides=overrides)
+        members = {m for kind in eng.buff_kinds() for m in kind.split("|")}
+        path, text = engine_card_table(eng.card_table_arm)
+        assert path is not None or text is not None, f"{label}: no card table to read"
+        effects = _table_buff_effects(
+            json.loads(text if text is not None else path.read_text(encoding="utf-8"))
+        )
+        (rage,) = effects["Rage"]
+        (cold,) = effects["IceWizardSlowDown"]
+        for name in sorted(members & set(effects)):
+            for speed, hit, spawn in effects[name]:
+                raged = (speed, hit) == rage[:2]
+                slowed = (speed, hit, spawn) == cold
+                assert raged == (name in RAGE_BUFFS), f"{label}: {name} {(speed, hit, spawn)}"
+                assert slowed == (name in SLOW_BUFFS), f"{label}: {name} {(speed, hit, spawn)}"
+        named |= members & (RAGE_BUFFS | SLOW_BUFFS)
+    unread = (RAGE_BUFFS | SLOW_BUFFS) - named
+    if "client172612006" not in tables:
+        unread -= {"BarbarianKing_Rage_Buff"}  # the 17.456 table's
+    assert not unread, f"family names no table this engine has can put on a unit: {unread}"
 
 
 def _buff_planes(planes):

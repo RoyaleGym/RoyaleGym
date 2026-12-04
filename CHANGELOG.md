@@ -8,6 +8,14 @@ change the observation's shape; each such change is listed here.
 ## Unreleased
 
 ### Changed
+- `SpatialObsBuilder(unit_status=True)`: the raged and slowed planes count every buff with a
+  Rage's effect (moving and hitting 30% faster) or an Ice Wizard's cold (30% slower), named in
+  `obs.RAGE_BUFFS` and `obs.SLOW_BUFFS`, which replace `RAGE_BUFF` and `SLOW_BUFF`. They matched
+  one name in the engine's buff groups, and those groups are not effect families, so they missed
+  the evolved Barbarians' own rage and the hero Ice Wizard's stacking cold on every table, and
+  would have missed a Barbarian King raged by his quest on the 17.456 table once royalesim 0.1.67
+  gives that buff a group of its own. Units under those buffs now count, so a run trained with
+  `unit_status` sees new values wherever they appear.
 - `protocol.CARD_TABLES` gives each table's version stem (`cards-172612006`), not a whole
   version. The revision after the stem belongs to the table, and royalesim moves it whenever the
   table's numbers move: read it from the table's `version`, which `Battle.card_table()` reports.
