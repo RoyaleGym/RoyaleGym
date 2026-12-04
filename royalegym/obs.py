@@ -2715,7 +2715,7 @@ STATUS_SPATIAL_CHANNELS: list[tuple[str, str]] = [
     ("enemy_raged", "count of enemy raged units"),
     (
         "own_slowed",
-        "count of own units slowed by cold (an Ice Wizard's, a hero Ice Wizard's or Ice Golem's)",
+        "count of own units slowed by cold (Ice Wizards', Giant Snowballs', hero Ice Golems')",
     ),
     ("enemy_slowed", "count of enemy units slowed by cold"),
     ("own_on_tower", "count of own units whose current target is a crown tower"),
@@ -2731,17 +2731,19 @@ STATUS_SPATIAL_CHANNELS: list[tuple[str, str]] = [
     ("own_hidden", "count of own buildings hidden in the ground (STATUS_HIDDEN)"),
     ("enemy_hidden", "count of enemy buildings hidden in the ground"),
 ]
-#: The buff families the status planes read, by the names of their members: every buff row with
-#: a Rage's effect (move and hit 30% faster), and every one with an Ice Wizard's cold (30%
-#: slower). A unit's ``buffs`` entry joins rows the engine treats alike with "|", and a unit is
+#: The buff families the status planes read, by the names of their members: every buff row
+#: drawn as a Rage (the unit moves and hits 30% faster), and every one drawn with the cold's tint
+#: that slows the unit without stopping it (an Ice Wizard's 30%, an evolved Giant Snowball's
+#: 35%). A unit's ``buffs`` entry joins rows the engine treats alike with "|", and a unit is
 #: counted when any member of it is in a family: matched by a member's name, never by the whole
 #: string, which grows when the engine adds a member. The engine's groups are not these
-#: families: a row with the same effect stays a group of its own when it stacks or is ignored
-#: differently (the hero Ice Wizard's IceWizardHeroSlow, the evolved Barbarians'
-#: Barbarian_EVO_Rage), and royalesim 0.1.67 takes BarbarianKing_Rage_Buff, a Barbarian King's
-#: quest, out of the Rage's group. tests/test_unit_status_obs.py reads every card table the
-#: engine has and fails on a row with a family's effect that is not named here. A Freeze is
-#: not here: it sets ``stun_ticks``, which ``own_stunned`` / ``enemy_stunned`` count.
+#: families: a row with the same look stays a group of its own when its numbers, stacking or
+#: ignore lists differ (the hero Ice Wizard's IceWizardHeroSlow, the evolved Barbarians'
+#: Barbarian_EVO_Rage, the evolved Giant Snowball's two), and royalesim 0.1.67 takes
+#: BarbarianKing_Rage_Buff, a Barbarian King's quest, out of the Rage's group.
+#: tests/test_unit_status_obs.py reads every card table the engine has and fails on a row with
+#: a family's effect that is not named here. A Freeze is not here: it stops the unit and sets
+#: ``stun_ticks``, which ``own_stunned`` / ``enemy_stunned`` count.
 RAGE_BUFFS = frozenset({"Rage", "Barbarian_EVO_Rage", "BarbarianKing_Rage_Buff"})
 SLOW_BUFFS = frozenset({
     "IceWizardSlowDown",
@@ -2750,6 +2752,8 @@ SLOW_BUFFS = frozenset({
     "IceWizardHeroCold",
     "IceWizardHero_SlowBuff",
     "IceWizardHeroSlow",
+    "snowball_spell_ev1_hit",
+    "snowball_spell_ev1_after_release",
 })
 
 #: The planes ``SpatialObsBuilder(unit_actions=True)`` adds, after the status planes: what a
