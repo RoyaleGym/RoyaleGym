@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0166-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.66 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0165-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4041,6 +4052,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0166-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.66 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0165-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4794,6 +4816,27 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0166-2026-12-04">0.1.66 (2026-12-04)<a class="headerlink" href="#0166-2026-12-04" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>Battle.progress_json()</code> returns, as JSON text, the progress of what is under way, with no save:
+  <code>{"tick", "projectiles", "spells", "entities"}</code>, each list in <code>state_json()</code>'s order for that key. A shot carries a
+  stable <code>uid</code>, its firer's <code>firer_uid</code> (kept after the firer is gone), its projectile <code>row</code>, <code>start_z</code>, <code>gravity</code>,
+  <code>ticks_flown</code>, <code>total_ticks</code> and its height <code>z</code>; a spell object its <code>uid</code>, <code>row</code>, <code>left_ticks</code> until it ends and
+  <code>drop_ticks</code> until it puts units down; a unit its <code>uid</code>, <code>deploy_total_ms</code> and, mid river-jump or dash,
+  <code>leap_ticks</code> and <code>leap_left_ticks</code>. The height follows an arc law measured for three firers only (the Princess
+  Tower, the Ice Wizard and the Cannon); for every other shot it is the card table's flight columns read through that
+  law. A homing shot's <code>total_ticks</code> assumes its target stays where it stood at the shot's last step. Saves are
+  unchanged and <code>state_hash()</code> does not read any of it.</li>
+<li><code>Battle.cycle_queue(team)</code> returns a side's cycle queue as catalogue card ids, front first.</li>
+<li>The 17.456 table follows the client's 2026-12-03 content (17.456.261209): <code>card_table()</code> on it returns
+  <code>"cards-172612006.2"</code>. The Barbarian King's damage and his ability's slash move with that content. A save made on
+  that table by 0.1.65 is refused: its card data changed.</li>
+<li><code>Battle.load</code> of a save made on another card table names the override that loads it only when the save's own table
+  restores it. When that table refuses it too (a save from an older release), the error gives that table's reason
+  instead.</li>
+<li>New module constants <code>EMBEDDED_FLIGHT_15535_JSON</code>, <code>EMBEDDED_FLIGHT_160635007_20261103_JSON</code> and
+  <code>EMBEDDED_FLIGHT_172612006_JSON</code>: the flight columns compiled into the build, which <code>progress_json</code> reads.</li>
+</ul>
 <h2 id="0165-2026-12-02">0.1.65 (2026-12-02)<a class="headerlink" href="#0165-2026-12-02" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The default card table is the current client's</strong> (16.635, content 16.635.8): <code>cards.CARD_TABLE</code> now ships

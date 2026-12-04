@@ -3556,10 +3556,18 @@ Without it the rows are exactly as before. They are:
 - <code>speed_pct</code> and <code>hit_speed_pct</code>: how its buffs change the unit's walking speed and attack speed, in percent (100
   with no buff, 0 frozen). A charge is not a buff and is in <code>charge</code>.
 - <code>jumping</code>: 1 while the unit leaps over the river.</p>
+<p><strong>Progress.</strong> <code>progress_json()</code> returns JSON text with the progress of what is under way: <code>projectiles</code>, <code>spells</code> and
+<code>entities</code>, each in <code>state_json()</code>'s order for that key, so row k of one is row k of the other. Every shot and spell
+object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code>, its projectile <code>row</code>, <code>ticks_flown</code>, <code>total_ticks</code> and
+its height <code>z</code>; a spell object gives <code>left_ticks</code> until it ends; a unit gives the deploy time it came out with and, mid
+river-jump or dash, the ticks into it and left of it. The height follows an arc law measured for three firers only
+(the Princess Tower, the Ice Wizard and the Cannon), so for other shots it is an estimate. <code>cycle_queue(team)</code> lists a
+side's cycle queue as card ids, front first. Neither changes the battle or its hash.</p>
 <p><strong>Saving.</strong> <code>save()</code> returns bytes, and <code>load(blob)</code> restores them into a Battle with the same cards. A save made on
 another card table raises ValueError naming both tables and the override that loads it. A save made by RoyaleSim 0.1.64
 or older with no table chosen ran the 15.535.29 table, so it loads in a Battle built with
-<code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>.</p>
+<code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>. When the save's own table refuses it too (a save from an
+older release whose card data has changed since), the error gives that table's reason and names no override.</p>
 <p><strong>Play delay.</strong> <code>set_command_delay_ticks(blue, red)</code> makes a play land that many ticks after it is sent, like the
 real client. <code>pending_commands()</code> lists what is waiting.</p>
 <p><strong>Card table.</strong> A Battle runs the current client's card table (16.635, from its game update of 2026-11-03) unless you
