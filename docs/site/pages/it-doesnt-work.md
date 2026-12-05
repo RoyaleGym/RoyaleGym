@@ -241,8 +241,9 @@ shows how.
   it. royalesim 0.1.61 changed the 16.635 card table's data, so anything saved on that table
   (`client160635007_20261103`) on 0.1.60 or older doesn't load on 0.1.61; saves on the default
   table still do. royalesim 0.1.64 changed it again (the Arrows' volley), so nothing saved on
-  0.1.63 or older loads on 0.1.64 or newer. A battle saved with `save_state()` is refused the
-  same way.
+  0.1.63 or older loads on 0.1.64 or newer. royalesim 0.1.67 changed the card data on every
+  table (splash shots), so nothing saved on 0.1.66 or older loads on 0.1.67 or newer. A battle
+  saved with `save_state()` is refused the same way.
 - **The second** means the bank was saved by royalegym 0.1.27 or older, under other engine
   settings. Such a bank loads only under the settings it was saved under, and most royalesim
   releases change some, so save it again after you upgrade.
@@ -255,7 +256,8 @@ the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 
 0.1.54. royalesim 0.1.57 changed the card data, so save your banks again on it, and again on
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
 older, and 0.1.65 refuses more: [the next message](#was-removed-in-royalesim-0162-or-0165)
-says why. royalesim 0.1.64 changed the card data, so save your banks again on it. From
+says why. royalesim 0.1.64 changed the card data, and 0.1.67 changed it on every table, so
+save your banks again on 0.1.67. From
 royalesim 0.1.65 a save also loads only on the card table it ran:
 [`snapshot was saved on card table`](#snapshot-was-saved-on-card-table-client15535) explains it.
 
@@ -287,7 +289,7 @@ tables from October (`client160402017_20261006` and `client160402017_20261019`).
 ### `snapshot was saved on card table client15535 ...`
 
 ```text
-ValueError: snapshot was saved on card table client15535 (cards-15535.1) (the 15.535.29 table: every save made by RoyaleSim 0.1.64 or older with no cards.CARD_TABLE chosen ran it), and this Battle runs card table client160635007_20261103 (cards-160635007-20261103.1): a save is restored only on the table it ran. To load it, build the Battle with calibration_overrides={"cards.CARD_TABLE": "\"client15535\""}
+ValueError: snapshot was saved on card table client15535 (cards-15535.1) (the 15.535.29 table: every save made by RoyaleSim 0.1.64 or older with no cards.CARD_TABLE chosen ran it), and this Battle runs card table client160635007_20261103 (cards-160635007-20261103.2): a save is restored only on the table it ran. To load it, build the Battle with calibration_overrides={"cards.CARD_TABLE": "\"client15535\""}
 ```
 
 From royalesim 0.1.65 a battle with no card table chosen runs the 16.635 table, and a save loads
@@ -295,20 +297,21 @@ only on the table it was saved on. Saves made before that, with no table chosen,
 15.535 table.
 
 - The simple fix: save your starts again on the engine you have now.
-- A bank saved on royalesim 0.1.64 loads into an engine on its old table:
-  `RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})` (RoyaleGym takes
-  the plain name; the message shows royalesim's own form, in JSON quotes).
-- A bank saved on royalesim 0.1.63 or older doesn't load either way, because 0.1.64 changed the
-  card data. From royalesim 0.1.66 the message says so, and names no override:
+- A bank saved on the 15.535 table on royalesim 0.1.67 or newer loads into an engine on that
+  table: `RustEngine(calibration_overrides={"cards.CARD_TABLE": "client15535"})` (RoyaleGym
+  takes the plain name; the message shows royalesim's own form, in JSON quotes).
+- A bank saved on royalesim 0.1.66 or older doesn't load either way, because 0.1.67 changed the
+  card data on every table. The message says so, and names no override:
 
     ```text
     ValueError: snapshot was saved on card table client15535 (...): a save is restored only on the table it ran, and on that table this one is refused too: snapshot was saved against different card data (another royalesim release or card table): make it again with this release
     ```
 
-    On the 15.535 table it is refused as `snapshot was saved against different card data`. Save
+    On its own table it is refused as `snapshot was saved against different card data`. Save
     it again.
 - It works the other way too: a bank saved on the 16.635 table doesn't load into an engine on
-  `client15535`, and the message names the 16.635 table's override.
+  `client15535`. If it was saved on 0.1.67 or newer, the message names the 16.635 table's
+  override.
 
 ### `the saved memory never tracked it`
 
