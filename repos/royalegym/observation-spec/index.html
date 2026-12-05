@@ -4364,12 +4364,12 @@ unit's OWN type on each tile, own plane then enemy plane, as <code>card_ids</cod
 </tr>
 </tbody>
 </table>
-<p><strong>One vocabulary across card tables.</strong> A newer card table can insert unit types, which
-shifts the engine's index of every later one. Pin the names of every table you train on
-(<code>SpatialObsBuilder(unit_names=...)</code>, appending as tables add types) and each unit keeps
-one id and the observation one <code>unit_ids_digest</code> whichever table a battle loads. A pin
-equal to the engine's list numbers units exactly as no pin does. <code>unit_aliases</code> may then
-name a type only one of the tables has.</p>
+<p><strong>One vocabulary across card tables.</strong> A newer card table, or a newer royalesim on the
+same table, can insert unit types, which shifts the engine's index of every later one. Pin
+the names of every table you train on (<code>SpatialObsBuilder(unit_names=...)</code>, appending as
+tables add types) and each unit keeps one id and the observation one <code>unit_ids_digest</code>
+whichever table a battle loads. A pin equal to the engine's list numbers units exactly as
+no pin does. <code>unit_aliases</code> may then name a type only one of the tables has.</p>
 <p>Like <code>card_ids</code>, the key holds category ids, not amounts: a network embeds it rather than
 scaling it. A trace header carries the vocabulary as <code>unit_types</code>, and every frame's entity
 rows carry <code>unit_type</code>, so a viewer can name each unit by type.</p>
@@ -4955,10 +4955,12 @@ column's own bounds, and signed ones are <code>[-1, 1]</code>):</p>
 </table>
 <p><strong><code>entity_buffs [N, 6]</code></strong> (uint8, with <code>unit_buffs</code>): each row's buff ids, in the same row order
 as <code>entities</code>, 0 for an empty slot. An id is 1 + a place in the buff vocabulary: the member names
-of the engine's <code>buff_kinds()</code>, sorted. A kind can be a <code>|</code> group of buff rows the card table gives
-identical values; it writes the id of whichever member comes first. <code>buff_names=[...]</code> pins the
-vocabulary (any order, extra names allowed), and an engine with a member the pin lacks is refused
-by name; the builder's <code>config()</code> carries the vocabulary it bound to, so a checkpoint pins it.
+of the engine's <code>buff_kinds()</code>, sorted. A kind can be a <code>|</code> group of buff rows the engine treats
+alike: the card table gives them identical values and the same death unit, and from royalesim
+0.1.67 every ignore list names all of them or none. It writes the id of whichever member comes
+first. <code>buff_names=[...]</code> pins the vocabulary (any order, extra names allowed), and an engine with
+a member the pin lacks is refused by name; the builder's <code>config()</code> carries the vocabulary it
+bound to, so a checkpoint pins it.
 The engine keeps at most 4 buffs on a unit; past 6, the least time left is dropped and counted in
 <code>buffs_dropped[team]</code>.</p>
 <p><code>unit_extras</code> asks the engine for its extra unit values when the builder binds
