@@ -457,8 +457,8 @@ def test_a_unit_an_earlier_evolved_play_spawns_does_not_make_an_uncharged_mirror
 
 
 class _PlainMirror(_Cycles):
-    """``_Cycles`` with card 5 a Mirror without an evolution (evo_cycle 0), as on every table
-    but the November 16.635 one."""
+    """``_Cycles`` with card 5 a Mirror without an evolution (evo_cycle 0), as on the 15.535
+    table (the November 16.635 table and the 17.456 one give it an evolution)."""
 
     def cards(self):
         return [msgspec.structs.replace(c, placement=Placement.MIRROR, evo_cycle=0)

@@ -1691,23 +1691,24 @@ class EnemyForms:
 
     A MIRROR's copy reports the card it copied (its units' card id is the copied card's), so a
     Mirror play's form is read off the units of the card it copies: its side's last play that
-    was not a Mirror. Where the Mirror takes an evolution slot (royalesim 0.1.61's November
-    16.635 table: Mirror Evolution, the Mirror's evo_cycle 2), its charged play puts down the
-    copied card's evolution, and the charge is spent whether or not that card has one. A Mirror
-    play is read as evolved only where it can be charged, its count of plays at its cycle, so an
-    evolved unit of the copied card that an earlier evolved play spawns on the Mirror's step (an
-    Evo Skeletons' copy) does not count; once the Mirror has shown an evolved copy, the count
-    decides, as for any card. A Mirror play never moves the copied card's own count (a charged
-    Mirror plays the evolution of a card from any slot). Its units still carry that card's id, so
-    an evolved copy's units, or units they spawn, that are new on a step where the enemy plays
-    that card itself make that play read as evolved, as an earlier evolved play's summons do
-    before the card has shown its evolution. Such units come well after the copy: an Evo
-    Skeletons copy's own copies, an Evo Skeleton Army copy's spectral Skeletons, an Evo Royal
-    Ghost copy's summons, an Evo Battle Ram copy's Barbarians, an Evo Wall Breaker copy's minis,
-    an Evo Goblin Cage copy's Brawler, an Evo Goblin Drill copy's surfaced Drill, an Evo Goblin
-    Barrel copy's decoys, and the Evo Lumberjack's ghost, which appears 12 ticks after an evolved
-    Lumberjack dies. An evolved play's own unit can die inside a long step and leave only such a
-    unit (the ghost) on the step it was played, so none of them is left out.
+    was not a Mirror. Where the Mirror takes an evolution slot (Mirror Evolution, the Mirror's
+    evo_cycle 2: royalesim 0.1.61's November 16.635 table, and the 17.456 table), its charged
+    play puts down the copied card's evolution, and the charge is spent whether or not that card
+    has one. A Mirror play is read as evolved only where it can be charged, its count of plays
+    at its cycle, so an evolved unit of the copied card that an earlier evolved play spawns on
+    the Mirror's step (an Evo Skeletons' copy) does not count; once the Mirror has shown an
+    evolved copy, the count decides, as for any card. A Mirror play never moves the copied
+    card's own count (a charged Mirror plays the evolution of a card from any slot). Its units
+    still carry that card's id, so an evolved copy's units, or units they spawn, that are new on
+    a step where the enemy plays that card itself make that play read as evolved, as an earlier
+    evolved play's summons do before the card has shown its evolution. Such units can come well
+    after the copy: an Evo Skeletons copy's own copies, an Evo Skeleton Army copy's spectral
+    Skeletons, an Evo Royal Ghost copy's summons, an Evo Battle Ram copy's Barbarians, an Evo
+    Wall Breaker copy's minis, an Evo Goblin Cage copy's Brawler, an Evo Goblin Drill copy's
+    surfaced Drill, an Evo Goblin Barrel copy's decoys, and an Evo Lumberjack copy's ghost, which
+    appears 12 ticks after the evolved Lumberjack dies. The reader does not skip these later
+    units, because an evolved play whose own unit dies inside a long step can leave only such a
+    unit (its ghost) on the step it was played.
     """
 
     def __init__(
@@ -3879,15 +3880,20 @@ class SpatialObsBuilder(ObsBuilder):
             self.unit_vocab = len(self.unit_vocabulary) + UNIT_ID_OFFSET
             top = int(np.iinfo(np.uint8).max)
             if self.unit_vocab - 1 > top:
+                # Name what made the vocabulary's size: a pin other than the engine's list, and
+                # the aliased names it drops (both are in ``self.unit_names``).
                 names = len(self.unit_vocabulary)
-                engine_says = "" if names == self.num_units else (
-                    f" (the pin's; the engine says {self.num_units})"
-                )
+                listed = len(self.unit_names)
+                made = []
+                if self._pinned_unit_names is not None and self.unit_names != said:
+                    made.append(f"{listed} pinned")
+                if listed != names:
+                    made.append(f"less {listed - names} aliased")
+                note = f" ({', '.join(made)}; the engine says {self.num_units})" if made else ""
                 raise ValueError(
-                    f"unit_ids needs {self.unit_vocab} values for {names} unit names"
-                    f"{engine_says} and uint8 holds {top + 1}; widening the dtype is a storage "
-                    "decision for every consumer of this key, so it is refused here rather than "
-                    "made silently"
+                    f"unit_ids needs {self.unit_vocab} values for {names} unit names{note} and "
+                    f"uint8 holds {top + 1}; widening the dtype is a storage decision for every "
+                    "consumer of this key, so it is refused here rather than made silently"
                 )
             entries["unit_ids"] = spaces.Box(
                 0, self.unit_vocab - 1, shape=(2, a.tiles_y, a.tiles_x), dtype=np.uint8

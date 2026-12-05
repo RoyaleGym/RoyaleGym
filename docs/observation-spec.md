@@ -283,12 +283,12 @@ unit's OWN type on each tile, own plane then enemy plane, as `card_ids` lays the
 | refused | an engine that says no vocabulary (MockEngine), and a unit whose type is not said (-1) |
 | aliases | `unit_aliases=` writes a row as its base type when the two are one unit to a player (`obs.SAME_UNIT_ALIASES`: eleven rows, e.g. the Graveyard's skeleton as Skeleton, the Goblins card's goblin as Goblin); the aliased names leave the vocabulary, and `config()` records the map |
 
-**One vocabulary across card tables.** A newer card table, or a newer royalesim on the same
-table, can insert unit types, which shifts the engine's index of every later one. Pin the names of every table you train on
-(`SpatialObsBuilder(unit_names=...)`, appending as tables add types) and each unit keeps
-one id and the observation one `unit_ids_digest` whichever table a battle loads. A pin
-equal to the engine's list numbers units exactly as no pin does. `unit_aliases` may then
-name a type only one of the tables has.
+**One vocabulary across card tables.** A newer card table, or a newer royalesim on the
+same table, can insert unit types, which shifts the engine's index of every later one. Pin
+the names of every table you train on (`SpatialObsBuilder(unit_names=...)`, appending as
+tables add types) and each unit keeps one id and the observation one `unit_ids_digest`
+whichever table a battle loads. A pin equal to the engine's list numbers units exactly as
+no pin does. `unit_aliases` may then name a type only one of the tables has.
 
 Like `card_ids`, the key holds category ids, not amounts: a network embeds it rather than
 scaling it. A trace header carries the vocabulary as `unit_types`, and every frame's entity

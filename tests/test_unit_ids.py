@@ -379,11 +379,15 @@ def test_no_shipped_alias_pair_is_split_by_a_calibration_value() -> None:
     assert "cards.CLIENT16402_VALUES" in tables, sorted(tables)
     # A client's own arms (the 17.456 table's, ``TABLE_CLIENT``) run beside the ledger, and an
     # engine's .calibration keeps only the keys the mask follows: read their value tables here.
+    # The 17.456 table's carry none today; any arm that is not a value table must be named in
+    # CLIENT_ARMS_WITHOUT_VALUES, so a new one is looked at rather than passed over.
     for client in sorted({c for t, c in TABLE_CLIENT.items() if _plays(t)}):
         for key, value in client_overrides(client).items():
             values = value.get("values") if isinstance(value, dict) else None
             if isinstance(values, dict):
                 tables[f"client_overrides({client!r}) {key}"] = values
+            else:
+                assert key in CLIENT_ARMS_WITHOUT_VALUES, (client, key, value)
     for name, values in tables.items():
         for alias, base in SAME_UNIT_ALIASES.items():
             assert values.get(alias) == values.get(base), (
@@ -713,11 +717,32 @@ TABLE_LACKED_UNTIL = {
     "client172612006": {(0, 1, 67): ["RageBarbarianEvoGhost", "RageBarbarian_EV1"]},
 }
 #: The release that first plays a table newer than this package's oldest royalesim (0.1.64). An
-#: older royalesim refuses the table, which is what the tests expect of it there.
+#: older royalesim refuses the table, which is what the tests expect of it there. (Read from
+#: royalesim's CHANGELOG: the tests were run on 0.1.64, 0.1.66 and 0.1.67, not on 0.1.65.)
 TABLE_SINCE = {"client172612006": (0, 1, 65)}
 #: The client whose ``client_overrides`` a table needs beside ``cards.CARD_TABLE``: the 17.456
 #: table's buffs give their values per hit, which only status.BUFF_PULSE_AMOUNT per_pulse reads.
 TABLE_CLIENT = {"client172612006": "17.456"}
+#: The arms of a client's ``client_overrides`` that hold no value table.
+CLIENT_ARMS_WITHOUT_VALUES = {"cards.CARD_TABLE", "status.BUFF_PULSE_AMOUNT"}
+#: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
+#: says it (the newest entry at or below the installed royalesim holds), measured on the
+#: royalesim wheels. The lists above are stated against the 15.535 table's, and this states
+#: that one and each whole list, so a release that adds or drops a type in every table at once
+#: fails, naming the release. The 17.456 table's 0.1.65 entry was measured on 0.1.66.
+TABLE_UNIT_DIGESTS = {
+    "client15535": {(0, 1, 64): "cd28b38c15a42542"},
+    "client160635007_20261103": {(0, 1, 64): "2d172507a9bc0e16"},
+    "client172612006": {(0, 1, 65): "66aa7bbc1de270c8", (0, 1, 67): "e1facdf768d2010e"},
+}
+
+
+def _stated_digest(table: str, have: tuple[int, ...] | None = None) -> str:
+    """``TABLE_UNIT_DIGESTS[table]`` on royalesim ``have`` (the installed one when None)."""
+    have = have or _royalesim_version()
+    held = [since for since in TABLE_UNIT_DIGESTS[table] if since <= have]
+    assert held, f"no unit list is stated for {table} on royalesim {have}"
+    return TABLE_UNIT_DIGESTS[table][max(held)]
 
 
 def _extras(table: str, have: tuple[int, ...] | None = None) -> list[str]:
@@ -797,14 +822,17 @@ def test_each_client_table_says_the_unit_types_the_changelog_names(table: str) -
     """The table's whole list, in the engine's order (by name), is the 15.535 table's less the
     names it lacks (``_lacks``) with these names added (``_extras``), and the 15.535 table's
     vocabulary with them appended is a pin that binds on the table, so a run pinned on the
-    15.535 table (the default until royalesim 0.1.65) moves to it by appending them. A royalesim
-    older than the table refuses it (``TABLE_SINCE``)."""
+    15.535 table (the default until royalesim 0.1.65) moves to it by appending them. Both whole
+    lists are the ones stated for the release (``TABLE_UNIT_DIGESTS``). A royalesim older than
+    the table refuses it (``TABLE_SINCE``)."""
     if not _plays(table):
         _refuses(table)
         return
     base = _on_table("client15535").unit_types()
+    assert unit_ids_digest(base, None) == _stated_digest("client15535"), len(base)
     engine = _on_table(table)
     said = engine.unit_types()
+    assert unit_ids_digest(said, None) == _stated_digest(table), len(said)
     assert [n for n in said if n not in base] == _extras(table)
     assert [n for n in base if n not in said] == _lacks(table)
     assert said == sorted(said)
@@ -833,12 +861,13 @@ def test_on_the_16635_table_the_evo_giant_plays_and_a_pin_without_its_type_is_re
 
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
-def test_on_the_17456_table_the_evo_lumberjack_plays_and_a_pin_without_its_types_is_refused():
-    """royalesim 0.1.67 lets the Lumberjack's evolution (card RageBarbarian) be played on the
-    17.456 table: its rage ghost and its evolved form become unit types there, among the others by
-    name, so every later engine index moves by two. A pin of 0.1.66's 17.456 vocabulary lacks them
-    and is refused by name until they are appended. On 0.1.65 and 0.1.66 that vocabulary is the
-    table's and the Lumberjack has no evolution; before 0.1.65 the table is refused."""
+def test_on_the_17456_table_the_lumberjack_evolves_and_a_pin_without_its_types_is_refused():
+    """royalesim 0.1.67 gives the Lumberjack (card RageBarbarian) its evolution on the 17.456
+    table: its rage ghost and its evolved form become unit types there, among the others by name,
+    so every later engine index moves by two. A pin of 0.1.66's 17.456 vocabulary (the list
+    ``TABLE_UNIT_DIGESTS`` states for it) lacks them and is refused by name until they are
+    appended. On 0.1.65 and 0.1.66 that vocabulary is the table's and the Lumberjack has no
+    evolution; before 0.1.65 the table is refused."""
     table = "client172612006"
     if not _plays(table):
         _refuses(table)
@@ -848,6 +877,7 @@ def test_on_the_17456_table_the_evo_lumberjack_plays_and_a_pin_without_its_types
     base = _on_table("client15535").unit_types()
     before = (0, 1, 66)
     earlier = sorted(({*base} - {*_lacks(table, before)}) | {*_extras(table, before)})
+    assert unit_ids_digest(earlier, None) == _stated_digest(table, before), len(earlier)
     if _royalesim_version() <= before:
         assert lumberjack.evo_cycle == 0, lumberjack
         assert engine.unit_types() == earlier
@@ -865,8 +895,9 @@ def test_one_pin_of_every_table_the_engine_plays_fits_unit_ids_uint8() -> None:
     """unit_ids is uint8, and binding refuses a vocabulary past its 256 values (UNIT_ID_OFFSET of
     them name no unit). A run that moves between tables keeps one pin: the 15.535 table's
     vocabulary with each later table's new types appended, in ``protocol.CARD_TABLES`` order. That
-    pin, of every table the installed royalesim has a copy of, binds on each of them, so a release
-    whose tables together cross 256 values fails here before a user's pin is refused."""
+    pin, of every table ``protocol.CARD_TABLES`` names that the installed royalesim has a copy of,
+    binds on each of them, so a release whose tables together cross 256 values fails here before
+    a user's pin is refused."""
     from royalegym.protocol import CARD_TABLES
     from royalegym.rust_engine import engine_card_table
 
@@ -894,8 +925,8 @@ def test_one_pin_of_every_table_the_engine_plays_fits_unit_ids_uint8() -> None:
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 def test_a_pin_past_uint8_is_refused_by_the_pins_size() -> None:
     """A pin may name more types than the engine says (a superset pin), so the refusal past
-    uint8 counts the pin's names, which are what overflow, with the engine's count beside them.
-    A pin one name shorter binds."""
+    uint8 counts the vocabulary's names, here the pin's, which are what overflow, and says the
+    pin made them, with the engine's count beside them. A pin one name shorter binds."""
     engine = _on_table("client15535")
     said = engine.unit_types()
     room = int(np.iinfo(np.uint8).max) + 1
@@ -905,8 +936,39 @@ def test_a_pin_past_uint8_is_refused_by_the_pins_size() -> None:
     assert env.observation_space("blue")["unit_ids"].high.max() == room - 1
     over = [*fits, "PlantedOver"]
     want = (
-        f"unit_ids needs {room + 1} values for {len(over)} unit names (the pin's; the engine "
-        f"says {len(said)}) and uint8 holds {room}"
+        f"unit_ids needs {room + 1} values for {len(over)} unit names ({len(over)} pinned; the "
+        f"engine says {len(said)}) and uint8 holds {room}"
     )
     with pytest.raises(ValueError, match=re.escape(want)):
         _pinned_env(engine, over)
+
+
+class _WideMock(UnitTypedMock):
+    """UnitTypedMock that says ``extra`` more unit types than UNITS, past uint8's room."""
+
+    extra = 300
+
+    def unit_types(self) -> list[str]:
+        return [*UNITS, *(f"Extra{i:03d}" for i in range(self.extra))]
+
+
+def test_the_uint8_refusal_names_what_made_the_vocabulary() -> None:
+    """Past uint8, the refusal names the vocabulary's size and what made it: aliases with no pin
+    say only the aliased names they drop, a pin equal to the engine's list is no pin, and a
+    pin's aliases are named even where the pin less them is the engine's count."""
+    engine = _WideMock()
+    said = engine.unit_types()
+    aliases = {"Extra000": "Extra001", "Extra002": "Extra003"}
+    cases = [
+        ({}, f"for {len(said)} unit names and uint8"),
+        ({"unit_aliases": aliases},
+         f"for {len(said) - 2} unit names (less 2 aliased; the engine says {len(said)})"),
+        ({"unit_names": said, "unit_aliases": aliases},
+         f"for {len(said) - 2} unit names (less 2 aliased; the engine says {len(said)})"),
+        ({"unit_names": [*said, "Pinned0", "Pinned1"], "unit_aliases": aliases},
+         f"for {len(said)} unit names ({len(said) + 2} pinned, less 2 aliased; the engine says "
+         f"{len(said)})"),
+    ]
+    for builder, want in cases:
+        with pytest.raises(ValueError, match=re.escape(want)):
+            _env(engine=engine, **builder)
