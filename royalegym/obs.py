@@ -1701,7 +1701,13 @@ class EnemyForms:
     Mirror plays the evolution of a card from any slot). Its units still carry that card's id, so
     an evolved copy's units, or units they spawn, that are new on a step where the enemy plays
     that card itself make that play read as evolved, as an earlier evolved play's summons do
-    before the card has shown its evolution.
+    before the card has shown its evolution. Such units come well after the copy: an Evo
+    Skeletons copy's own copies, an Evo Skeleton Army copy's spectral Skeletons, an Evo Royal
+    Ghost copy's summons, an Evo Battle Ram copy's Barbarians, an Evo Wall Breaker copy's minis,
+    an Evo Goblin Cage copy's Brawler, an Evo Goblin Drill copy's surfaced Drill, an Evo Goblin
+    Barrel copy's decoys, and the Evo Lumberjack's ghost, which appears 12 ticks after an evolved
+    Lumberjack dies. An evolved play's own unit can die inside a long step and leave only such a
+    unit (the ghost) on the step it was played, so none of them is left out.
     """
 
     def __init__(
@@ -3564,8 +3570,9 @@ def buff_vocabulary(
 ) -> tuple[list[str], dict[str, int]]:
     """The ``entity_buffs`` vocabulary, and the id each of the engine's buff kinds writes.
 
-    ``kinds``: the engine's ``buff_kinds()``. A kind can be a '|' group of buff rows the card
-    table gives identical values, so the vocabulary holds MEMBERS, one name per buff row: the
+    ``kinds``: the engine's ``buff_kinds()``. A kind can be a '|' group of buff rows the engine
+    treats alike (identical values and death unit in the card table, and from royalesim 0.1.67
+    named alike by every ignore list), so the vocabulary holds MEMBERS, one name per buff row: the
     members sorted, or ``pinned`` (``EntityListObsBuilder(buff_names=...)``), which may hold more
     names, in any order. A kind's id is 1 + the vocabulary place of whichever of its members
     comes first there (0 is "no buff"), so a pin stays valid when a later card table groups
@@ -3872,10 +3879,15 @@ class SpatialObsBuilder(ObsBuilder):
             self.unit_vocab = len(self.unit_vocabulary) + UNIT_ID_OFFSET
             top = int(np.iinfo(np.uint8).max)
             if self.unit_vocab - 1 > top:
+                names = len(self.unit_vocabulary)
+                engine_says = "" if names == self.num_units else (
+                    f" (the pin's; the engine says {self.num_units})"
+                )
                 raise ValueError(
-                    f"unit_ids needs {self.unit_vocab} values for {self.num_units} unit types "
-                    f"and uint8 holds {top + 1}; widening the dtype is a storage decision for "
-                    "every consumer of this key, so it is refused here rather than made silently"
+                    f"unit_ids needs {self.unit_vocab} values for {names} unit names"
+                    f"{engine_says} and uint8 holds {top + 1}; widening the dtype is a storage "
+                    "decision for every consumer of this key, so it is refused here rather than "
+                    "made silently"
                 )
             entries["unit_ids"] = spaces.Box(
                 0, self.unit_vocab - 1, shape=(2, a.tiles_y, a.tiles_x), dtype=np.uint8

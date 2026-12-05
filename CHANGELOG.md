@@ -14,14 +14,39 @@ change the observation's shape; each such change is listed here.
   `obs.SLOW_BUFFS`, which replace `RAGE_BUFF` and `SLOW_BUFF`. The planes matched one name in the
   engine's buff groups, and those groups are not effect families. So on every table they missed
   the evolved Barbarians' own rage, the hero Ice Wizard's stacking cold and the evolved Giant
-  Snowball's slow. They would also have missed a Barbarian King raged by his quest on the 17.456
-  table, once royalesim 0.1.67 gives that buff a group of its own. Units under those buffs now
-  count, so a run trained with `unit_status` sees new values wherever they appear.
+  Snowball's slow. They also missed a Barbarian King raged by his quest on the 17.456 table from
+  royalesim 0.1.67, which gives that buff a group of its own. Units under those buffs now count,
+  so a run trained with `unit_status` sees new values wherever they appear.
 - `protocol.CARD_TABLES` gives each table's version stem (`cards-172612006`), not a whole
   version. The revision after the stem belongs to the table, and royalesim moves it whenever the
   table's numbers move: read it from the table's `version`, which `Battle.card_table()` reports.
   The whole versions typed in here went out of date: royalesim 0.1.66 moved the 17.456 table to
   `cards-172612006.2` while this said `.1`.
+- royalesim 0.1.67 plays the Evo Lumberjack on the 17.456 table (`client="17.456"`), as on the
+  16.635 and 15.535 tables: `evolved=["RageBarbarian"]` runs there, and the Lumberjack's
+  `evo_cycle` is 2, not 0. So `card_status` counts an enemy Lumberjack's plays from the first
+  (`enemy_evo_progress`, then `enemy_evo_next`), where both stayed 0, and reads a charged Mirror's
+  copy of a Lumberjack as the evolved play it now is. As on the other two tables, the ghost of
+  such a copy can make a plain Lumberjack played on the step it appears read as evolved (the
+  `EnemyForms` docstring lists the units that can do this). No observation changes size.
+- On the 17.456 table the unit types gain `RageBarbarianEvoGhost` and `RageBarbarian_EV1`, at
+  places 168 and 169 of `RustEngine.unit_types()`, so every type after them moves up two, and
+  `config()["unit_names"]` and `unit_ids_digest` change. `RustEngine.buff_kinds()` lists
+  `BarbarianKing_Rage_Buff` and `Rage` where it listed `BarbarianKing_Rage_Buff|Rage`, so a unit
+  in a Rage spell or a Lumberjack's rage writes `Rage`'s own `entity_buffs` id, not
+  `BarbarianKing_Rage_Buff`'s. The group that starts `BossBandit_ability_buff|` gains
+  `RageBarbarianEvoGhostForeverInvisibleBuff`, so with no pin the buff names that sort after it
+  move up one id. A `unit_names` or `buff_names` pin taken there on royalesim 0.1.66 is refused,
+  by name, until it appends the new names; appended, no pinned id moves, and only a unit under
+  `Rage` reads a new id. The `unit_ids` and `entity_buffs` boxes' upper bounds grow by two and
+  one. The 15.535 and 16.635 tables' unit types and buff kinds do not move.
+- royalesim 0.1.67 refuses a snapshot bank or a `save_state()` battle saved on 0.1.66 or older,
+  on every card table, because its card data changed: save it again.
+
+### Fixed
+- `SpatialObsBuilder(unit_identity=True)` refusing a vocabulary past uint8's 256 values names the
+  vocabulary's size, which under a `unit_names` pin is the pin's, with the engine's count beside
+  it. It named the engine's count alone, which is not what overflowed.
 
 ## 0.1.35 (2026-12-02)
 

@@ -1042,8 +1042,9 @@ class RustEngine:
     def buff_kinds(self) -> list[str] | None:
         """The buff-kind vocabulary: every name an ``EntityState.buffs`` entry can carry under the
         loaded card table, sorted (``Battle.buff_kinds_json``, royalesim 0.1.53 on). A name can be
-        a '|' group of buff rows the table gives identical values: split it for the rows. None
-        from an engine that does not say."""
+        a '|' group of buff rows the engine treats alike (identical values and death unit in the
+        table, and from royalesim 0.1.67 named alike by every ignore list): split it for the rows.
+        None from an engine that does not say."""
         fn = getattr(self._battle, "buff_kinds_json", None)
         return None if fn is None else [str(n) for n in json.loads(fn())]
 

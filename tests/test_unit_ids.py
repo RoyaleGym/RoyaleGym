@@ -317,19 +317,27 @@ def _engine_card_table(arm: str | None = None) -> dict:
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 def test_every_shipped_alias_pair_differs_only_on_its_declared_fields() -> None:
     """SAME_UNIT_ALIASES merges rows that are one unit to a player. In each card table the
-    engine plays a battle on (the 15.535 one and the 16.635 one, the default from royalesim
-    0.1.65), each pair has identical stats except the fields SAME_UNIT_ALIAS_DIFFERENCES
-    declares for it (a timing no player can read off the unit), and each declared field differs
-    on at least one of them. A data build that splits a pair on anything else fails here,
-    rather than the planes quietly mixing two units under one id. So does a declared difference
-    that is gone from both, which would leave the declaration out of date. Bookkeeping fields
-    (the row's own name, where its numbers came from) are not stats."""
+    engine plays a battle on (``protocol.CARD_TABLES``, those it has a copy of: the 15.535 one,
+    the 16.635 one, the default from royalesim 0.1.65, and the 17.456 one from 0.1.65), each pair
+    has identical stats except the fields SAME_UNIT_ALIAS_DIFFERENCES declares for it (a timing
+    no player can read off the unit), and each declared field differs on at least one of them. A
+    data build that splits a pair on anything else fails here, rather than the planes quietly
+    mixing two units under one id. So does a declared difference that is gone from every table,
+    which would leave the declaration out of date, and an engine without a copy of a table its
+    release plays (``_tables_played``). Bookkeeping fields (the row's own name, where its numbers
+    came from) are not stats."""
     from royalegym.obs import SAME_UNIT_ALIAS_DIFFERENCES, SAME_UNIT_ALIASES
+    from royalegym.protocol import CARD_TABLES
+    from royalegym.rust_engine import engine_card_table
 
     assert set(SAME_UNIT_ALIAS_DIFFERENCES) <= set(SAME_UNIT_ALIASES), "a difference no alias has"
     bookkeeping = {"name", "damage_source", "overlays", "raw", "source_table"}
     seen: dict[str, set[str]] = {alias: set() for alias in SAME_UNIT_ALIASES}
-    for arm in ("client15535", "client160635007_20261103"):
+    read = []
+    for arm in CARD_TABLES:
+        if engine_card_table(arm) == (None, None):
+            continue  # this engine has no copy of the table, and refuses its arm
+        read.append(arm)
         table = _engine_card_table(arm)
         units = table["units"]
         missing = sorted({n for pair in SAME_UNIT_ALIASES.items() for n in pair} - set(units))
@@ -341,6 +349,7 @@ def test_every_shipped_alias_pair_differs_only_on_its_declared_fields() -> None:
             declared = set(SAME_UNIT_ALIAS_DIFFERENCES.get(alias, ()))
             assert differ <= declared, f"{arm}: {alias} -> {base}: the rows differ on {differ}"
             seen[alias] |= differ
+    assert _tables_played() <= set(read), read
     stale = {a: sorted(set(d) - seen[a]) for a, d in SAME_UNIT_ALIAS_DIFFERENCES.items()
              if set(d) - seen[a]}
     assert not stale, f"declared differences no table has: {stale}"
@@ -355,7 +364,7 @@ def test_no_shipped_alias_pair_is_split_by_a_calibration_value() -> None:
     at level 11, the plain one 1121). Each alias and its base must be named the same way in
     every such table the engine was built with."""
     from royalegym.obs import SAME_UNIT_ALIASES
-    from royalegym.rust_engine import RustEngine
+    from royalegym.rust_engine import RustEngine, client_overrides
 
     raw = RustEngine().calibration.raw
     tables = {}
@@ -368,6 +377,13 @@ def test_no_shipped_alias_pair_is_split_by_a_calibration_value() -> None:
             if isinstance(values, dict):
                 tables[f"{section}.{key}"] = values
     assert "cards.CLIENT16402_VALUES" in tables, sorted(tables)
+    # A client's own arms (the 17.456 table's, ``TABLE_CLIENT``) run beside the ledger, and an
+    # engine's .calibration keeps only the keys the mask follows: read their value tables here.
+    for client in sorted({c for t, c in TABLE_CLIENT.items() if _plays(t)}):
+        for key, value in client_overrides(client).items():
+            values = value.get("values") if isinstance(value, dict) else None
+            if isinstance(values, dict):
+                tables[f"client_overrides({client!r}) {key}"] = values
     for name, values in tables.items():
         for alias, base in SAME_UNIT_ALIASES.items():
             assert values.get(alias) == values.get(base), (
@@ -659,12 +675,24 @@ def test_on_rustengine_a_reordered_superset_pin_renumbers_every_unit_by_name() -
     assert shown > 500
 
 
+def _royalesim_version() -> tuple[int, ...]:
+    import royalesim
+
+    return tuple(int(part) for part in royalesim.__version__.split(".")[:3])
+
+
 #: The unit types a client card table says beyond the 15.535 table's (client15535, the default until
 #: royalesim 0.1.65), in the engine's order (CHANGELOG.md names them): the 16.635 table (royalesim
-#: 0.1.43, the default since 0.1.65), which says the Evo Giant's own type since royalesim 0.1.44.
+#: 0.1.43, the default since 0.1.65), which says the Evo Giant's own type since royalesim 0.1.44,
+#: and the 17.456 table (royalesim 0.1.65, ``client_overrides("17.456")``), which adds the
+#: Barbarian King.
 TABLE_EXTRA_UNITS = {
     "client160635007_20261103": [
         "BarrelGoblin", "ElectroGiant_EV1", "Giant_EV1", "IceWizardHero", "IceWizardHero_IceCube",
+    ],
+    "client172612006": [
+        "BarbarianKing", "BarrelGoblin", "ElectroGiant_EV1", "ElectroWizardHero", "Giant_EV1",
+        "IceWizardHero", "IceWizardHero_IceCube",
     ],
 }
 #: Unit types a later royalesim adds to a table, by the release that adds them: royalesim 0.1.53
@@ -672,19 +700,71 @@ TABLE_EXTRA_UNITS = {
 TABLE_UNITS_ADDED = {
     "client160635007_20261103": {(0, 1, 53): ["ElectroWizardHero"]},
 }
+#: The 15.535 table's unit types a table does not say: neither later table says SantaPresent.
+TABLE_LACKS_UNITS = {
+    "client160635007_20261103": ["SantaPresent"],
+    "client172612006": ["SantaPresent"],
+}
+#: The 15.535 table's unit types a table lacked until a royalesim release, by that release:
+#: royalesim 0.1.67 plays the Evo Lumberjack on the 17.456 table, and its rage ghost and its
+#: evolved form are types the 15.535 table already says. A pin of the 15.535 table's vocabulary
+#: appends nothing for them; a pin of 0.1.66's 17.456 vocabulary must append both.
+TABLE_LACKED_UNTIL = {
+    "client172612006": {(0, 1, 67): ["RageBarbarianEvoGhost", "RageBarbarian_EV1"]},
+}
+#: The release that first plays a table newer than this package's oldest royalesim (0.1.64). An
+#: older royalesim refuses the table, which is what the tests expect of it there.
+TABLE_SINCE = {"client172612006": (0, 1, 65)}
+#: The client whose ``client_overrides`` a table needs beside ``cards.CARD_TABLE``: the 17.456
+#: table's buffs give their values per hit, which only status.BUFF_PULSE_AMOUNT per_pulse reads.
+TABLE_CLIENT = {"client172612006": "17.456"}
 
 
-def _extras(table: str) -> list[str]:
-    """``TABLE_EXTRA_UNITS[table]`` with what the installed royalesim adds, in the engine's order
-    (by name). Each release's names are stated here, never read back from the engine."""
-    import royalesim
-
-    have = tuple(int(part) for part in royalesim.__version__.split(".")[:3])
+def _extras(table: str, have: tuple[int, ...] | None = None) -> list[str]:
+    """``TABLE_EXTRA_UNITS[table]`` with what royalesim ``have`` (the installed one when None)
+    adds, in the engine's order (by name). Each release's names are stated here, never read back
+    from the engine."""
+    have = have or _royalesim_version()
     names = list(TABLE_EXTRA_UNITS[table])
     for since, added in TABLE_UNITS_ADDED.get(table, {}).items():
         if have >= since:
             names += added
     return sorted(names)
+
+
+def _lacks(table: str, have: tuple[int, ...] | None = None) -> list[str]:
+    """The 15.535 table's unit types that ``table`` does not say on royalesim ``have`` (the
+    installed one when None), in the engine's order (by name). Stated here, as ``_extras``."""
+    have = have or _royalesim_version()
+    names = list(TABLE_LACKS_UNITS.get(table, []))
+    for until, lacked in TABLE_LACKED_UNTIL.get(table, {}).items():
+        if have < until:
+            names += lacked
+    return sorted(names)
+
+
+def _plays(table: str) -> bool:
+    """Whether the installed royalesim plays ``table`` (``TABLE_SINCE``)."""
+    return _royalesim_version() >= TABLE_SINCE.get(table, (0,))
+
+
+def _tables_played() -> set[str]:
+    """The card tables every build of the installed royalesim plays: the 15.535 and 16.635 ones
+    on each royalesim this package takes, and each of ``TABLE_SINCE`` from its release. (A build
+    from a RoyaleSim checkout also plays the 16.402 one, which a wheel carries no copy of.)"""
+    return {"client15535", "client160635007_20261103", *(t for t in TABLE_SINCE if _plays(t))}
+
+
+def _refuses(table: str) -> None:
+    """A royalesim older than ``table`` (``TABLE_SINCE``) refuses it: its client by name, and the
+    table alone by its arm."""
+    from royalegym.rust_engine import RustEngine, client_overrides
+
+    client = TABLE_CLIENT[table]
+    with pytest.raises(ValueError, match=re.escape(f'client "{client}"')):
+        client_overrides(client)
+    with pytest.raises(ValueError, match=table):
+        RustEngine(calibration_overrides={"cards.CARD_TABLE": table})
 
 
 #: The types the Season 88 table (client160402017_20261019, royalesim 0.1.40; removed in 0.1.65)
@@ -695,8 +775,14 @@ SEASON_88_EXTRA_UNITS = [
 
 
 def _on_table(table: str):
-    from royalegym.rust_engine import RustEngine
+    """RustEngine on card table ``table``: the table alone, or its client's ``client_overrides``
+    (``TABLE_CLIENT``), which name the table."""
+    from royalegym.rust_engine import RustEngine, client_overrides
 
+    if table in TABLE_CLIENT:
+        overrides = client_overrides(TABLE_CLIENT[table])
+        assert overrides["cards.CARD_TABLE"] == table, overrides
+        return RustEngine(calibration_overrides=overrides)
     return RustEngine(calibration_overrides={"cards.CARD_TABLE": table})
 
 
@@ -708,12 +794,20 @@ def _pinned_env(engine, pin: list[str]) -> ClashParallelEnv:
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
 @pytest.mark.parametrize("table", sorted(TABLE_EXTRA_UNITS))
 def test_each_client_table_says_the_unit_types_the_changelog_names(table: str) -> None:
-    """The 15.535 table's vocabulary with these names appended is a pin that binds on the
-    table, so a run pinned on the 15.535 table (the default until royalesim 0.1.65) moves to it
-    by appending them."""
+    """The table's whole list, in the engine's order (by name), is the 15.535 table's less the
+    names it lacks (``_lacks``) with these names added (``_extras``), and the 15.535 table's
+    vocabulary with them appended is a pin that binds on the table, so a run pinned on the
+    15.535 table (the default until royalesim 0.1.65) moves to it by appending them. A royalesim
+    older than the table refuses it (``TABLE_SINCE``)."""
+    if not _plays(table):
+        _refuses(table)
+        return
     base = _on_table("client15535").unit_types()
     engine = _on_table(table)
-    assert [n for n in engine.unit_types() if n not in base] == _extras(table)
+    said = engine.unit_types()
+    assert [n for n in said if n not in base] == _extras(table)
+    assert [n for n in base if n not in said] == _lacks(table)
+    assert said == sorted(said)
     pin = [*base, *_extras(table)]
     env = _pinned_env(engine, pin)
     env.reset(seed=1)
@@ -736,3 +830,83 @@ def test_on_the_16635_table_the_evo_giant_plays_and_a_pin_without_its_type_is_re
     with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}")):
         _pinned_env(engine, earlier)
     _pinned_env(engine, [*earlier, *missing]).reset(seed=1)
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_on_the_17456_table_the_evo_lumberjack_plays_and_a_pin_without_its_types_is_refused():
+    """royalesim 0.1.67 lets the Lumberjack's evolution (card RageBarbarian) be played on the
+    17.456 table: its rage ghost and its evolved form become unit types there, among the others by
+    name, so every later engine index moves by two. A pin of 0.1.66's 17.456 vocabulary lacks them
+    and is refused by name until they are appended. On 0.1.65 and 0.1.66 that vocabulary is the
+    table's and the Lumberjack has no evolution; before 0.1.65 the table is refused."""
+    table = "client172612006"
+    if not _plays(table):
+        _refuses(table)
+        return
+    engine = _on_table(table)
+    lumberjack = next(c for c in engine.cards() if c.name == "RageBarbarian")
+    base = _on_table("client15535").unit_types()
+    before = (0, 1, 66)
+    earlier = sorted(({*base} - {*_lacks(table, before)}) | {*_extras(table, before)})
+    if _royalesim_version() <= before:
+        assert lumberjack.evo_cycle == 0, lumberjack
+        assert engine.unit_types() == earlier
+        return
+    assert lumberjack.evo_cycle == 2, lumberjack
+    missing = [n for n in engine.unit_types() if n not in earlier]
+    assert missing == TABLE_LACKED_UNTIL[table][(0, 1, 67)]
+    with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}") + ".*append"):
+        _pinned_env(engine, earlier)
+    _pinned_env(engine, [*earlier, *missing]).reset(seed=1)
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_one_pin_of_every_table_the_engine_plays_fits_unit_ids_uint8() -> None:
+    """unit_ids is uint8, and binding refuses a vocabulary past its 256 values (UNIT_ID_OFFSET of
+    them name no unit). A run that moves between tables keeps one pin: the 15.535 table's
+    vocabulary with each later table's new types appended, in ``protocol.CARD_TABLES`` order. That
+    pin, of every table the installed royalesim has a copy of, binds on each of them, so a release
+    whose tables together cross 256 values fails here before a user's pin is refused."""
+    from royalegym.protocol import CARD_TABLES
+    from royalegym.rust_engine import engine_card_table
+
+    engines = {}
+    for table in CARD_TABLES:
+        if engine_card_table(table) == (None, None):
+            continue  # this engine has no copy of the table, and refuses its arm
+        engines[table] = _on_table(table)
+    assert _tables_played() <= set(engines), sorted(engines)
+    pin: list[str] = []
+    for engine in engines.values():
+        pin += [n for n in engine.unit_types() if n not in pin]
+    room = int(np.iinfo(np.uint8).max) + 1
+    assert len(pin) + UNIT_ID_OFFSET <= room, (
+        f"the tables {sorted(engines)} say {len(pin)} unit types together: one pin of them needs "
+        f"{len(pin) + UNIT_ID_OFFSET} unit_ids values and uint8 holds {room}"
+    )
+    for table, engine in engines.items():
+        env = _pinned_env(engine, pin)
+        env.reset(seed=1)
+        assert env.observation_space("blue")["unit_ids"].high.max() == len(pin), table
+        assert env.obs_builder.config()["unit_names"] == pin, table
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_a_pin_past_uint8_is_refused_by_the_pins_size() -> None:
+    """A pin may name more types than the engine says (a superset pin), so the refusal past
+    uint8 counts the pin's names, which are what overflow, with the engine's count beside them.
+    A pin one name shorter binds."""
+    engine = _on_table("client15535")
+    said = engine.unit_types()
+    room = int(np.iinfo(np.uint8).max) + 1
+    fits = [*said, *(f"Planted{i}" for i in range(room - UNIT_ID_OFFSET - len(said)))]
+    env = _pinned_env(engine, fits)
+    env.reset(seed=1)
+    assert env.observation_space("blue")["unit_ids"].high.max() == room - 1
+    over = [*fits, "PlantedOver"]
+    want = (
+        f"unit_ids needs {room + 1} values for {len(over)} unit names (the pin's; the engine "
+        f"says {len(said)}) and uint8 holds {room}"
+    )
+    with pytest.raises(ValueError, match=re.escape(want)):
+        _pinned_env(engine, over)

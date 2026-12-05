@@ -283,8 +283,8 @@ unit's OWN type on each tile, own plane then enemy plane, as `card_ids` lays the
 | refused | an engine that says no vocabulary (MockEngine), and a unit whose type is not said (-1) |
 | aliases | `unit_aliases=` writes a row as its base type when the two are one unit to a player (`obs.SAME_UNIT_ALIASES`: eleven rows, e.g. the Graveyard's skeleton as Skeleton, the Goblins card's goblin as Goblin); the aliased names leave the vocabulary, and `config()` records the map |
 
-**One vocabulary across card tables.** A newer card table can insert unit types, which
-shifts the engine's index of every later one. Pin the names of every table you train on
+**One vocabulary across card tables.** A newer card table, or a newer royalesim on the same
+table, can insert unit types, which shifts the engine's index of every later one. Pin the names of every table you train on
 (`SpatialObsBuilder(unit_names=...)`, appending as tables add types) and each unit keeps
 one id and the observation one `unit_ids_digest` whichever table a battle loads. A pin
 equal to the engine's list numbers units exactly as no pin does. `unit_aliases` may then
@@ -666,10 +666,12 @@ column's own bounds, and signed ones are `[-1, 1]`):
 
 **`entity_buffs [N, 6]`** (uint8, with `unit_buffs`): each row's buff ids, in the same row order
 as `entities`, 0 for an empty slot. An id is 1 + a place in the buff vocabulary: the member names
-of the engine's `buff_kinds()`, sorted. A kind can be a `|` group of buff rows the card table gives
-identical values; it writes the id of whichever member comes first. `buff_names=[...]` pins the
-vocabulary (any order, extra names allowed), and an engine with a member the pin lacks is refused
-by name; the builder's `config()` carries the vocabulary it bound to, so a checkpoint pins it.
+of the engine's `buff_kinds()`, sorted. A kind can be a `|` group of buff rows the engine treats
+alike: the card table gives them identical values and the same death unit, and from royalesim
+0.1.67 every ignore list names all of them or none. It writes the id of whichever member comes
+first. `buff_names=[...]` pins the vocabulary (any order, extra names allowed), and an engine with
+a member the pin lacks is refused by name; the builder's `config()` carries the vocabulary it
+bound to, so a checkpoint pins it.
 The engine keeps at most 4 buffs on a unit; past 6, the least time left is dropped and counted in
 `buffs_dropped[team]`.
 

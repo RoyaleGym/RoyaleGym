@@ -4,8 +4,8 @@ values (royalesim 0.1.53, 11-13).
 ``unit_buffs``: up to ``BUFF_SLOTS`` buffs per unit, the most time left first. Each slot's id is in
 the ``entity_buffs`` key (0: no buff), and its time left / 10 s is an appended column. Ids come
 from the buff vocabulary: the MEMBER names of the engine's ``buff_kinds()`` (a kind can be a '|'
-group of rows the card table gives identical values), sorted, or a ``buff_names`` pin in any
-order. A group writes the id of whichever member comes first in the vocabulary.
+group of rows the engine treats alike), sorted, or a ``buff_names`` pin in any order. A group
+writes the id of whichever member comes first in the vocabulary.
 
 ``unit_extras``: the engine's extra unit values (``protocol.ENTITY_EXTRA_FIELDS``): a spawner's
 clock and the units its wave still has to put down, the dash state and its ticks, the speed and
