@@ -3795,7 +3795,8 @@ The crate itself has no Python dependency and builds alone.</p>
   <code>unit_types_digest()</code> (FNV-1a 64 of the list's JSON) tells two tables' numberings apart.
   <code>buffs</code> names each buff on the entity from the same table: <code>buff_kinds_json()</code> lists every name a
   row can carry, sorted, with <code>buff_kinds_digest()</code> beside it. A name is one buff's row, or the rows
-  the loader merged into one buff because their values are identical, joined by <code>|</code>.
+  the loader merged into one buff because their values are identical, joined by <code>|</code>. Rows that an
+  <code>IgnoreBuff</code> list tells apart (it names one and not the other) are never merged.
   <code>state_json(extra=True)</code> appends <code>ENTITY_EXTRA_FIELDS</code> to every entity row (state.rs
   <code>BattleState::entity_extras</code>, a read): a spawner's clock and wave, the dash state and the ticks to
   the dash or the Mega Knight's blow, the buff speed percents and the river leap. It also gives

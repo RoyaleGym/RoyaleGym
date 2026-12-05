@@ -3533,7 +3533,8 @@ the card actually went down. Ask first with
 <code>check_deploy(team, slot, x, y)</code>, which returns the same reason without playing.</p>
 <p><strong>State.</strong> <code>state_json()</code> returns the whole battle as JSON bytes: towers, units, spells, hands, elixir and the tick.
 <code>spells</code> lists every live spell object, not only spell cards. An evolution's effects, a death bomb, a deploy blow and a
-hero's ability are spells too, each under the card that was played.
+hero's ability are spells too, each under the card that was played. An area the game draws nothing for is left out:
+on the 16.402 and 16.635 tables, the Earthquake's second area, which hits the Teslas, shows as the one Earthquake.
 <code>state_hash()</code> is one number for the whole state. Two runs with the same seed and commands give the same hash.</p>
 <p><strong>Units.</strong> Each unit is a list of values in <code>ENTITY_FIELDS</code> order. <code>card_id</code> is the card that put the unit down, so a
 Witch's Skeletons report the Witch. <code>unit_type</code> is the unit itself: an index into <code>unit_types_json()</code>, a sorted list of
@@ -3541,7 +3542,8 @@ unit names. Every Skeleton has the same <code>unit_type</code>, whichever card m
 built on one card table. <code>unit_types_digest()</code> is a short hash of it, so you can tell when a new table changes the
 numbering. <code>buffs</code> lists what is on the unit as <code>[name, milliseconds left]</code> pairs. <code>buff_kinds_json()</code> lists every name
 a unit can carry under the card table, sorted, and <code>buff_kinds_digest()</code> is its short hash. Some names join several of
-the table's buffs with <code>|</code>, where the table gives them identical values, so split a name on <code>|</code> for the buffs in it.</p>
+the table's buffs with <code>|</code>, where the table gives them identical values, so split a name on <code>|</code> for the buffs in it.
+Two identical buffs that an <code>IgnoreBuff</code> list tells apart (it names one and not the other) stay separate names.</p>
 <p><strong>More per player.</strong> <code>state_json(extra=True)</code> adds three player fields. <code>queue</code> lists the draw queue in order.
 <code>ability_uids</code> gives the live carrier's UID for each ability button, or null when there is no carrier.
 <code>hand_plays</code> gives <code>[record_name, form]</code> for each hand slot: the record the slot would play, such as
@@ -3557,12 +3559,17 @@ Without it the rows are exactly as before. They are:
   with no buff, 0 frozen). A charge is not a buff and is in <code>charge</code>.
 - <code>jumping</code>: 1 while the unit leaps over the river.</p>
 <p><strong>Progress.</strong> <code>progress_json()</code> returns JSON text with the progress of what is under way: <code>projectiles</code>, <code>spells</code> and
-<code>entities</code>, each in <code>state_json()</code>'s order for that key, so row k of one is row k of the other. Every shot and spell
-object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code>, its projectile <code>row</code>, <code>ticks_flown</code>, <code>total_ticks</code> and
-its height <code>z</code>; a spell object gives <code>left_ticks</code> until it ends; a unit gives the deploy time it came out with and, mid
-river-jump or dash, the ticks into it and left of it. The height follows an arc law measured for three firers only
-(the Princess Tower, the Ice Wizard and the Cannon), so for other shots it is an estimate. <code>cycle_queue(team)</code> lists a
-side's cycle queue as card ids, front first. Neither changes the battle or its hash.</p>
+<code>entities</code>, each in <code>state_json()</code>'s order for that key, so row k of one is row k of the other, and <code>areas</code>. Every shot
+and spell object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code>, its projectile <code>row</code>, <code>ticks_flown</code>,
+<code>total_ticks</code>, its height <code>z</code>, the shot it was made from (<code>parent_uid</code>: a chain hop's, a spark's rocket) and its place
+in a chain (<code>hop</code>). A spell object gives its <code>row</code>, including the areas a unit or a hero's ability puts down where the
+card table names them, and <code>left_ticks</code> until it ends. A unit gives the deploy time it came out with and, mid
+river-jump or dash, the ticks into it and left of it; a unit the Hero Giant has thrown gives the tick and the point it
+lands on (<code>thrown</code>). <code>areas</code> lists what the engine runs without a spell object: the Evo Tesla's ring, the Evo Electro
+Giant's pulse, the Evo Baby Dragon's wind and the Hero Knight's taunt, each with its row, owner, centre, reach and the
+ticks it has left. The height follows an arc law measured for three firers only (the Princess Tower, the Ice Wizard and
+the Cannon), so for other shots it is an estimate. <code>cycle_queue(team)</code> lists a side's cycle queue as card ids, front
+first. Neither changes the battle or its hash.</p>
 <p><strong>Saving.</strong> <code>save()</code> returns bytes, and <code>load(blob)</code> restores them into a Battle with the same cards. A save made on
 another card table raises ValueError naming both tables and the override that loads it. A save made by RoyaleSim 0.1.64
 or older with no table chosen ran the 15.535.29 table, so it loads in a Battle built with

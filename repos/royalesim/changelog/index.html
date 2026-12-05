@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0167-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.67 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0166-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4052,6 +4063,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0167-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.67 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0166-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4816,6 +4838,37 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0167-2026-12-04">0.1.67 (2026-12-04)<a class="headerlink" href="#0167-2026-12-04" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>Battle.progress_json()</code> gains an <code>areas</code> list: what the engine runs without a spell object (the Evo Tesla's ring,
+  the Evo Electro Giant's pulse, the Evo Baby Dragon's wind and the Hero Knight's taunt), each with its <code>kind</code>, area
+  <code>row</code>, <code>owner_uid</code>, <code>team</code>, centre <code>x</code> and <code>y</code>, <code>made_tick</code>, reach (<code>radius</code>, or a wind's <code>half_w</code> and <code>half_h</code>) and
+  <code>left_ticks</code>. A shot also carries <code>parent_uid</code>, the shot it was made from (a chain hop's last shot, a spark's
+  rocket), and <code>hop</code>, its place in a chain. A spell object's <code>row</code> also names the areas a unit's hit, its evolution or
+  a hero's ability puts down where the card table names them (the Battle Healer's heal, the Evo Valkyrie's tornado,
+  the Hero Wizard's landing). A unit the Hero Giant has thrown carries <code>thrown</code>: the tick it lands and where.</li>
+<li>A battle saved while the Hero Bowler is in its siege, or while the Hero Wizard is in the air, loads again:
+  <code>Battle.load</code> refused it as an inconsistent snapshot.</li>
+<li>The Hero Bowler's siege shells splash their own radius, 2000, not the 1800 of his boulder. The 16.635 and 17.456
+  tables move to <code>"cards-160635007-20261103.2"</code> and <code>"cards-172612006.3"</code>, so a save made on either by 0.1.66 is
+  refused: its card data changed.</li>
+<li>A save made by 0.1.66 on the 15.535 or the 16.402 table is refused too: each card the engine loads now carries its
+  splash shot's own layers and pushback, so the card data a save is checked against changed.</li>
+<li>The Evo Lumberjack plays on the 17.456 table (<code>client_arms("17.456")</code>), where it never loaded before: the Barbarian
+  King's rage buff is now a buff of its own, apart from the Rage its ghost ignores. On that table only (the other
+  tables' lists and catalogues are unchanged):</li>
+<li><code>catalogue_json()</code> gives the Lumberjack an <code>evo_cycle</code> of 2.</li>
+<li><code>unit_types()</code> gains <code>RageBarbarianEvoGhost</code> and <code>RageBarbarian_EV1</code>, so every unit type after them in the sorted
+    list moves up two (<code>unit_types_digest</code> names the list).</li>
+<li><code>buff_kinds_json()</code> lists <code>BarbarianKing_Rage_Buff</code> and <code>Rage</code> as two names where it listed
+    <code>BarbarianKing_Rage_Buff|Rage</code>: a unit in a Rage spell or in the Lumberjack's rage carries <code>Rage</code>, and only a
+    King raged by his quest carries <code>BarbarianKing_Rage_Buff</code>. The joined name that starts
+    <code>BossBandit_ability_buff|</code> gains the ghost's <code>RageBarbarianEvoGhostForeverInvisibleBuff</code> as a member.</li>
+<li>A RoyaleGym <code>unit_names</code> or <code>buff_names</code> pin made on this table by an earlier release is refused until it
+    appends the new names (<code>RageBarbarianEvoGhost</code>, <code>RageBarbarian_EV1</code>,
+    <code>RageBarbarianEvoGhostForeverInvisibleBuff</code>). A unit in a Rage then gets <code>Rage</code>'s <code>entity_buffs</code> id, not the
+    King's buff's.</li>
+</ul>
 <h2 id="0166-2026-12-04">0.1.66 (2026-12-04)<a class="headerlink" href="#0166-2026-12-04" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>Battle.progress_json()</code> returns, as JSON text, the progress of what is under way, with no save:
