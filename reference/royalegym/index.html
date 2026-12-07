@@ -1899,6 +1899,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#royalegym.obs.MatchMemory.see_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;see_units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#royalegym.obs.MatchMemory.start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6766,6 +6777,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#royalegym.obs.MatchMemory.see_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;see_units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#royalegym.obs.MatchMemory.start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10827,11 +10849,11 @@ change before it (royalesim 0.1.60's match.DELAYED_PLAY_HAND = client16635_cycle
 cycles a delayed play's card at its touch). The own cycle still follows the own hand.</p>
 <p>AND A PRESS. An ability press (a hero's, a champion's) is paid from the bar and changes
 no hand slot, so it is read from the side's <code>abilities</code> rows instead, which name the
-same public event: a hero's charge turns spent, or a champion's button goes dark while
-he still stands (<code>presses_seen</code>). It costs the row's price, dated like a play, and
-is no play: the cycle, the last play a Mirror copies and the play counts stay as they
-were. Uncharged, one enemy Golden Knight press left the count 1000 high for the rest of
-the match (found by the docs session, 2026-09-29).</p>
+same public event: a charge turns spent, or a champion's button goes dark while it stands
+and no unit of its card left the board (<code>presses_seen</code>). It costs the row's price, dated
+like a play, and is no play: the cycle, the last play a Mirror copies and the play counts
+stay as they were. Uncharged, one enemy Golden Knight press left the count 1000 high for
+the rest of the match (found by the docs session, 2026-09-29).</p>
 <p>AND THE ELIXIR THE BOARD PAYS, when asked (<code>count_income</code>, which
 <code>SpatialObsBuilder(elixir_income=True)</code> calls). An Elixir Collector pays its side one elixir
 every so often and one more when it dies; each piece of an Elixir Golem pays the OTHER side
@@ -10929,6 +10951,24 @@ whose death pays: [uid, team, unit type]).</p>
     <div class="doc doc-contents ">
 
         <p>Start of a match: everything forgotten, the two bars read once.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="royalegym.obs.MatchMemory.see_units" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">see_units</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">team</span><span class="p">)</span></code>
+
+<a href="#royalegym.obs.MatchMemory.see_units" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Take each side's units on the board from <code>state</code> (<code>units</code>), as the last seen.</p>
 
 
     </div>
@@ -11271,17 +11311,24 @@ saw this step (<code>MatchMemory.foe_recent</code>). A play that puts down no un
 as basic. <code>see</code> must follow <code>MatchMemory.observe</code> on the same state.</p>
 <p>A MIRROR's copy reports the card it copied (its units' card id is the copied card's), so a
 Mirror play's form is read off the units of the card it copies: its side's last play that
-was not a Mirror. Where the Mirror takes an evolution slot (royalesim 0.1.61's November
-16.635 table: Mirror Evolution, the Mirror's evo_cycle 2), its charged play puts down the
-copied card's evolution, and the charge is spent whether or not that card has one. A Mirror
-play is read as evolved only where it can be charged, its count of plays at its cycle, so an
-evolved unit of the copied card that an earlier evolved play spawns on the Mirror's step (an
-Evo Skeletons' copy) does not count; once the Mirror has shown an evolved copy, the count
-decides, as for any card. A Mirror play never moves the copied card's own count (a charged
-Mirror plays the evolution of a card from any slot). Its units still carry that card's id, so
-an evolved copy's units, or units they spawn, that are new on a step where the enemy plays
-that card itself make that play read as evolved, as an earlier evolved play's summons do
-before the card has shown its evolution.</p>
+was not a Mirror. Where the Mirror takes an evolution slot (Mirror Evolution, the Mirror's
+evo_cycle 2: royalesim 0.1.61's November 16.635 table, and the 17.456 table), its charged
+play puts down the copied card's evolution, and the charge is spent whether or not that card
+has one. A Mirror play is read as evolved only where it can be charged, its count of plays
+at its cycle, so an evolved unit of the copied card that an earlier evolved play spawns on
+the Mirror's step (an Evo Skeletons' copy) does not count; once the Mirror has shown an
+evolved copy, the count decides, as for any card. A Mirror play never moves the copied
+card's own count (a charged Mirror plays the evolution of a card from any slot). Its units
+still carry that card's id, so an evolved copy's units, or units they spawn, that are new on
+a step where the enemy plays that card itself make that play read as evolved, as an earlier
+evolved play's summons do before the card has shown its evolution. Such units can come well
+after the copy: an Evo Skeletons copy's own copies, an Evo Skeleton Army copy's spectral
+Skeletons, an Evo Royal Ghost copy's summons, an Evo Battle Ram copy's Barbarians, an Evo
+Wall Breaker copy's minis, an Evo Goblin Cage copy's Brawler, an Evo Goblin Drill copy's
+surfaced Drill, an Evo Goblin Barrel copy's decoys, and an Evo Lumberjack copy's ghost, which
+appears 12 ticks after the evolved Lumberjack dies. The reader does not skip these later
+units, because an evolved play whose own unit dies inside a long step can leave only such a
+unit (its ghost) on the step it was played.</p>
 
 
 
@@ -12228,10 +12275,15 @@ enemy's plays it watched.</p>
     <div class="doc doc-contents ">
 
         <p>The costs of the ability presses one side made between two observations of its
-<code>abilities</code> rows, button by button: a hero's charge turning spent, or a champion's
-button going dark while a unit of its card still stands (<code>standing</code>: the card ids of
-that side's units on the board). A button gone dark with its unit gone is a death, not a
-press. See <code>MatchMemory</code>.</p>
+<code>abilities</code> rows, button by button: a charge turning spent (a hero's, and from royalesim
+0.1.68 every champion's last), or a champion's button going dark while the champion still
+stands (the Boss Bandit's first press, whose charge comes back). <code>standing</code>: the
+champions' card ids of that side's units on the board of which no unit but a Clone's copy
+left it between the two observations (<code>MatchMemory.observe</code>). A button gone dark with a
+unit of its card gone is a death, not a press: an evolved Archer Queen's Rangers carry her
+card and can outlive her. A hero's button also goes dark unpressed (its Tomb's or its
+Flag's window closing, its Warp with no pick), so a hero is never in <code>standing</code>: its
+press turns its charge spent. See <code>MatchMemory</code>.</p>
 
 
     </div>
@@ -12482,8 +12534,9 @@ alone: <code>available</code> and <code>cost</code> are not on a player's screen
 hero no row names is refused rather than guessed. Module-level so a test can plant a defect.</p>
 <p><code>champions</code>: the card ids the catalogue calls champions (<code>CardInfo.champion</code>). Their
 units are skipped: royalesim up to 0.1.19 sets <code>STATUS_HERO</code> on a champion's unit too,
-and a champion is not a hero form (its row is never spent, so an enemy champion would sit
-in <code>enemy_hero_unspent</code> for its whole life).</p>
+and a champion is not a hero form (before royalesim 0.1.68 a Golden Knight's row never read
+spent, and a Boss Bandit's reads spent only from her second press, so either would sit in
+<code>enemy_hero_unspent</code> long after using its ability).</p>
 
 
     </div>
@@ -12503,7 +12556,7 @@ in <code>enemy_hero_unspent</code> for its whole life).</p>
 
         <p>float32 [18, tiles_y, tiles_x], seen by <code>team</code>: <code>STATUS_SPATIAL_CHANNELS</code>.</p>
 <p>Counted on the centre tile like <code>entity_channels</code>: shield hp summed as an integer and
-scaled once by <code>HP_SCALE</code>, raged and slowed units counted (<code>RAGE_BUFF</code>, <code>SLOW_BUFF</code>),
+scaled once by <code>HP_SCALE</code>, raged and slowed units counted (<code>RAGE_BUFFS</code>, <code>SLOW_BUFFS</code>),
 units whose <code>target_uid</code> is a crown tower's uid (a locked unit ignores a building put
 down to pull it) or another building's, each side's strongest unit's hp fraction (the
 largest max hp, ties to the lowest uid, so a function of the entity set), and units with
@@ -12696,8 +12749,9 @@ applied to them. Two observations whose digests differ number their units differ
     <div class="doc doc-contents ">
 
         <p>The <code>entity_buffs</code> vocabulary, and the id each of the engine's buff kinds writes.</p>
-<p><code>kinds</code>: the engine's <code>buff_kinds()</code>. A kind can be a '|' group of buff rows the card
-table gives identical values, so the vocabulary holds MEMBERS, one name per buff row: the
+<p><code>kinds</code>: the engine's <code>buff_kinds()</code>. A kind can be a '|' group of buff rows the engine
+treats alike (identical values and death unit in the card table, and from royalesim 0.1.67
+named alike by every ignore list), so the vocabulary holds MEMBERS, one name per buff row: the
 members sorted, or <code>pinned</code> (<code>EntityListObsBuilder(buff_names=...)</code>), which may hold more
 names, in any order. A kind's id is 1 + the vocabulary place of whichever of its members
 comes first there (0 is "no buff"), so a pin stays valid when a later card table groups
@@ -15195,8 +15249,9 @@ royalesim 0.1.17 on). None from an engine that does not say unit types.</p>
 
         <p>The buff-kind vocabulary: every name an <code>EntityState.buffs</code> entry can carry under the
 loaded card table, sorted (<code>Battle.buff_kinds_json</code>, royalesim 0.1.53 on). A name can be
-a '|' group of buff rows the table gives identical values: split it for the rows. None
-from an engine that does not say.</p>
+a '|' group of buff rows the engine treats alike (identical values and death unit in the
+table, and from royalesim 0.1.67 named alike by every ignore list): split it for the rows.
+None from an engine that does not say.</p>
 
 
     </div>

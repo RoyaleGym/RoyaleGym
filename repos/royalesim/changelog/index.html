@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0168-2026-12-07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.68 (2026-12-07)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0167-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4063,6 +4074,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0168-2026-12-07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.68 (2026-12-07)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0167-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4838,6 +4860,29 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0168-2026-12-07">0.1.68 (2026-12-07)<a class="headerlink" href="#0168-2026-12-07" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A new card table for Season 90 (2026-12-07): the 17.456 client's, with the content live at the season's switch
+  (17.456.261209; the season's balance changes are not in the client yet, and will come as this table's next version)
+  and what that content releases for the season. <code>calibration_overrides=royalesim.client_arms("17.456-20261207")</code> runs it (<code>cards.CARD_TABLE =
+  "client172612006_20261207"</code> with <code>status.BUFF_PULSE_AMOUNT = "per_pulse"</code>); <code>card_table()</code> on it returns
+  <code>"cards-172612006-20261207.1"</code>. Every card keeps its 17.456 id, and a card new to that content comes after them.
+  Like the 17.456 table, it raises ValueError at <code>reset</code> under any other pulse arm.</li>
+<li>On that table alone the Archer Queen has an evolution: <code>reset(..., forms=)</code> may mark her 1 (the Evo Archer Queen, whose
+  play puts her down with two Rangers and whose button cloaks all three; the timings are read off its rows, not
+  measured). The catalogue's <code>evo_cycle</code> for her is 1 there. A deck with an evolved champion holds at most one more
+  evolution, hero or champion on that table: a deck with two raises ValueError at <code>reset</code>, naming
+  <code>EVO_CHAMPION_SLOT_TRANSFORM_ENABLED</code>. Its <code>unit_types_json</code> gains <code>ArcherQueen_EV1</code> and <code>ArcherQueen_EV1_Ranger</code>, so
+  the ids of the unit types after <code>ArcherQueen</code> move by two on that table.</li>
+<li>The Golden Knight's ability row (<code>state_json</code> players' <code>abilities</code>, <code>ability_buttons</code>) now reads <code>spent</code> from the
+  press on, and a second press is refused as <code>AbilitySpent</code>, as every one-charge champion's is. It read not spent and
+  <code>AbilityNotReady</code> forever, though his charge never comes back under the shipped <code>combat.DASH_CHAIN_COOLDOWN =
+  "none"</code>. Every champion has one charge but the Boss Bandit, whose two come back one at a time, so <code>cooldown_ticks</code>
+  is non-zero for his button only. Battles play and hash as before.</li>
+<li>Nothing else changes: <code>client_arms("17.456")</code> and every <code>"17.456.&lt;build&gt;"</code> still run the <code>"client172612006"</code> table
+  (<code>"cards-172612006.3"</code>), and the other tables, the default and saves are as in 0.1.67. The error for an unknown
+  client now also names <code>"17.456-20261207"</code>.</li>
+</ul>
 <h2 id="0167-2026-12-04">0.1.67 (2026-12-04)<a class="headerlink" href="#0167-2026-12-04" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>Battle.progress_json()</code> gains an <code>areas</code> list: what the engine runs without a spell object (the Evo Tesla's ring,

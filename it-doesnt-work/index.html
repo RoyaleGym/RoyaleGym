@@ -4625,17 +4625,17 @@ the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
 older, and 0.1.65 refuses more: <a href="#was-removed-in-royalesim-0162-or-0165">the next message</a>
 says why. royalesim 0.1.64 changed the card data, and 0.1.67 changed it on every table, so
-save your banks again on 0.1.67. From
+save your banks again on 0.1.67 or newer: a bank saved on 0.1.67 loads on 0.1.68. From
 royalesim 0.1.65 a save also loads only on the card table it ran:
 <a href="#snapshot-was-saved-on-card-table-client15535"><code>snapshot was saved on card table</code></a> explains it.</p>
 <h3 id="was-removed-in-royalesim-0162-or-0165"><code>... was removed in RoyaleSim 0.1.62</code> or <code>0.1.65</code><a class="headerlink" href="#was-removed-in-royalesim-0162-or-0165" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ValueError: snapshot: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>ValueError: the overridden ledger does not load: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635"
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635", "17.456", "17.456-20261207"
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>ValueError: snapshot: pathfinding.ICE_CUBE_REPLAN = client16635_ground_replan was removed in RoyaleSim 0.1.65 (client 16.635's own battles refuted it): the value that remains is client16635_occluder_box; this release cannot restore a battle that ran it, so make the save again with this release
 <a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>ValueError: the overridden ledger does not load: cards.CARD_TABLE = client160402017_20261019 was removed in RoyaleSim 0.1.65 (it was the 16.402 client's card table; the engine models client 16.635 only): the value that remains is client160635007_20261103, the current client's table (name it instead, or leave cards.CARD_TABLE out)
 </code></pre></div>
-<p>From royalesim 0.1.62 the engine plays only game version 16.635's rules. The settings that only
+<p>From royalesim 0.1.62 the engine plays no game version older than 16.635. The settings that only
 older versions used are gone, and 0.1.65 removed a few more, with the 16.402 client's two card
 tables from October (<code>client160402017_20261006</code> and <code>client160402017_20261019</code>).</p>
 <ul>
@@ -4648,7 +4648,9 @@ tables from October (<code>client160402017_20261006</code> and <code>client16040
   card table that is the 16.635 one, which is also the default, so you can leave
   <code>cards.CARD_TABLE</code> out.</li>
 <li><strong><code>client "15.535.29"</code></strong> (or <code>"16.402"</code>) means your code asks for an older game version with
-  <code>make_env(client=...)</code>. Leave <code>client</code> out: 16.635 is the only version left.</li>
+  <code>make_env(client=...)</code>. Leave <code>client</code> out to play 16.635, or name a version the message
+  lists: <code>"17.456"</code> plays the 17.456 card table, and <code>"17.456-20261207"</code> (from royalesim 0.1.68)
+  the Season 90 table, which adds the Evo Archer Queen.</li>
 </ul>
 <h3 id="snapshot-was-saved-on-card-table-client15535"><code>snapshot was saved on card table client15535 ...</code><a class="headerlink" href="#snapshot-was-saved-on-card-table-client15535" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>ValueError: snapshot was saved on card table client15535 (cards-15535.1) (the 15.535.29 table: every save made by RoyaleSim 0.1.64 or older with no cards.CARD_TABLE chosen ran it), and this Battle runs card table client160635007_20261103 (cards-160635007-20261103.2): a save is restored only on the table it ran. To load it, build the Battle with calibration_overrides={"cards.CARD_TABLE": "\"client15535\""}
@@ -4670,7 +4672,11 @@ only on the table it was saved on. Saves made before that, with no table chosen,
 it again.
 - It works the other way too: a bank saved on the 16.635 table doesn't load into an engine on
   <code>client15535</code>. If it was saved on 0.1.67 or newer, the message names the 16.635 table's
-  override.</p>
+  override.
+- The Season 90 table is a table of its own too: a bank saved under <code>make_env(client="17.456")</code>
+  doesn't load under <code>client="17.456-20261207"</code>, or the other way round. The message names
+  <code>royalesim.client_arms(...)</code> with the client the bank was saved under (<code>"17.456"</code> or
+  <code>"17.456-20261207"</code>); in RoyaleGym that is <code>make_env(client=...)</code> with the same name.</p>
 </li>
 </ul>
 <h3 id="the-saved-memory-never-tracked-it"><code>the saved memory never tracked it</code><a class="headerlink" href="#the-saved-memory-never-tracked-it" title="Permanent link">&para;</a></h3>
