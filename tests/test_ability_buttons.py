@@ -46,6 +46,7 @@ from royalegym.rust_engine import (
     client_overrides,
     core_available,
 )
+from royalegym.state_mutator import EVENT_CARDS
 from royalegym.viser import player_dict
 
 needs_heroes = pytest.mark.skipif(
@@ -511,7 +512,10 @@ def test_beside_an_evolved_archer_queen_a_deck_holds_one_more_special_card():
     cards = eng.cards()
     ids = {c.name: c.card_id for c in cards}
     evolving = [c.name for c in cards if c.evo_cycle and not c.champion][:2]
-    plain = [c.name for c in cards if not c.evo_cycle and not c.champion and c.cost][:5]
+    plain = [
+        c.name for c in cards
+        if not c.evo_cycle and not c.champion and c.name not in EVENT_CARDS
+    ][:5]
     deck = [ids[n] for n in ("ArcherQueen", *evolving, *plain)]
     assert len(set(deck)) == 8, (evolving, plain)
 
