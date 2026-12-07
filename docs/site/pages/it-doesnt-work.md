@@ -257,7 +257,7 @@ the card data and the elixir rules stay the same: one saved on royalesim 0.1.45 
 0.1.61 if they use the 16.635 card table. royalesim 0.1.62 refuses every save from 0.1.61 or
 older, and 0.1.65 refuses more: [the next message](#was-removed-in-royalesim-0162-or-0165)
 says why. royalesim 0.1.64 changed the card data, and 0.1.67 changed it on every table, so
-save your banks again on 0.1.67. From
+save your banks again on 0.1.67 or newer: a bank saved on 0.1.67 loads on 0.1.68. From
 royalesim 0.1.65 a save also loads only on the card table it ran:
 [`snapshot was saved on card table`](#snapshot-was-saved-on-card-table-client15535) explains it.
 
@@ -266,7 +266,7 @@ royalesim 0.1.65 a save also loads only on the card table it ran:
 ```text
 ValueError: snapshot: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
 ValueError: the overridden ledger does not load: targeting.TAUNT_ENDS_WAIT = waits was removed in RoyaleSim 0.1.62 (it ran an older client's mechanics; the engine models client 16.635 only): the value that remains is client16402_taunt_ends_wait
-ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635"
+ValueError: client "15.535.29": its own mechanics were removed in RoyaleSim 0.1.62; the known clients are "16.635", "17.456", "17.456-20261207"
 ValueError: snapshot: pathfinding.ICE_CUBE_REPLAN = client16635_ground_replan was removed in RoyaleSim 0.1.65 (client 16.635's own battles refuted it): the value that remains is client16635_occluder_box; this release cannot restore a battle that ran it, so make the save again with this release
 ValueError: the overridden ledger does not load: cards.CARD_TABLE = client160402017_20261019 was removed in RoyaleSim 0.1.65 (it was the 16.402 client's card table; the engine models client 16.635 only): the value that remains is client160635007_20261103, the current client's table (name it instead, or leave cards.CARD_TABLE out)
 ```
@@ -284,7 +284,9 @@ tables from October (`client160402017_20261006` and `client160402017_20261019`).
   card table that is the 16.635 one, which is also the default, so you can leave
   `cards.CARD_TABLE` out.
 - **`client "15.535.29"`** (or `"16.402"`) means your code asks for an older game version with
-  `make_env(client=...)`. Leave `client` out: 16.635 is the only version left.
+  `make_env(client=...)`. Leave `client` out to play 16.635, or name a version the message
+  lists: `"17.456"` plays the 17.456 card table, and `"17.456-20261207"` (from royalesim 0.1.68)
+  the Season 90 table, which adds the Evo Archer Queen.
 
 ### `snapshot was saved on card table client15535 ...`
 
@@ -312,6 +314,10 @@ only on the table it was saved on. Saves made before that, with no table chosen,
 - It works the other way too: a bank saved on the 16.635 table doesn't load into an engine on
   `client15535`. If it was saved on 0.1.67 or newer, the message names the 16.635 table's
   override.
+- The Season 90 table is a table of its own too: a bank saved under `make_env(client="17.456")`
+  doesn't load under `client="17.456-20261207"`, or the other way round. The message names
+  `royalesim.client_arms(...)` with the version the bank was saved on; in RoyaleGym that is
+  `make_env(client=...)` with the same version.
 
 ### `the saved memory never tracked it`
 
