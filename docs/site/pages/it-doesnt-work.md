@@ -271,7 +271,7 @@ ValueError: snapshot: pathfinding.ICE_CUBE_REPLAN = client16635_ground_replan wa
 ValueError: the overridden ledger does not load: cards.CARD_TABLE = client160402017_20261019 was removed in RoyaleSim 0.1.65 (it was the 16.402 client's card table; the engine models client 16.635 only): the value that remains is client160635007_20261103, the current client's table (name it instead, or leave cards.CARD_TABLE out)
 ```
 
-From royalesim 0.1.62 the engine plays only game version 16.635's rules. The settings that only
+From royalesim 0.1.62 the engine plays no game version older than 16.635. The settings that only
 older versions used are gone, and 0.1.65 removed a few more, with the 16.402 client's two card
 tables from October (`client160402017_20261006` and `client160402017_20261019`).
 
@@ -316,8 +316,8 @@ only on the table it was saved on. Saves made before that, with no table chosen,
   override.
 - The Season 90 table is a table of its own too: a bank saved under `make_env(client="17.456")`
   doesn't load under `client="17.456-20261207"`, or the other way round. The message names
-  `royalesim.client_arms(...)` with the version the bank was saved on; in RoyaleGym that is
-  `make_env(client=...)` with the same version.
+  `royalesim.client_arms(...)` with the client the bank was saved under (`"17.456"` or
+  `"17.456-20261207"`); in RoyaleGym that is `make_env(client=...)` with the same name.
 
 ### `the saved memory never tracked it`
 

@@ -122,7 +122,9 @@ The cards you can play in their evolved form (`1` in `forms`), and in their hero
 on the default (16.635) card table and the same engine build as the card list below. Every
 champion's ability works too. On the older 15.535 table (`cards.CARD_TABLE = "client15535"`)
 the Hero Ice Wizard, the Hero Electro Wizard, the Evo Giant, the Evo Electro Giant and the Evo
-Mirror don't load.
+Mirror don't load. On the Season 90 table (`make_env(client="17.456-20261207")`, from royalesim
+0.1.68) the Archer Queen evolves too, and a deck with an evolved champion holds at most one more
+evolution, hero or champion.
 
 **Evolutions (45):** `AngryBarbarians`, `Archer`, `AxeMan`, `BabyDragon`, `Barbarians`, `Bats`, `BattleRam`, `BlowdartGoblin`, `Bomber`, `Cannon`, `ElectroDragon`, `ElectroGiant`, `Firecracker`, `FirespiritHut`, `Ghost`, `Giant`, `GoblinBarrel`, `GoblinCage`, `GoblinDrill`, `GoblinGiant`, `Hunter`, `IceSpirits`, `InfernoDragon`, `Knight`, `MegaKnight`, `MinionHorde`, `Mirror`, `Mortar`, `Musketeer`, `Pekka`, `Princess`, `RageBarbarian`, `RoyalGiant`, `RoyalHogs`, `RoyalRecruits`, `SkeletonArmy`, `SkeletonBalloon`, `Skeletons`, `Snowball`, `Tesla`, `Valkyrie`, `Wallbreakers`, `Witch`, `Wizard`, `Zap`
 
