@@ -688,8 +688,9 @@ def _royalesim_version() -> tuple[int, ...]:
 #: The unit types a client card table says beyond the 15.535 table's (client15535, the default until
 #: royalesim 0.1.65), in the engine's order (CHANGELOG.md names them): the 16.635 table (royalesim
 #: 0.1.43, the default since 0.1.65), which says the Evo Giant's own type since royalesim 0.1.44,
-#: and the 17.456 table (royalesim 0.1.65, ``client_overrides("17.456")``), which adds the
-#: Barbarian King.
+#: the 17.456 table (royalesim 0.1.65, ``client_overrides("17.456")``), which adds the
+#: Barbarian King, and its Season 90 table (royalesim 0.1.68,
+#: ``client_overrides("17.456-20261207")``), which adds the Evo Archer Queen's two types too.
 TABLE_EXTRA_UNITS = {
     "client160635007_20261103": [
         "BarrelGoblin", "ElectroGiant_EV1", "Giant_EV1", "IceWizardHero", "IceWizardHero_IceCube",
@@ -697,6 +698,11 @@ TABLE_EXTRA_UNITS = {
     "client172612006": [
         "BarbarianKing", "BarrelGoblin", "ElectroGiant_EV1", "ElectroWizardHero", "Giant_EV1",
         "IceWizardHero", "IceWizardHero_IceCube",
+    ],
+    "client172612006_20261207": [
+        "ArcherQueen_EV1", "ArcherQueen_EV1_Ranger", "BarbarianKing", "BarrelGoblin",
+        "ElectroGiant_EV1", "ElectroWizardHero", "Giant_EV1", "IceWizardHero",
+        "IceWizardHero_IceCube",
     ],
 }
 #: Unit types a later royalesim adds to a table, by the release that adds them: royalesim 0.1.53
@@ -708,6 +714,7 @@ TABLE_UNITS_ADDED = {
 TABLE_LACKS_UNITS = {
     "client160635007_20261103": ["SantaPresent"],
     "client172612006": ["SantaPresent"],
+    "client172612006_20261207": ["SantaPresent"],
 }
 #: The 15.535 table's unit types a table lacked until a royalesim release, by that release:
 #: royalesim 0.1.67 plays the Evo Lumberjack on the 17.456 table, and its rage ghost and its
@@ -719,10 +726,10 @@ TABLE_LACKED_UNTIL = {
 #: The release that first plays a table newer than this package's oldest royalesim (0.1.64). An
 #: older royalesim refuses the table, which is what the tests expect of it there. (Read from
 #: royalesim's CHANGELOG: the tests were run on 0.1.64, 0.1.66 and 0.1.67, not on 0.1.65.)
-TABLE_SINCE = {"client172612006": (0, 1, 65)}
+TABLE_SINCE = {"client172612006": (0, 1, 65), "client172612006_20261207": (0, 1, 68)}
 #: The client whose ``client_overrides`` a table needs beside ``cards.CARD_TABLE``: the 17.456
 #: table's buffs give their values per hit, which only status.BUFF_PULSE_AMOUNT per_pulse reads.
-TABLE_CLIENT = {"client172612006": "17.456"}
+TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456-20261207"}
 #: The arms of a client's ``client_overrides`` that hold no value table.
 CLIENT_ARMS_WITHOUT_VALUES = {"cards.CARD_TABLE", "status.BUFF_PULSE_AMOUNT"}
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
@@ -734,6 +741,7 @@ TABLE_UNIT_DIGESTS = {
     "client15535": {(0, 1, 64): "cd28b38c15a42542"},
     "client160635007_20261103": {(0, 1, 64): "2d172507a9bc0e16"},
     "client172612006": {(0, 1, 65): "66aa7bbc1de270c8", (0, 1, 67): "e1facdf768d2010e"},
+    "client172612006_20261207": {(0, 1, 68): "0c5935c9d1cb099d"},
 }
 
 
@@ -885,6 +893,37 @@ def test_on_the_17456_table_the_lumberjack_evolves_and_a_pin_without_its_types_i
     assert lumberjack.evo_cycle == 2, lumberjack
     missing = [n for n in engine.unit_types() if n not in earlier]
     assert missing == TABLE_LACKED_UNTIL[table][(0, 1, 67)]
+    with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}") + ".*append"):
+        _pinned_env(engine, earlier)
+    _pinned_env(engine, [*earlier, *missing]).reset(seed=1)
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_on_the_season_90_table_the_archer_queen_evolves_and_a_pin_without_her_types_is_refused():
+    """royalesim 0.1.68's Season 90 table (``client_overrides("17.456-20261207")``) gives the
+    Archer Queen, a champion, her evolution: her evolved form and its Rangers become unit types
+    there, right after ArcherQueen by name, so every later engine index moves by two. The 17.456
+    table keeps her with no evolution and its list does not move. A pin of the 17.456 table's
+    vocabulary lacks the two types on the new table and is refused by name until it appends
+    them. Before 0.1.68 the new table is refused."""
+    table = "client172612006_20261207"
+    if not _plays(table):
+        _refuses(table)
+        return
+    engine = _on_table(table)
+    queen = next(c for c in engine.cards() if c.name == "ArcherQueen")
+    assert queen.champion, queen
+    assert queen.evo_cycle == 1, queen
+    plain = _on_table("client172612006")
+    assert next(c for c in plain.cards() if c.name == "ArcherQueen").evo_cycle == 0
+    earlier = plain.unit_types()
+    assert unit_ids_digest(earlier, None) == _stated_digest("client172612006"), len(earlier)
+    said = engine.unit_types()
+    missing = [n for n in said if n not in earlier]
+    assert missing == ["ArcherQueen_EV1", "ArcherQueen_EV1_Ranger"]
+    assert [n for n in earlier if n not in said] == []
+    at = said.index("ArcherQueen")
+    assert said[at + 1 : at + 3] == missing
     with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}") + ".*append"):
         _pinned_env(engine, earlier)
     _pinned_env(engine, [*earlier, *missing]).reset(seed=1)

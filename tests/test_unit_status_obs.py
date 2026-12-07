@@ -227,7 +227,7 @@ def _engine_on(arm: str) -> RustEngine:
     try:
         return RustEngine(calibration_overrides={"cards.CARD_TABLE": arm})
     except ValueError:
-        for client in ("17.456",):
+        for client in ("17.456", "17.456-20261207"):
             with contextlib.suppress(ValueError):  # an engine without that client
                 overrides = client_overrides(client)
                 if overrides.get("cards.CARD_TABLE") == arm:
@@ -269,8 +269,8 @@ def test_every_buff_with_a_familys_effect_is_in_the_family():
         named |= members & (RAGE_BUFFS | SLOW_BUFFS)
     assert {"client15535", "client160635007_20261103"} <= set(read), read
     unread = (RAGE_BUFFS | SLOW_BUFFS) - named
-    if "client172612006" not in read:
-        unread -= {"BarbarianKing_Rage_Buff"}  # the 17.456 table's
+    if not {"client172612006", "client172612006_20261207"} & set(read):
+        unread -= {"BarbarianKing_Rage_Buff"}  # the 17.456 tables'
     assert not unread, f"family names no table this engine has can put on a unit: {unread}"
 
 

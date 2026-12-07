@@ -347,9 +347,9 @@ class DeployStatus(enum.IntEnum):
     # refuses to construct against an engine exporting a reason name missing here.
     NOTHING_TO_MIRROR = 13
     # An ability button (HERO-SPEC, RoyaleSim's hero build): no living hero or champion
-    # behind it; not ready (a champion on cooldown or mid-ability); a hero's one charge
-    # already used. The engine's reason indices are 15-17; these exist first for the same
-    # reason as above.
+    # behind it; not ready (a champion on cooldown or mid-ability); a hero's or a champion's
+    # one charge already used. The engine's reason indices are 15-17; these exist first for the
+    # same reason as above.
     NO_HERO = 14
     ABILITY_NOT_READY = 15
     ABILITY_SPENT = 16
@@ -742,8 +742,10 @@ class PlayerState(msgspec.Struct, frozen=True):
     # cost], then card_id and cooldown_ticks from an engine with champions. Read a row
     # with ``ability_row``, never by unpacking it: an engine may append columns.
     # available 1 when the press would be taken but for the elixir (a living unit behind
-    # it, off cooldown, not mid-ability); spent 1 once a hero's one charge is used (a
-    # champion's stays 0). Empty from an engine without heroes or champions.
+    # it, off cooldown, not mid-ability); spent 1 once the unit's one charge is used, until
+    # that copy dies: a hero's, and a champion's (one use per deploy; the Golden Knight's row
+    # says so from royalesim 0.1.68). Only the Boss Bandit's two charges come back, each 3 s
+    # after its cast. Empty from an engine without heroes or champions.
     abilities: list[list[int]] = []
     # [card_id, plays since its last evolved play, 1 when its next play is evolved, the basic
     # plays its evolution needs (RoyaleSim d925aa8 on)] per evolved deck card, in deck order.
@@ -1162,6 +1164,14 @@ CARD_TABLES: dict[str, tuple[str, str, str | None]] = {
         "EMBEDDED_CARDS_160635007_20261103_JSON",
     ),
     "client172612006": ("cards-172612006", "cards-172612006.json", "EMBEDDED_CARDS_172612006_JSON"),
+    # Season 90: the 17.456 client's tables as live at the 2026-12-07 season switch, with the
+    # Evo Archer Queen, a dated arm beside the 17.456 one (royalesim 0.1.68,
+    # ``client_overrides("17.456-20261207")``).
+    "client172612006_20261207": (
+        "cards-172612006-20261207",
+        "cards-172612006-20261207.json",
+        "EMBEDDED_CARDS_172612006_20261207_JSON",
+    ),
 }
 
 

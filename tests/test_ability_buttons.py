@@ -14,6 +14,8 @@ third button are graded on stated rows until the engine has them.
 
 from __future__ import annotations
 
+import re
+
 import msgspec
 import numpy as np
 import pytest
@@ -37,7 +39,13 @@ from royalegym.protocol import (
     ability_row,
     to_engine,
 )
-from royalegym.rust_engine import CORE_IMPORT_ERROR, RustEngine, _core, core_available
+from royalegym.rust_engine import (
+    CORE_IMPORT_ERROR,
+    RustEngine,
+    _core,
+    client_overrides,
+    core_available,
+)
 from royalegym.viser import player_dict
 
 needs_heroes = pytest.mark.skipif(
@@ -367,7 +375,7 @@ def test_a_champions_button_agrees_with_the_engine_through_a_press_and_its_coold
     """A champion whose ability recharges, on both seats, every button, every tick: the mask is
     on exactly when the engine takes the press. Each seat presses the first time its mask
     offers it; the press is taken and paid, the button goes off while the ability runs and
-    through the cooldown the row counts down, and comes back on. A champion's charge is never
+    through the cooldown the row counts down, and comes back on. Her charge is never
     spent. The Boss Bandit, because she is the champion whose ability recharges: the Golden
     Knight's dash became one use per deploy (royalesim 0.1.10, measured on the client), and so
     did the others'. Nothing here is hers but the name that deals her."""
@@ -483,3 +491,43 @@ def test_a_sides_buttons_are_its_heroes_then_its_champion():
     assert cmd.hand_slot == HAND_SIZE + 1
     assert eng.step([cmd], 1)[0].status == DeployStatus.OK
     assert problems == [], problems[:6]
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_beside_an_evolved_archer_queen_a_deck_holds_one_more_special_card():
+    """royalesim 0.1.68's Season 90 table (``client_overrides("17.456-20261207")``) lets the
+    Archer Queen take form 1, her evolution. An evolved champion takes the champion's slot and
+    leaves one more for an evolution, a hero or a champion: with one more evolved card the deck
+    plays and her button is the side's one button, hers; with two, reset refuses the deck,
+    naming the table's global. The 17.456 table refuses her form 1. Before 0.1.68 there is no
+    Season 90 table."""
+    import royalesim
+
+    if tuple(int(p) for p in royalesim.__version__.split(".")[:3]) < (0, 1, 68):
+        with pytest.raises(ValueError, match=re.escape('client "17.456-20261207"')):
+            client_overrides("17.456-20261207")
+        return
+    eng = RustEngine(calibration_overrides=client_overrides("17.456-20261207"))
+    cards = eng.cards()
+    ids = {c.name: c.card_id for c in cards}
+    evolving = [c.name for c in cards if c.evo_cycle and not c.champion][:2]
+    plain = [c.name for c in cards if not c.evo_cycle and not c.champion and c.cost][:5]
+    deck = [ids[n] for n in ("ArcherQueen", *evolving, *plain)]
+    assert len(set(deck)) == 8, (evolving, plain)
+
+    def setup(forms: list[int]) -> MatchSetup:
+        return MatchSetup(decks=[deck, deck], shuffle=ShuffleMode.NONE, forms=[forms, [0] * 8])
+
+    eng.reset(1, setup([1, 1, 0, 0, 0, 0, 0, 0]))
+    assert [ability_row(r).card_id for r in eng.state().players[BLUE].abilities] == [
+        ids["ArcherQueen"]
+    ]
+    with pytest.raises(ValueError, match=(
+        re.escape("forms[0]: an evolved champion takes the champion's slot")
+        + ".*EVO_CHAMPION_SLOT_TRANSFORM_ENABLED.*"
+        + re.escape("2 more evolutions, heroes or champions beside it, at most 1")
+    )):
+        eng.reset(1, setup([1, 1, 1, 0, 0, 0, 0, 0]))
+    before = RustEngine(calibration_overrides=client_overrides("17.456"))
+    with pytest.raises(ValueError, match="ArcherQueen"):
+        before.reset(1, setup([1] + [0] * 7))

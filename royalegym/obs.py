@@ -465,7 +465,7 @@ def card_status_layout(n: int) -> list[VectorField]:
         VectorField("own_evo_next", n, "own card's next play is its evolved form [n]"),
         VectorField("own_button", n, "own ability button, by its card [n]"),
         VectorField("own_button_available", n, "own button would be taken but for elixir [n]"),
-        VectorField("own_button_spent", n, "own hero's one charge is used [n]"),
+        VectorField("own_button_spent", n, "own button's one charge is used [n]"),
         VectorField(
             "own_button_cooldown", n, f"own button's cooldown left / {COOLDOWN_SCALE:.0f} ticks [n]"
         ),
@@ -477,7 +477,7 @@ def card_status_layout(n: int) -> list[VectorField]:
             "enemy basic plays since its last evolved play / the card's evo_cycle [n]",
         ),
         VectorField("enemy_evo_next", n, "enemy card's next play would be evolved, by count [n]"),
-        VectorField("enemy_button_spent", n, "enemy hero's one charge is used [n]"),
+        VectorField("enemy_button_spent", n, "enemy button's one charge is used [n]"),
         VectorField(
             "enemy_button_cooldown",
             n,
@@ -503,7 +503,7 @@ def button_index_layout(n: int, k: int) -> list[VectorField]:
             "own_button_available_by_index", k, f"own button k would be taken but for elixir [{k}]"
         ),
         VectorField(
-            "own_button_spent_by_index", k, f"own button k's one hero charge is used [{k}]"
+            "own_button_spent_by_index", k, f"own button k's one charge is used [{k}]"
         ),
         VectorField(
             "own_button_cooldown_by_index",
@@ -3029,8 +3029,9 @@ def hero_channels(
 
     ``champions``: the card ids the catalogue calls champions (``CardInfo.champion``). Their
     units are skipped: royalesim up to 0.1.19 sets ``STATUS_HERO`` on a champion's unit too,
-    and a champion is not a hero form (its row is never spent, so an enemy champion would sit
-    in ``enemy_hero_unspent`` for its whole life).
+    and a champion is not a hero form (before royalesim 0.1.68 a Golden Knight's row never read
+    spent, and a Boss Bandit's charges come back, so either would sit in ``enemy_hero_unspent``
+    for its whole life).
     """
     spent: dict[int, int] = {}
     for r in map(ability_row, state.players[1 - team].abilities):

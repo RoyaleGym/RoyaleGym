@@ -45,8 +45,17 @@ change the observation's shape; each such change is listed here.
 - royalesim 0.1.67 refuses a snapshot bank or a `save_state()` battle saved on 0.1.66 or older,
   on every card table, because the engine's card data changed, even where a table's own numbers
   did not: save it again.
+- From royalesim 0.1.68 a Golden Knight's ability row reads spent from the tick of his press
+  until he dies, as every other champion's does: a champion's ability is one use per deploy,
+  and only the Boss Bandit's two charges come back, each 3 s after its cast. So `card_status`'s
+  `own_button_spent` and `enemy_button_spent` (and `button_index`'s `own_button_spent_by_index`)
+  read 1 for a Golden Knight that has dashed, where they read 0. His button was off either way.
+  No observation changes size.
 
 ### Fixed
+- The docs of `own_button_spent`, `enemy_button_spent`, `own_button_spent_by_index` and
+  `PlayerState.abilities` said a champion's charge is never spent. A champion's ability is one
+  use per deploy, and its row reads spent once used (the Golden Knight's from royalesim 0.1.68).
 - `SpatialObsBuilder(unit_identity=True)` refusing a vocabulary past uint8's 256 values names the
   vocabulary's size and what made it (a `unit_names` pin's names, less any `unit_aliases`), with
   the engine's count beside it. It named the engine's count alone, which is not what overflowed
