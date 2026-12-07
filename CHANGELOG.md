@@ -51,6 +51,11 @@ change the observation's shape; each such change is listed here.
   vocabulary's size and what made it (a `unit_names` pin's names, less any `unit_aliases`), with
   the engine's count beside it. It named the engine's count alone, which is not what overflowed
   under a pin.
+- A `RustEngine(card_names=...)` whose list puts four champions together builds. The probe
+  battles that find the cards that travel under ground and the spells judged by a troop's rule
+  took their decks from the catalogue in its order, so such a list gave a probe deck four
+  champions, and royalesim refused it ("a side has at most 3 ability buttons"). Each probe deck
+  now holds at most one champion; no card's placement moves.
 
 ## 0.1.35 (2026-12-02)
 

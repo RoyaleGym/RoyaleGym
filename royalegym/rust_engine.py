@@ -80,7 +80,7 @@ import importlib.machinery
 import json
 import re
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -1613,6 +1613,31 @@ def _rotation_probe_cached(args: tuple, kwargs: dict) -> list[str]:
     return _PROBE_CACHE[cache_key]
 
 
+def _probe_decks(
+    engine: RustEngine, probe_ids: Sequence[int], filler_ids: Sequence[int]
+) -> Iterator[tuple[list[int], list[int]]]:
+    """The probe battles' hands and decks: ``probe_ids`` in groups of up to HAND_SIZE, each
+    group the opening hand of an 8-card deck filled from ``filler_ids`` (then repeated). A
+    deck holds at most ONE champion, as a deck in the game does, whatever order the catalogue
+    lists them in: the core refuses a side with more champions than ability buttons, and a
+    catalogue ordered by a run's card list (``card_names``) can put four in one group, or
+    open with them so that every deck's filler holds them. A group holds a champion only as
+    its first card, and the filler holds none."""
+    champion = {c.card_id for c in engine._cards if c.champion}
+    champs = [i for i in probe_ids if i in champion]
+    plain = [i for i in probe_ids if i not in champion]
+    filler = [i for i in filler_ids if i not in champion]
+    while champs or plain:
+        group = champs[:1]
+        champs = champs[1:]
+        take = HAND_SIZE - len(group)
+        group += plain[:take]
+        plain = plain[take:]
+        rest = [i for i in filler if i not in group]
+        repeat = [i for i in group if i not in champion] or group
+        yield group, (group + rest + repeat * 8)[:8]
+
+
 _TROOP_RULED_CACHE: dict[tuple, frozenset[str]] = {}
 
 
@@ -1641,9 +1666,7 @@ def troop_ruled_spells(engine: RustEngine, battle_args: tuple, overrides: dict) 
     full = 1000 * engine.calibration.int("match.MAX_MANA")
     others = [c.card_id for c in engine._cards if c not in probes]
     verdicts: dict[str, set[tuple[int, int]]] = {c.name: set() for c in probes}
-    for i in range(0, len(probes), HAND_SIZE):
-        group = [c.card_id for c in probes[i : i + HAND_SIZE]]
-        deck = (group + others + group * 8)[:8]
+    for group, deck in _probe_decks(engine, [c.card_id for c in probes], others):
         battle.reset(1, [deck, deck], 0, engine._rules.deploy_lockout_ticks, [full, full], None, [])
         state = engine._decode_state.decode(battle.state_json())
         for team in TEAMS:
@@ -1729,9 +1752,7 @@ def tunnelling_cards(engine: RustEngine, battle_args: tuple, overrides: dict) ->
     full = 1000 * engine.calibration.int("match.MAX_MANA")
     verdicts: dict[str, set[tuple[int, int]]] = {c.name: set() for c in probes}
     ids = [c.card_id for c in probes]
-    for i in range(0, len(ids), HAND_SIZE):
-        group = ids[i : i + HAND_SIZE]
-        deck = (group + [x for x in ids if x not in group] + group * 8)[:8]
+    for group, deck in _probe_decks(engine, ids, ids):
         battle.reset(1, [deck, deck], 0, engine._rules.deploy_lockout_ticks, [full, full], None, [])
         state = engine._decode_state.decode(battle.state_json())
         for team in TEAMS:

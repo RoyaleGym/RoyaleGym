@@ -113,6 +113,33 @@ def test_the_default_catalogue_keeps_its_placements(named):
     assert tunnels <= {"Miner", "GoblinDrill"}, tunnels
 
 
+@needs_core
+def test_a_catalogue_ordering_its_champions_together_builds_and_keeps_its_placements():
+    """The probe battles (``tunnelling_cards``, ``troop_ruled_spells``) build their decks from
+    the catalogue in its order, and a run's card list can put several champions together:
+    four in one probe group, or four first, so that they fill every other probe deck. The core
+    refuses a side with more champions than ability buttons, so such a catalogue failed to
+    build. Each probe deck holds at most one champion now, and the order does not move any
+    card's placement."""
+    default = RustEngine()
+    champions = [c.name for c in default.cards() if c.champion]
+    assert len(champions) >= 4, champions
+    names = [c.name for c in default.cards()]
+    placed = {c.name: (Placement(c.placement), c.card_kind) for c in default.cards()}
+    for order in (
+        [*champions, *(n for n in names if n not in champions)],
+        [*(n for n in names if n not in champions), *champions],
+    ):
+        engine = RustEngine(card_names=order)
+        assert [c.name for c in engine.cards()] == order
+        moved = {
+            c.name: (placed[c.name], (Placement(c.placement), c.card_kind))
+            for c in engine.cards()
+            if (Placement(c.placement), c.card_kind) != placed[c.name]
+        }
+        assert not moved, moved
+
+
 # ---------------------------------------------------------------------------
 # b. The gate
 
