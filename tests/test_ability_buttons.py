@@ -376,8 +376,10 @@ def test_a_champions_button_agrees_with_the_engine_through_a_press_and_its_coold
     """A champion whose ability recharges, on both seats, every button, every tick: the mask is
     on exactly when the engine takes the press. Each seat presses the first time its mask
     offers it; the press is taken and paid, the button goes off while the ability runs and
-    through the cooldown the row counts down, and comes back on. Her charge is never
-    spent. The Boss Bandit, because she is the champion whose ability recharges: the Golden
+    through the cooldown the row counts down, and comes back on, unspent. Each seat presses
+    again as soon as it is back: that was her last charge, so her row reads spent from then
+    on and the engine refuses a press as spent. The Boss Bandit, because she is the champion
+    whose ability recharges (two charges a deploy): the Golden
     Knight's dash became one use per deploy (royalesim 0.1.10, measured on the client), and so
     did the others'. Nothing here is hers but the name that deals her."""
     battle = _champion_battle("BossBandit")
@@ -407,20 +409,34 @@ def test_a_champions_button_agrees_with_the_engine_through_a_press_and_its_coold
     pressed: dict[int, int] = {}
     counted: dict[int, int] = {}
     back: dict[int, int] = {}
-    for _ in range(900):
+    again: dict[int, int] = {}
+    spent: dict[int, int] = {}
+    for _ in range(1200):
         state = eng.state()
         problems += _agree(eng, parser, state)
         presses = []
         for team in (BLUE, RED):
             p = state.players[team]
             rows = [ability_row(r) for r in p.abilities]
-            assert [(b.card_id, b.spent) for b in rows] == [(champion, 0)], rows
+            assert [b.card_id for b in rows] == [champion], rows
+            if team in again:
+                assert rows[0].spent == 1, (team, state.tick, rows)
+                # The engine checks the bar first: spent, once she could pay for it.
+                status = eng.check_deploy(DeployCommand(team, HAND_SIZE, 0, 0))
+                short = p.elixir_milli < rows[0].cost * 1000
+                assert status == DeployStatus.ABILITY_SPENT or (
+                    short and status == DeployStatus.NOT_ENOUGH_ELIXIR
+                ), (team, state.tick, DeployStatus(status).name)
+                if status == DeployStatus.ABILITY_SPENT:
+                    spent.setdefault(team, state.tick)
+            else:
+                assert rows[0].spent == 0, (team, state.tick, rows)
             on = bool(parser.action_mask(state, team)[parser.n_tile_actions])
             if team in pressed and rows[0].cooldown_ticks > 0:
                 counted[team] = max(counted.get(team, 0), rows[0].cooldown_ticks)
             if on and team in pressed and team not in back:
                 back[team] = state.tick
-            if on and team not in pressed:
+            if on and (team not in pressed or team not in again):
                 presses.append(parser.parse(parser.n_tile_actions, state, team))
         if presses:
             before = {q: state.players[q].elixir_milli for q in (BLUE, RED)}
@@ -434,9 +450,9 @@ def test_a_champions_button_agrees_with_the_engine_through_a_press_and_its_coold
                 assert not parser.action_mask(after, cmd.team)[parser.n_tile_actions], (
                     f"seat {cmd.team}: the button is still on the tick after its press"
                 )
-                pressed[cmd.team] = state.tick
+                (again if cmd.team in pressed else pressed)[cmd.team] = state.tick
             continue
-        if len(back) == 2:
+        if len(spent) == 2:
             break
         eng.step([], 1)
     assert problems == [], problems[:6]
@@ -446,6 +462,7 @@ def test_a_champions_button_agrees_with_the_engine_through_a_press_and_its_coold
         f"the button did not come back after its cooldown: pressed {pressed}, counted "
         f"{counted}, back {back}"
     )
+    assert set(spent) == {BLUE, RED}, f"no press was refused as spent: again {again}"
 
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))

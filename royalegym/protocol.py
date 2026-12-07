@@ -742,10 +742,11 @@ class PlayerState(msgspec.Struct, frozen=True):
     # cost], then card_id and cooldown_ticks from an engine with champions. Read a row
     # with ``ability_row``, never by unpacking it: an engine may append columns.
     # available 1 when the press would be taken but for the elixir (a living unit behind
-    # it, off cooldown, not mid-ability); spent 1 once the unit's one charge is used, until
-    # that copy dies: a hero's, and a champion's (one use per deploy; the Golden Knight's row
-    # says so from royalesim 0.1.68). Only the Boss Bandit's two charges come back, each 3 s
-    # after its cast. Empty from an engine without heroes or champions.
+    # it, off cooldown, not mid-ability); spent 1 once the unit's last charge is used, until
+    # that copy dies: a hero's one, and a champion's (one use per deploy; the Golden Knight's
+    # row says so from royalesim 0.1.68). The Boss Bandit has two: her first comes back 3 s
+    # after its cast, and her row reads spent from her second press. Empty from an engine
+    # without heroes or champions.
     abilities: list[list[int]] = []
     # [card_id, plays since its last evolved play, 1 when its next play is evolved, the basic
     # plays its evolution needs (RoyaleSim d925aa8 on)] per evolved deck card, in deck order.

@@ -318,7 +318,8 @@ def _engine_card_table(arm: str | None = None) -> dict:
 def test_every_shipped_alias_pair_differs_only_on_its_declared_fields() -> None:
     """SAME_UNIT_ALIASES merges rows that are one unit to a player. In each card table the
     engine plays a battle on (``protocol.CARD_TABLES``, those it has a copy of: the 15.535 one,
-    the 16.635 one, the default from royalesim 0.1.65, and the 17.456 one from 0.1.65), each pair
+    the 16.635 one, the default from royalesim 0.1.65, the 17.456 one from 0.1.65, and its
+    Season 90 one from 0.1.68), each pair
     has identical stats except the fields SAME_UNIT_ALIAS_DIFFERENCES declares for it (a timing
     no player can read off the unit), and each declared field differs on at least one of them. A
     data build that splits a pair on anything else fails here, rather than the planes quietly
@@ -377,9 +378,9 @@ def test_no_shipped_alias_pair_is_split_by_a_calibration_value() -> None:
             if isinstance(values, dict):
                 tables[f"{section}.{key}"] = values
     assert "cards.CLIENT16402_VALUES" in tables, sorted(tables)
-    # A client's own arms (the 17.456 table's, ``TABLE_CLIENT``) run beside the ledger, and an
+    # A client's own arms (the 17.456 tables', ``TABLE_CLIENT``) run beside the ledger, and an
     # engine's .calibration keeps only the keys the mask follows: read their value tables here.
-    # The 17.456 table's carry none today; any arm that is not a value table must be named in
+    # Neither client's arms carry one today; any arm that is not a value table must be named in
     # CLIENT_ARMS_WITHOUT_VALUES, so a new one is looked at rather than passed over.
     for client in sorted({c for t, c in TABLE_CLIENT.items() if _plays(t)}):
         for key, value in client_overrides(client).items():
@@ -710,7 +711,7 @@ TABLE_EXTRA_UNITS = {
 TABLE_UNITS_ADDED = {
     "client160635007_20261103": {(0, 1, 53): ["ElectroWizardHero"]},
 }
-#: The 15.535 table's unit types a table does not say: neither later table says SantaPresent.
+#: The 15.535 table's unit types a table does not say: none of the later tables says SantaPresent.
 TABLE_LACKS_UNITS = {
     "client160635007_20261103": ["SantaPresent"],
     "client172612006": ["SantaPresent"],
@@ -927,6 +928,43 @@ def test_on_the_season_90_table_the_archer_queen_evolves_and_a_pin_without_her_t
     with pytest.raises(ValueError, match=re.escape(f"lacks: {missing}") + ".*append"):
         _pinned_env(engine, earlier)
     _pinned_env(engine, [*earlier, *missing]).reset(seed=1)
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_on_the_season_90_table_the_archer_queens_cloak_group_gains_her_evolutions_rows():
+    """On the Season 90 table the Archer Queen's cloak buff (``buff_kinds()``) is a group with
+    her evolution's and her Rangers' rows, and every other kind is the 17.456 table's. The two
+    new names sort right after ``ArcherQueenRapid``, so with no pin every buff name after it
+    takes an id two higher. A ``buff_names`` pin of the 17.456 table's vocabulary lacks them
+    and is refused by name until it appends them; appended, no pinned id moves, and the group
+    writes ``ArcherQueenRapid``'s."""
+    from royalegym.action import TileActionParser
+    from royalegym.obs import EntityListObsBuilder, buff_vocabulary
+
+    table = "client172612006_20261207"
+    if not _plays(table):
+        _refuses(table)
+        return
+    engine = _on_table(table)
+    kinds, before = engine.buff_kinds(), _on_table("client172612006").buff_kinds()
+    group = "ArcherQueenRapid|ArcherQueen_EV1_Rapid_Buff|ArcherQueen_EV1_Ranger_Rapid"
+    assert sorted(kinds) == sorted(group if k == "ArcherQueenRapid" else k for k in before)
+    earlier, _ = buff_vocabulary(before)
+    names, _ = buff_vocabulary(kinds)
+    added = ["ArcherQueen_EV1_Ranger_Rapid", "ArcherQueen_EV1_Rapid_Buff"]
+    at = names.index("ArcherQueenRapid")
+    assert names[at + 1 : at + 3] == added
+    assert [n for n in names if n not in added] == earlier
+    parser = TileActionParser()
+    parser.bind(engine)
+    with pytest.raises(ValueError, match=re.escape(f"lacks: {added}") + ".*append"):
+        EntityListObsBuilder(unit_buffs=True, buff_names=earlier).bind(engine, parser)
+    pin = [*earlier, *added]
+    builder = EntityListObsBuilder(unit_buffs=True, buff_names=pin)
+    builder.bind(engine, parser)
+    assert builder.config()["buff_names"] == pin
+    _, ids = buff_vocabulary(kinds, pin)
+    assert ids[group] == earlier.index("ArcherQueenRapid") + 1
 
 
 @pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))

@@ -126,8 +126,9 @@ def test_a_hero_lights_its_own_plane_for_its_side_and_the_enemy_plane_for_the_ot
 
 def test_a_champion_is_not_a_hero_even_when_its_unit_carries_the_bit():
     """Up to royalesim 0.1.19 the engine sets STATUS_HERO on a champion's unit (its record holds
-    an ability). A champion is not a hero form, and its row is never spent, so an enemy Golden
-    Knight lit enemy_hero AND enemy_hero_unspent for its whole life. The planes skip a unit
+    an ability). A champion is not a hero form, and before royalesim 0.1.68 a Golden Knight's
+    row never read spent, so an enemy Golden Knight lit enemy_hero AND enemy_hero_unspent for
+    his whole life. The planes skip a unit
     whose card the catalogue calls a champion (CardInfo.champion, the engine's own column)."""
     state, a = _board()
     at = (a.subtile * 9 + 100, a.subtile * 12 + 100)

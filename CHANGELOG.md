@@ -46,16 +46,28 @@ change the observation's shape; each such change is listed here.
   on every card table, because the engine's card data changed, even where a table's own numbers
   did not: save it again.
 - From royalesim 0.1.68 a Golden Knight's ability row reads spent from the tick of his press
-  until he dies, as every other champion's does: a champion's ability is one use per deploy,
-  and only the Boss Bandit's two charges come back, each 3 s after its cast. So `card_status`'s
+  until he dies, as the other champions' rows do once their ability is used: a champion's
+  ability is one use per deploy, except the Boss Bandit's, whose first charge comes back 3 s
+  after its cast and whose row reads spent from her second press. So `card_status`'s
   `own_button_spent` and `enemy_button_spent` (and `button_index`'s `own_button_spent_by_index`)
-  read 1 for a Golden Knight that has dashed, where they read 0. His button was off either way.
-  No observation changes size.
+  read 1 for a Golden Knight that has dashed, where they read 0, and the engine refuses another
+  press of his with `DeployStatus.ABILITY_SPENT`, not `ABILITY_NOT_READY`. His button was off
+  either way. No observation changes size.
 
 ### Fixed
 - The docs of `own_button_spent`, `enemy_button_spent`, `own_button_spent_by_index` and
   `PlayerState.abilities` said a champion's charge is never spent. A champion's ability is one
-  use per deploy, and its row reads spent once used (the Golden Knight's from royalesim 0.1.68).
+  use per deploy (the Boss Bandit's two), and its row reads spent once the last is used (the
+  Golden Knight's from royalesim 0.1.68).
+- An observation builder used outside the env (no accepted presses handed to it, so its
+  `MatchMemory` reads presses off the ability rows) took a champion's button going dark for a
+  press whenever any unit of its card still stood, and a unit of its card may not be the one
+  that holds the button. On royalesim 0.1.68's Season 90 table an evolved Archer Queen comes
+  down with two Rangers that carry her card: killed unpressed while one stood, she was charged
+  a press, and the counted enemy elixir read 1000 low, with `exact` False, for the rest of the
+  match. A button gone dark now counts as a press only when no unit of its card left the board
+  since the last observation. The env's own memories were exact already: it hands them the
+  presses it accepted. Memories saved by an earlier royalegym still load.
 - `SpatialObsBuilder(unit_identity=True)` refusing a vocabulary past uint8's 256 values names the
   vocabulary's size and what made it (a `unit_names` pin's names, less any `unit_aliases`), with
   the engine's count beside it. It named the engine's count alone, which is not what overflowed

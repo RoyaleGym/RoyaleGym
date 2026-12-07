@@ -465,7 +465,7 @@ def card_status_layout(n: int) -> list[VectorField]:
         VectorField("own_evo_next", n, "own card's next play is its evolved form [n]"),
         VectorField("own_button", n, "own ability button, by its card [n]"),
         VectorField("own_button_available", n, "own button would be taken but for elixir [n]"),
-        VectorField("own_button_spent", n, "own button's one charge is used [n]"),
+        VectorField("own_button_spent", n, "own button's last charge is used [n]"),
         VectorField(
             "own_button_cooldown", n, f"own button's cooldown left / {COOLDOWN_SCALE:.0f} ticks [n]"
         ),
@@ -477,7 +477,7 @@ def card_status_layout(n: int) -> list[VectorField]:
             "enemy basic plays since its last evolved play / the card's evo_cycle [n]",
         ),
         VectorField("enemy_evo_next", n, "enemy card's next play would be evolved, by count [n]"),
-        VectorField("enemy_button_spent", n, "enemy button's one charge is used [n]"),
+        VectorField("enemy_button_spent", n, "enemy button's last charge is used [n]"),
         VectorField(
             "enemy_button_cooldown",
             n,
@@ -503,7 +503,7 @@ def button_index_layout(n: int, k: int) -> list[VectorField]:
             "own_button_available_by_index", k, f"own button k would be taken but for elixir [{k}]"
         ),
         VectorField(
-            "own_button_spent_by_index", k, f"own button k's one charge is used [{k}]"
+            "own_button_spent_by_index", k, f"own button k's last charge is used [{k}]"
         ),
         VectorField(
             "own_button_cooldown_by_index",
@@ -554,14 +554,26 @@ def cards_that_left(before: Sequence[int], after: Sequence[int]) -> list[int]:
     return [b for b, a in zip(before, after, strict=True) if b != a and b != EMPTY_CARD]
 
 
+def _units_by_side(state: BattleState, team: int) -> list[dict[int, int]]:
+    """Each side's units on the board as uid -> card id, ``team``'s first
+    (``MatchMemory.units``)."""
+    out: list[dict[int, int]] = [{}, {}]
+    for e in state.entities:
+        out[0 if e.team == team else 1][e.uid] = e.card_id
+    return out
+
+
 def presses_seen(
     before: Sequence[Sequence[int]], after: Sequence[Sequence[int]], standing: set[int]
 ) -> list[int]:
     """The costs of the ability presses one side made between two observations of its
-    ``abilities`` rows, button by button: a hero's charge turning spent, or a champion's
-    button going dark while a unit of its card still stands (``standing``: the card ids of
-    that side's units on the board). A button gone dark with its unit gone is a death, not a
-    press. See ``MatchMemory``."""
+    ``abilities`` rows, button by button: a charge turning spent (a hero's, and from royalesim
+    0.1.68 every champion's last), or a button going dark while its unit still stands (the
+    Boss Bandit's first press, whose charge comes back). ``standing``: the card ids of that
+    side's units on the board of which no unit left it between the two observations
+    (``MatchMemory.observe``). A button gone dark with a unit of its card gone is a death, not
+    a press: an evolved Archer Queen's Rangers carry her card and can outlive her. See
+    ``MatchMemory``."""
     out = []
     for b, a in zip(map(ability_row, before), map(ability_row, after), strict=False):
         spent = not b.spent and a.spent
@@ -650,11 +662,11 @@ class MatchMemory:
 
     AND A PRESS. An ability press (a hero's, a champion's) is paid from the bar and changes
     no hand slot, so it is read from the side's ``abilities`` rows instead, which name the
-    same public event: a hero's charge turns spent, or a champion's button goes dark while
-    he still stands (``presses_seen``). It costs the row's price, dated like a play, and
-    is no play: the cycle, the last play a Mirror copies and the play counts stay as they
-    were. Uncharged, one enemy Golden Knight press left the count 1000 high for the rest of
-    the match (found by the docs session, 2026-09-29).
+    same public event: a charge turns spent, or a button goes dark while its unit stands and
+    no unit of its card left the board (``presses_seen``). It costs the row's price, dated
+    like a play, and is no play: the cycle, the last play a Mirror copies and the play counts
+    stay as they were. Uncharged, one enemy Golden Knight press left the count 1000 high for
+    the rest of the match (found by the docs session, 2026-09-29).
 
     AND THE ELIXIR THE BOARD PAYS, when asked (``count_income``, which
     ``SpatialObsBuilder(elixir_income=True)`` calls). An Elixir Collector pays its side one elixir
@@ -732,6 +744,10 @@ class MatchMemory:
         self.unaffordable = [0, 0]  # plays the counted bar could not pay: own, enemy
         # Each side's ability rows as last seen, [own, enemy]; None until a state shows them.
         self.rows: list[list[list[int]] | None] = [None, None]
+        # Each side's units as last seen, uid -> card id, [own, enemy]; None until a state shows
+        # them. A button gone dark is a press only if no unit of its card left since
+        # (``presses_seen``). Not saved: ``load_memory`` reads it off the state it restores into.
+        self.units: list[dict[int, int] | None] = [None, None]
         # THE COMMAND DELAY, [own, enemy] ticks (``ObsBuilder.command_delay``): a play or a
         # press accepted on tick T runs, and is paid, on T + delay. The waiting commands the
         # last state showed, and the presses accepted and not run yet as (tick, elixir).
@@ -783,6 +799,7 @@ class MatchMemory:
             state.tick, me.elixir_milli, foe.elixir_milli, me.hand, me.next_card, foe.hand
         )
         self.rows = [list(me.abilities), list(foe.abilities)]
+        self.see_units(state, team)
         self.waiting = [list(me.pending), list(foe.pending)]
         # A press already waiting is paid when it runs: its tick is the state's plus its
         # ticks left, and its cost is the row's.
@@ -791,6 +808,10 @@ class MatchMemory:
         ]
         if self.income is not None:
             self._income_settle(state, team)
+
+    def see_units(self, state: BattleState, team: int) -> None:
+        """Take each side's units on the board from ``state`` (``units``), as the last seen."""
+        self.units = _units_by_side(state, team)
 
     def start(
         self,
@@ -826,6 +847,7 @@ class MatchMemory:
         self.unaffordable = [0, 0]
         self.last_play = [EMPTY_CARD, EMPTY_CARD]
         self.rows = [None, None]
+        self.units = [None, None]
         self.waiting = [[], []]
         self.press_queue = [[], []]
         if self.income is not None:
@@ -867,6 +889,7 @@ class MatchMemory:
             return
         me, foe = state.players[team], state.players[1 - team]
         last = state.tick - 1
+        units, self.units = self.units, _units_by_side(state, team)
         plays_by_side: list[list[tuple[int, int]]] = []
         presses_by_side: list[list[tuple[int, int]]] = []
         for side, (p, hand) in enumerate(((me, self.own_hand), (foe, self.foe_hand))):
@@ -879,8 +902,9 @@ class MatchMemory:
                     if t == p.team and 0 <= k < len(shown)
                 ]
             elif before is not None:
-                standing = {e.card_id for e in state.entities if e.team == p.team}
-                seen = presses_seen(before, p.abilities, standing)
+                now, then = self.units[side], units[side] or {}
+                gone = {card for uid, card in then.items() if uid not in now}
+                seen = presses_seen(before, p.abilities, set(now.values()) - gone)
             else:
                 seen = []
             # The engine pays every accepted command before the first tick of a step, so a
@@ -2053,7 +2077,12 @@ MEMORY_FORMAT = 2
 #: What ``bind`` gives each memory from the catalogue, the calibration or the constructor. It is
 #: not memory, so it is not saved: the catalogue's names, the elixir laws and the command delay in
 #: the saved header say the two builders agree on it.
-MATCH_MEMORY_BOUND = ("num_cards", "law", "cost", "is_mirror", "income", "income_law")
+MATCH_MEMORY_BOUND = (
+    "num_cards", "law", "cost", "is_mirror", "income", "income_law",
+    # Not bound, but not saved either: the units on the board at the saved tick, which
+    # ``load_memory`` reads off the state it restores into, so a memory saved before it loads.
+    "units",
+)
 #: The bound fields that come from the calibration (and, for ``income``, from what the engine says
 #: each unit pays): the arithmetic the elixir counts run on, saved in the header and compared.
 MEMORY_LAWS = ("law", "income", "income_law")
@@ -2513,6 +2542,8 @@ class ObsBuilder(ABC):
                 f"{state.tick}: load it into the state it was saved with"
             )
         self.load_memory_state(_unpack(saved["parts"]))
+        for team, memory in self.memory.items():
+            memory.see_units(state, team)
 
     def vector_layout(self) -> list[VectorField]:
         """The flat vector's fields, in order, for this builder's ``Reveal``."""
@@ -3030,8 +3061,8 @@ def hero_channels(
     ``champions``: the card ids the catalogue calls champions (``CardInfo.champion``). Their
     units are skipped: royalesim up to 0.1.19 sets ``STATUS_HERO`` on a champion's unit too,
     and a champion is not a hero form (before royalesim 0.1.68 a Golden Knight's row never read
-    spent, and a Boss Bandit's charges come back, so either would sit in ``enemy_hero_unspent``
-    for its whole life).
+    spent, and a Boss Bandit's reads spent only from her second press, so either would sit in
+    ``enemy_hero_unspent`` long after using its ability).
     """
     spent: dict[int, int] = {}
     for r in map(ability_row, state.players[1 - team].abilities):
