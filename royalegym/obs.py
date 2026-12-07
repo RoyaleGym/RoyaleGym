@@ -555,10 +555,12 @@ def cards_that_left(before: Sequence[int], after: Sequence[int]) -> list[int]:
 
 
 def _units_by_side(state: BattleState, team: int) -> list[dict[int, int]]:
-    """Each side's units on the board as uid -> card id, ``team``'s first
-    (``MatchMemory.units``)."""
+    """Each side's units on the board as uid -> card id, ``team``'s first, less a Clone's
+    copies, which hold no button (``MatchMemory.units``)."""
     out: list[dict[int, int]] = [{}, {}]
     for e in state.entities:
+        if (status_of(e) or 0) & STATUS_CLONE:
+            continue  # a copy carries its card, but its death is no champion's
         out[0 if e.team == team else 1][e.uid] = e.card_id
     return out
 
@@ -568,12 +570,14 @@ def presses_seen(
 ) -> list[int]:
     """The costs of the ability presses one side made between two observations of its
     ``abilities`` rows, button by button: a charge turning spent (a hero's, and from royalesim
-    0.1.68 every champion's last), or a button going dark while its unit still stands (the
-    Boss Bandit's first press, whose charge comes back). ``standing``: the card ids of that
-    side's units on the board of which no unit left it between the two observations
-    (``MatchMemory.observe``). A button gone dark with a unit of its card gone is a death, not
-    a press: an evolved Archer Queen's Rangers carry her card and can outlive her. See
-    ``MatchMemory``."""
+    0.1.68 every champion's last), or a champion's button going dark while the champion still
+    stands (the Boss Bandit's first press, whose charge comes back). ``standing``: the
+    champions' card ids of that side's units on the board of which no unit but a Clone's copy
+    left it between the two observations (``MatchMemory.observe``). A button gone dark with a
+    unit of its card gone is a death, not a press: an evolved Archer Queen's Rangers carry her
+    card and can outlive her. A hero's button also goes dark unpressed (its Tomb's or its
+    Flag's window closing, its Warp with no pick), so a hero is never in ``standing``: its
+    press turns its charge spent. See ``MatchMemory``."""
     out = []
     for b, a in zip(map(ability_row, before), map(ability_row, after), strict=False):
         spent = not b.spent and a.spent
@@ -662,8 +666,8 @@ class MatchMemory:
 
     AND A PRESS. An ability press (a hero's, a champion's) is paid from the bar and changes
     no hand slot, so it is read from the side's ``abilities`` rows instead, which name the
-    same public event: a charge turns spent, or a button goes dark while its unit stands and
-    no unit of its card left the board (``presses_seen``). It costs the row's price, dated
+    same public event: a charge turns spent, or a champion's button goes dark while it stands
+    and no unit of its card left the board (``presses_seen``). It costs the row's price, dated
     like a play, and is no play: the cycle, the last play a Mirror copies and the play counts
     stay as they were. Uncharged, one enemy Golden Knight press left the count 1000 high for
     the rest of the match (found by the docs session, 2026-09-29).
@@ -721,6 +725,9 @@ class MatchMemory:
         # copies its side's last ACCEPTED play that was not a Mirror (match.MIRROR_RECORD, the
         # engine's ``mirror_target``). Both are public: every play is. [own, enemy].
         self.is_mirror: list[bool] = [False] * num_cards
+        # The champions' card ids (``presses_seen``: only a champion's button going dark can be a
+        # press); None until bound, or when the catalogue cannot say, and then any card's can.
+        self.champions: frozenset[int] | None = None
         self.last_play: list[int] = [EMPTY_CARD, EMPTY_CARD]
         self.tick = -1
         self.exact = True
@@ -763,6 +770,11 @@ class MatchMemory:
     def bind(self, cards: Sequence[CardInfo]) -> None:
         self.cost = [c.elixir for c in cards]
         self.is_mirror = [c.placement == Placement.MIRROR for c in cards]
+        self.champions = (
+            None
+            if any(c.champion is None for c in cards)
+            else frozenset(c.card_id for c in cards if c.champion)
+        )
 
     def count_income(
         self, mana: Mapping[int, tuple[int, int, int, int]], income_law: IncomeLaw
@@ -904,7 +916,10 @@ class MatchMemory:
             elif before is not None:
                 now, then = self.units[side], units[side] or {}
                 gone = {card for uid, card in then.items() if uid not in now}
-                seen = presses_seen(before, p.abilities, set(now.values()) - gone)
+                standing = set(now.values()) - gone
+                if self.champions is not None:
+                    standing &= self.champions
+                seen = presses_seen(before, p.abilities, standing)
             else:
                 seen = []
             # The engine pays every accepted command before the first tick of a step, so a
@@ -2078,7 +2093,7 @@ MEMORY_FORMAT = 2
 #: not memory, so it is not saved: the catalogue's names, the elixir laws and the command delay in
 #: the saved header say the two builders agree on it.
 MATCH_MEMORY_BOUND = (
-    "num_cards", "law", "cost", "is_mirror", "income", "income_law",
+    "num_cards", "law", "cost", "is_mirror", "champions", "income", "income_law",
     # Not bound, but not saved either: the units on the board at the saved tick, which
     # ``load_memory`` reads off the state it restores into, so a memory saved before it loads.
     "units",

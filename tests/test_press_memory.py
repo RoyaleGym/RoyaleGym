@@ -16,7 +16,9 @@ WHAT IT CHECKS
        and the Boss Bandit, whose first press only darkens her button: her charge comes back.
     b. The same for a hero (the Hero Musketeer), whose press spends its one charge.
     c. A champion's button going dark because he DIED is not a press: nothing is charged,
-       even while another unit of his card stands (an evolved Archer Queen's Rangers).
+       even while another unit of his card stands (an evolved Archer Queen's Rangers). A
+       Clone's copy of the Boss Bandit dying as she presses does not hide her press, and a
+       hero's button going dark unpressed (its window closing) is not one.
     d. The dated path RoyaleImitate uses (``advance``) charges the presses it is given.
     e. On royalesim 0.1.68's Season 90 table, an evolved Archer Queen killed unpressed beside
        her Rangers, in a real battle: no press is charged.
@@ -28,6 +30,7 @@ SKIPS
 from __future__ import annotations
 
 import msgspec
+import numpy as np
 import pytest
 
 from royalegym.obs import MatchMemory
@@ -259,7 +262,8 @@ def test_an_evolved_archer_queen_killed_beside_her_rangers_is_no_press():
     """royalesim 0.1.68's Season 90 table: an evolved Archer Queen comes down with two Rangers
     that carry her card. Killed unpressed while a Ranger stands, her button goes dark, and a
     reader that took any unit of her card for her charged a press nobody made: the count read
-    1000 low for the rest of the match. Blue keeps its Queen on the board (every second play
+    1000 low until that side's bar next filled, and ``exact`` went False for the rest of the
+    match. Blue keeps its Queen on the board (every second play
     evolved) and never presses; Red drops a card on her whenever it can pay. Both memories
     read every tick off the rows (no ``presses``) and stay equal to the engine's bars."""
     import royalesim
@@ -336,3 +340,162 @@ def test_an_evolved_archer_queen_killed_beside_her_rangers_is_no_press():
         engine.step(cmds, 1)
     assert deaths, "no evolved Archer Queen died beside a standing Ranger: the case never came"
     assert problems == [], problems[:6]
+
+
+def _watch(engine: RustEngine) -> tuple[list[MatchMemory], list[tuple[int, int, int, int, bool]]]:
+    """Both seats' memories and the list ``_look`` fills with each step where a count left the
+    engine's bar or stopped being exact."""
+    return memories(engine), []
+
+
+def _look(engine: RustEngine, mems: list[MatchMemory], problems: list) -> None:
+    s = engine.state()
+    for team, m in zip(TEAMS, mems, strict=True):
+        m.observe(s, team)
+        foe = s.players[1 - team]
+        if m.enemy_elixir_milli() != foe.elixir_milli or not m.exact:
+            problems.append((s.tick, team, m.enemy_elixir_milli(), foe.elixir_milli, m.exact))
+
+
+@needs_core
+def test_a_clone_of_the_boss_bandit_dying_as_she_presses_does_not_hide_the_press():
+    """Blue's Boss Bandit and a Clone's copy of her both carry her card. Blue presses her first
+    charge (her button goes dark: the charge comes back) in the step Red Zaps the 1-hp copy. The
+    copy holds no button, so its death is not hers: the press is charged, and both memories,
+    reading every tick off the rows, stay on the engine's bars."""
+    engine = RustEngine()
+    names = {c.name for c in engine.cards()}
+    if not {"BossBandit", "Clone"} <= names:
+        pytest.skip("SKIPPED, NOT PASSED: this catalogue holds no Boss Bandit or no Clone")
+    ids = {c.name: c.card_id for c in engine.cards()}
+    blue = [ids[n] for n in (
+        "BossBandit", "Clone", "Zap", "Knight", "Archer", "Giant", "Minions", "Cannon"
+    )]
+    red = [ids[n] for n in (
+        "Zap", "Knight", "Archer", "Giant", "Minions", "Cannon", "Fireball", "Musketeer"
+    )]
+    engine.reset(1, MatchSetup(
+        decks=[blue, red], shuffle=ShuffleMode.NONE, elixir_milli=[10000, 10000],
+        start_tick=engine.rules().deploy_lockout_ticks,
+    ))
+    if not engine.state().players[BLUE].abilities:
+        pytest.skip("SKIPPED, NOT PASSED: this engine gives the Boss Bandit no button")
+    bandit = ids["BossBandit"]
+    a, t = engine.arena(), engine.arena().subtile
+    mems, problems = _watch(engine)
+    _look(engine, mems, problems)
+
+    def hers():
+        return [e for e in engine.state().entities if e.team == BLUE and e.card_id == bandit]
+
+    hand = engine.state().players[BLUE].hand
+    x, y = to_engine(a, BLUE, 9 * t + t // 2, 10 * t + t // 2)
+    assert engine.step([DeployCommand(BLUE, hand.index(bandit), x, y)], 1)[0].status == (
+        DeployStatus.OK
+    )
+    _look(engine, mems, problems)
+    while engine.state().players[BLUE].elixir_milli < 3000:
+        engine.step([], 1)
+        _look(engine, mems, problems)
+    (real,) = hers()
+    hand = engine.state().players[BLUE].hand
+    clone = DeployCommand(BLUE, hand.index(ids["Clone"]), real.x, real.y)
+    assert engine.step([clone], 1)[0].status == DeployStatus.OK
+    _look(engine, mems, problems)
+    for _ in range(60):
+        if len(hers()) > 1:
+            break
+        engine.step([], 1)
+        _look(engine, mems, problems)
+    copies = [e for e in hers() if e.uid != real.uid]
+    assert copies, "the Clone made no copy of her"
+    zapped = None
+    for _ in range(400):
+        s = engine.state()
+        press = DeployCommand(BLUE, HAND_SIZE, 0, 0)
+        if engine.check_deploy(press) == DeployStatus.OK:
+            copy = next(e for e in hers() if e.uid != real.uid)
+            zap = DeployCommand(RED, s.players[RED].hand.index(ids["Zap"]), copy.x, copy.y)
+            assert [r.status for r in engine.step([press, zap], 1)] == [DeployStatus.OK] * 2
+            zapped = copy.uid
+            _look(engine, mems, problems)
+            break
+        engine.step([], 1)
+        _look(engine, mems, problems)
+    assert zapped is not None, "her button never came on"
+    after = engine.state()
+    row = ability_row(after.players[BLUE].abilities[0])
+    assert (row.available, row.spent) == (0, 0), row  # the dark branch, not a spent charge
+    assert zapped not in {e.uid for e in after.entities}, "the Zap left the copy standing"
+    assert real.uid in {e.uid for e in after.entities}
+    for _ in range(30):
+        engine.step([], 1)
+        _look(engine, mems, problems)
+    assert problems == [], problems[:6]
+
+
+@needs_core
+def test_a_heros_button_going_dark_unpressed_is_not_a_press():
+    """A hero's button can go dark with no press: a Hero Tombstone's or a Hero Goblins' window
+    closes, a Hero Mega Minion's Warp has no pick. A hero's press turns its charge spent, so a
+    dark hero button is never read as one. Both seats deal those heroes and random plays, nobody
+    presses a button, and both memories, reading every tick off the rows, stay on the bars."""
+    engine = RustEngine()
+    cards = engine.cards()
+    ids = {c.name: c.card_id for c in cards}
+    heroes = ["Tombstone", "MegaMinion", "Goblins"]
+    if not set(heroes) <= set(ids):
+        pytest.skip("SKIPPED, NOT PASSED: this catalogue lacks a hero card the test deals")
+    spells = {c.card_id for c in cards if c.card_kind == "SPELL"}
+    a, t = engine.arena(), engine.arena().subtile
+    dark = 0
+    for seed in (0, 1):
+        rng = np.random.default_rng(seed)
+        order = list(heroes)
+        rng.shuffle(order)
+        decks = []
+        for side in TEAMS:
+            pair = [order[side % 3], order[(side + 1) % 3]]
+            rest = ["Knight", "Archer", "Zap", "Skeletons", "IceSpirits", "Arrows"]
+            decks.append([ids[n] for n in (*pair, *rest)])
+        try:
+            engine.reset(seed, MatchSetup(
+                decks=decks, shuffle=ShuffleMode.NONE, forms=[[2, 2] + [0] * 6] * 2,
+                elixir_milli=[7000, 7000], start_tick=engine.rules().deploy_lockout_ticks,
+            ))
+        except ValueError as exc:
+            pytest.skip(f"SKIPPED, NOT PASSED: this engine plays no such hero form: {exc}")
+        mems, problems = _watch(engine)
+        before = None
+        for _ in range(2400):
+            s = engine.state()
+            if s.game_over:
+                break
+            _look(engine, mems, problems)
+            rows = [[ability_row(r) for r in p.abilities] for p in s.players]
+            if before is not None:
+                dark += sum(
+                    b.available and not r.available and not r.spent
+                    for side in TEAMS
+                    for b, r in zip(before[side], rows[side], strict=False)
+                )
+            before = rows
+            cmds = []
+            for team in TEAMS:
+                if rng.random() >= 0.08:
+                    continue
+                slot = int(rng.integers(4))
+                card = s.players[team].hand[slot]
+                foes = [e for e in s.entities if e.team != team and e.card_id >= 0]
+                if card in spells and foes:
+                    e = foes[int(rng.integers(len(foes)))]
+                    xy = (e.x, e.y)
+                else:
+                    xy = to_engine(a, team, int(rng.integers(1, 17)) * t + t // 2,
+                                   int(rng.integers(2, 15)) * t + t // 2)
+                c = DeployCommand(team, slot, *xy)
+                if engine.check_deploy(c) == DeployStatus.OK:
+                    cmds.append(c)
+            engine.step(cmds, 1)
+        assert problems == [], (seed, problems[:6])
+    assert dark, "no hero's button went dark unpressed: the case never came"

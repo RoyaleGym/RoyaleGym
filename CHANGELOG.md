@@ -60,14 +60,19 @@ change the observation's shape; each such change is listed here.
   use per deploy (the Boss Bandit's two), and its row reads spent once the last is used (the
   Golden Knight's from royalesim 0.1.68).
 - An observation builder used outside the env (no accepted presses handed to it, so its
-  `MatchMemory` reads presses off the ability rows) took a champion's button going dark for a
-  press whenever any unit of its card still stood, and a unit of its card may not be the one
-  that holds the button. On royalesim 0.1.68's Season 90 table an evolved Archer Queen comes
-  down with two Rangers that carry her card: killed unpressed while one stood, she was charged
-  a press, and the counted enemy elixir read 1000 low, with `exact` False, for the rest of the
-  match. A button gone dark now counts as a press only when no unit of its card left the board
-  since the last observation. The env's own memories were exact already: it hands them the
-  presses it accepted. Memories saved by an earlier royalegym still load.
+  `MatchMemory` reads presses off the ability rows) took a button going dark for a press
+  whenever any unit of its card still stood. Two cases charged presses nobody made:
+  - On royalesim 0.1.68's Season 90 table an evolved Archer Queen comes down with two Rangers
+    that carry her card. Killed unpressed while one stood, she was charged a press, and the
+    counted enemy elixir read 1000 low until that side's bar next filled, with `exact` False
+    for the rest of the match.
+  - A hero's button also goes dark with no press: a Hero Tombstone's or a Hero Goblins' window
+    closing, a Hero Mega Minion's Warp with no pick. Each was charged its cost.
+
+  A button gone dark now counts as a press only for a champion (a hero's press turns its
+  charge spent), and only when no unit of its card but a Clone's copy left the board since the
+  last observation. The env's own memories never had this fault: it hands them the presses it
+  accepted, and they read none off the rows. Memories saved by an earlier royalegym still load.
 - `SpatialObsBuilder(unit_identity=True)` refusing a vocabulary past uint8's 256 values names the
   vocabulary's size and what made it (a `unit_names` pin's names, less any `unit_aliases`), with
   the engine's count beside it. It named the engine's count alone, which is not what overflowed
