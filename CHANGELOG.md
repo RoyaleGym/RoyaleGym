@@ -5,9 +5,32 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
-## Unreleased
+## 0.1.36 (2026-12-07)
+
+### Added
+- The Season 90 card table for the 17.456 client (royalesim 0.1.68):
+  `make_env(client="17.456-20261207")`, or
+  `RustEngine(calibration_overrides=client_overrides("17.456-20261207"))`, plays the client's
+  content as live at the 2026-12-07 season switch with the season's Evo Archer Queen
+  (`cards.CARD_TABLE = client172612006_20261207`, with the per-hit buffs of `client="17.456"`). Its
+  card numbers are the 17.456 table's; the season's balance changes, when the client gets them, come
+  as a new version of this table. `client="17.456"` keeps the table without her, and the default
+  table is still the 16.635 one. `protocol.CARD_TABLES` names the new table, so
+  `RustEngine.card_table_stamp()` gives its vintage. On that table the Archer Queen's `evo_cycle` is
+  1, so `evolved=["ArcherQueen"]` runs and `card_status` counts an enemy Queen's plays, and a deck
+  with an evolved champion holds at most one more evolution, hero or champion: royalesim refuses a
+  deck with more when the battle resets. Her unit types `ArcherQueen_EV1` and
+  `ArcherQueen_EV1_Ranger` come right after `ArcherQueen` in `RustEngine.unit_types()`, so every
+  type after them takes an id two higher than on the 17.456 table, and her cloak group in
+  `RustEngine.buff_kinds()` gains `ArcherQueen_EV1_Rapid_Buff` and `ArcherQueen_EV1_Ranger_Rapid`,
+  which sort right after `ArcherQueenRapid`, so with no `buff_names` pin every buff name after it
+  takes an id two higher. A `unit_names` or `buff_names` pin taken on the 17.456 table is refused
+  there, by name, until it appends the new names; appended, no pinned id moves. The `unit_ids` and
+  `entity_buffs` boxes' upper bounds grow by two. Her Rangers hold no button, so no new ability
+  button appears.
 
 ### Changed
+- `royalegym[sim]` and `[all]` need royalesim 0.1.68.
 - `SpatialObsBuilder(unit_status=True)`: the raged and slowed planes count every buff drawn as a
   Rage (moving and hitting 30% faster) or with the cold's tint that slows without stopping (an
   Ice Wizard's 30%, an evolved Giant Snowball's 35%). The buffs are named in `obs.RAGE_BUFFS` and
