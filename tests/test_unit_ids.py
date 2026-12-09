@@ -731,8 +731,15 @@ TABLE_SINCE = {"client172612006": (0, 1, 65), "client172612006_20261207": (0, 1,
 #: The client whose ``client_overrides`` a table needs beside ``cards.CARD_TABLE``: the 17.456
 #: table's buffs give their values per hit, which only status.BUFF_PULSE_AMOUNT per_pulse reads.
 TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456-20261207"}
-#: The arms of a client's ``client_overrides`` that hold no value table.
-CLIENT_ARMS_WITHOUT_VALUES = {"cards.CARD_TABLE", "status.BUFF_PULSE_AMOUNT"}
+#: The arms of a client's ``client_overrides`` that hold no value table. royalesim 0.1.69 adds two
+#: combat arms to both 17.456 clients (a shot at a lost target, a straight shot's range end): no
+#: unit's stats move with them, so no alias pair can split on them.
+CLIENT_ARMS_WITHOUT_VALUES = {
+    "cards.CARD_TABLE",
+    "status.BUFF_PULSE_AMOUNT",
+    "combat.LOST_TARGET_SHOT",
+    "combat.STRAIGHT_SHOT_RANGE_END",
+}
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the
 #: royalesim wheels. The lists above are stated against the 15.535 table's, and this states
