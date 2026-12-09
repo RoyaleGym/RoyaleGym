@@ -558,3 +558,55 @@ def test_plant_viewer_spell_path_that_throws_is_caught(tmp_path):
     )
     assert "error" in got, f"PLANT DID NOT LAND: {got}"
     assert "TypeError" in got["error"], got["error"]
+
+
+# Scrubs to one frame and prints both side panels' HTML.
+_NODE_SIDES = _NODE_HARNESS.split("const scrub = el(")[0] + r"""
+const at = Number(process.argv[4]);
+const scrub = el("scrub");
+scrub.value = String(at); scrub.fire("input");
+console.log(JSON.stringify({ side0: el("side0").innerHTML, side1: el("side1").innerHTML }));
+"""
+
+
+def _princess_hp(html: str, which: str) -> str:
+    m = re.search(r"<span>own-" + which + r" princess</span><span>([^<]*)</span>", html)
+    assert m, html
+    return m.group(1)
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH: the viewer is NOT executed")
+def test_a_charmed_crown_tower_stays_on_its_own_sides_panel(tmp_path):
+    """A charm flips a crown tower's team and keeps its tower_slot (royalesim 0.1.69), so two
+    rows share a (team, tower_slot) while it holds. The side panels place each crown tower by
+    its uid's side as first seen: Blue's charmed left princess still reads on Blue's panel, and
+    Red's own left princess still reads on Red's."""
+    last = len(TRACE.frames) - 1
+    blue_left = next(
+        e for e in TRACE.frames[last].entities if e.team == 0 and e.tower_slot == 1
+    )
+    red_left = next(e for e in TRACE.frames[last].entities if e.team == 1 and e.tower_slot == 1)
+    assert blue_left.hp != 1234
+    assert red_left.hp != 1234
+    frames = list(TRACE.frames)
+    frames[last] = msgspec.structs.replace(frames[last], entities=[
+        msgspec.structs.replace(e, team=1, hp=1234) if e.uid == blue_left.uid else e
+        for e in frames[last].entities
+    ])
+    page = render_html(msgspec.structs.replace(TRACE, frames=frames))
+    (data,) = [body for attrs, body in parse_page(page).scripts if attrs.get("id")]
+    (code,) = [body for attrs, body in parse_page(page).scripts if "type" not in attrs]
+    (tmp_path / "data.json").write_text(data, encoding="utf-8")
+    (tmp_path / "viewer.js").write_text(code, encoding="utf-8")
+    (tmp_path / "sides.js").write_text(_NODE_SIDES, encoding="utf-8")
+    view = json.loads(data)
+    run = subprocess.run(
+        [NODE, str(tmp_path / "sides.js"), str(tmp_path / "data.json"),
+         str(tmp_path / "viewer.js"), str(len(view["frames"]) - 1)],
+        capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr[-2000:]
+    got = json.loads(run.stdout.strip().splitlines()[-1])
+    assert _princess_hp(got["side0"], "left") == "1234"
+    assert _princess_hp(got["side1"], "left") == str(red_left.hp)
+

@@ -5,6 +5,13 @@ and the version follows [Semantic Versioning](https://semver.org/). Until 1.0, a
 change the observation's shape; each such change is listed here.
 
 
+## Unreleased
+
+### Fixed
+- The replay viewer's side panels place each crown tower by the side it started on. From
+  royalesim 0.1.69 a charmed crown tower keeps its slot and only its team flips, so while the
+  charm held the panel showed it as the other side's tower and its own side's as gone.
+
 ## 0.1.36 (2026-12-07)
 
 ### Added

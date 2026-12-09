@@ -476,6 +476,16 @@ footer { color:var(--muted); font-size:11px; padding:4px 14px 12px; }
   var MOTION = D.motions || {};
   var FR = D.frames, N = FR.length, TICK_MS = D.source.tick_ms;
   var KIND = D.kinds, CARDS = D.cards;
+  // Each crown tower's own side and slot, by uid, as first seen. A charm flips a tower's team
+  // and keeps its slot (royalesim 0.1.69), so its row's team would put it on the other side.
+  var TOWER_HOME = {};
+  FR.forEach(function (f) {
+    f[FF.entities].forEach(function (r) {
+      if (r[EF.tower_slot] >= 0 && !(r[EF.uid] in TOWER_HOME)) {
+        TOWER_HOME[r[EF.uid]] = [r[EF.team], r[EF.tower_slot]];
+      }
+    });
+  });
   var TEAM = ["#2f6fe4", "#e0483c"], TEAM_DARK = ["#173f8f", "#8e2219"];
   var NAMES = ["Blue", "Red"];
   var cv = document.getElementById("board"), ctx = cv.getContext("2d");
@@ -682,7 +692,8 @@ footer { color:var(--muted); font-size:11px; padding:4px 14px 12px; }
     var elixir = f[FF.elixir_milli][team], crowns = f[FF.crowns][team];
     var towers = { 0: "-", 1: "-", 2: "-" };
     f[FF.entities].forEach(function (r) {
-      if (r[EF.team] === team && r[EF.tower_slot] >= 0) towers[r[EF.tower_slot]] = r[EF.hp];
+      var home = r[EF.tower_slot] >= 0 ? TOWER_HOME[r[EF.uid]] : null;
+      if (home && home[0] === team) towers[home[1]] = r[EF.hp];
     });
     var hand = f[FF.hands][team].map(function (c) {
       var card = c >= 0 && c < CARDS.length ? CARDS[c] : null;
