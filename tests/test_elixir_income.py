@@ -112,7 +112,11 @@ def counting(
     assert names is not None
     by_type = {names.index(n): row for n, row in mana.items()}
     income = IncomeLaw.load(
-        default_calibration(), law, engine.calibration_overrides, engine.buff_spawn_speeds()
+        default_calibration(),
+        law,
+        engine.calibration_overrides,
+        engine.buff_spawn_speeds(),
+        engine.buff_times(),
     )
     if edit is not None:
         income = edit(income)
@@ -593,14 +597,20 @@ def test_the_spawn_speed_arm_is_read_and_a_ledger_without_it_runs_tick_ms() -> N
     assert old.header() == tuple(old)[:2], "a royalegym 0.1.36 header has the two fields"
     assert IncomeLaw.load(with_spawn_speed("tick_ms"), law) == old
     columns = {"Rage": 130, "Poison": 0, "SomeHeroRow": None}
-    buffed = IncomeLaw.load(with_spawn_speed("buffed"), law, None, columns)
+    times = {"Rage": {1000: False}, "Poison": {8000: True}, "SomeHeroRow": {500: True}}
+    buffed = IncomeLaw.load(with_spawn_speed("buffed"), law, None, columns, times)
     assert buffed.spawn_speed == (("Poison", 0), ("Rage", 130), ("SomeHeroRow", None))
-    assert len(buffed.header()) == 4
+    # The times of the kinds whose column moves the timer, the rest being of no use.
+    assert buffed.buff_times == (("Rage", ((1000, False),)),)
+    assert len(buffed.header()) == 5
+    assert IncomeLaw.load(with_spawn_speed("tick_ms"), law, None, columns, times) == old
     # Not given any column, the buffed arm follows none: every buff is unknown.
     assert IncomeLaw.load(with_spawn_speed("buffed"), law).spawn_speed == ()
+    # Not given the times, it dates none.
+    assert IncomeLaw.load(with_spawn_speed("buffed"), law, None, columns).buff_times == ()
     # An override wins over the file, and the countdown's arm is read.
     over = {"economy.PRODUCTION_SPAWN_SPEED": "buffed"}
-    assert IncomeLaw.load(with_spawn_speed(None), law, over, columns) == buffed
+    assert IncomeLaw.load(with_spawn_speed(None), law, over, columns, times) == buffed
     short = {"status.BUFF_EXPIRY_TICK_ALIGNMENT": "one_tick_short"}
     assert IncomeLaw.load(with_spawn_speed(None), law, short).lead == 1
     for key, arm in (

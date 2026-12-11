@@ -17,8 +17,14 @@ change the observation's shape; each such change is listed here.
   `economy.STUN_PAUSES_PRODUCTION` off a Zap's -100 row held the timer where the count did not. A
   calibration without the key (royalesim 0.1.68 and older) runs its old arm, `tick_ms`. A buff
   whose column the card table does not give turns `exact` False on the first tick it acts on a
-  Collector. With the buffs off, a memory saved by royalegym 0.1.36 still loads; under `buffed`
-  it is refused, naming `income_law`.
+  Collector. A buff that lands between two observations is dated from its ms left and the times
+  the card table hangs it for (`RustEngine.buff_times`, new): an Ice Wizard's shot or a Snowball
+  is dated exactly at any cadence up to 10 ticks. A Rage (its area hangs it again every 300 ms,
+  so its ms left dates only the last hit), a buff two of those times fit, and two of one buff in
+  one interval are taken to land just after the earlier observation, as a stun is. That is
+  early when they landed later, and a payout it moves turns `exact` False. With the buffs off, a
+  memory saved by royalegym 0.1.36 still loads; under `buffed` it is refused, naming
+  `income_law`.
 - With `elixir_income`, a stun holds a Collector's timer on the ticks the engine holds it: from
   the tick after it lands until its `stun_ticks` run out, under either
   `status.BUFF_EXPIRY_TICK_ALIGNMENT`. Before, the count held it a tick early at both ends, so a

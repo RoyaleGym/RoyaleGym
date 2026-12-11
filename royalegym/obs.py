@@ -639,6 +639,11 @@ class IncomeLaw(NamedTuple):
     # status.BUFF_EXPIRY_TICK_ALIGNMENT: 1 when a tick's countdown of stuns and buffs runs before
     # its payouts (one_tick_short), 0 when after them (ceil_from_next_tick).
     lead: int = 0
+    # economy.PRODUCTION_SPAWN_SPEED = buffed: the times each kind with a nonzero column is hung
+    # for (``RustEngine.buff_times``), as sorted (name, ((ms, once), ...)) pairs, by which a
+    # buff that lands between two observations is dated (``MatchMemory._landed``). None under
+    # tick_ms.
+    buff_times: tuple[tuple[str, tuple[tuple[int, bool], ...]], ...] | None = None
 
     def header(self) -> tuple[Any, ...]:
         """The law as a saved memory's header holds it (``ObsBuilder.save_memory``): the two
@@ -653,13 +658,17 @@ class IncomeLaw(NamedTuple):
         law: ElixirLaw,
         overrides: Mapping[str, Any] | None = None,
         spawn_speed: Mapping[str, int | None] | None = None,
+        buff_times: Mapping[str, Mapping[int, bool]] | None = None,
     ) -> IncomeLaw:
         """The arms ``calibration`` runs, each ``overrides`` key (an engine's own
         ``calibration_overrides``) winning over the file's, and a key the file lacks running
         ``INCOME_KEYS_ABSENT``'s arm. ``spawn_speed``: each buff kind's SpawnSpeedMultiplier
         column (``RustEngine.buff_spawn_speeds``), read under economy.PRODUCTION_SPAWN_SPEED =
         buffed. A kind it does not give (every kind, when it is None) is one the count cannot
-        follow: a producer seen carrying it turns ``exact`` False."""
+        follow: a producer seen carrying it turns ``exact`` False. ``buff_times``: the times
+        each kind is hung for (``RustEngine.buff_times``), kept for the kinds whose column moves
+        the timer; a kind without them (all, when it is None) that lands between two
+        observations is taken to land in the interval's first tick."""
         given = overrides or {}
         arms = {}
         for key, allowed in INCOME_KEYS.items():
@@ -684,13 +693,21 @@ class IncomeLaw(NamedTuple):
             if arms["economy.PRODUCTION_RATE_IN_DOUBLE_ELIXIR"] == "scaled_with_elixir_rate"
             else dt
         )
-        speeds = None
+        speeds = dated = None
         if arms["economy.PRODUCTION_SPAWN_SPEED"] == "buffed":
             speeds = tuple(sorted(
                 (str(k), None if v is None else int(v)) for k, v in (spawn_speed or {}).items()
             ))
+            moving = {k for k, v in speeds if v}
+            dated = tuple(sorted(
+                (str(k), tuple(sorted((int(t), bool(once)) for t, once in v.items())))
+                for k, v in (buff_times or {}).items()
+                if str(k) in moving
+            ))
         lead = int(arms["status.BUFF_EXPIRY_TICK_ALIGNMENT"] == "one_tick_short")
-        return cls((dt, fast, fast), bool(arms["economy.STUN_PAUSES_PRODUCTION"]), speeds, lead)
+        return cls(
+            (dt, fast, fast), bool(arms["economy.STUN_PAUSES_PRODUCTION"]), speeds, lead, dated
+        )
 
 
 class MatchMemory:
@@ -748,13 +765,26 @@ class MatchMemory:
     (``spawn_speed_pct`` of the SpawnSpeedMultiplier column of each row its ``buffs`` name, from
     the card table): 65 ms under a Rage, 35 under an Ice Wizard's slow, none under a -100 row. A
     state shows the stuns and buffs that act on its own tick's payout: the engine counts them down,
-    and lands new ones, after it. A death is paid when the unit is gone from the state. Two things
-    the states cannot date: a stun or a buff that lands between two observations is taken to land
-    in the first tick after the earlier one, so it acts from the second (exact for a Zap or a
-    Freeze cast at an observation, as a play is, which lands on its cast tick, and for anything
-    observed every tick), and a death is paid at the observation that shows it, which is the same
-    bar unless a payout fell due in between. A buff whose SpawnSpeedMultiplier the card table
-    does not give cannot be followed: a producer seen carrying one turns ``exact`` False.
+    and lands new ones, after it. A death is paid when the unit is gone from the state. A buff
+    whose SpawnSpeedMultiplier the card table does not give cannot be followed: a producer seen
+    carrying one turns ``exact`` False.
+
+    What lands between two observations the states date only so far. A buff is dated from its ms
+    left: hung for ``t`` ms, it shows ``t`` on the first state after it lands, so it landed
+    ``(t - ms) / tick_ms`` ticks before. That holds where just one of the times the card table
+    hangs its kind for (``RustEngine.buff_times``) puts the landing inside the interval, and every
+    record giving that time hangs it once, as an Ice Wizard's shot (2500 ms) and a Snowball (3000)
+    do: on the 15.535, 16.635 and 17.456 tables their slow is dated exactly at any cadence up to
+    10 ticks, beyond which two times can fit. Anything else is taken to land in the interval's
+    first tick and act from its second: a stun; a Rage, whose area hangs it again every 300 ms, so
+    its ms left dates only the last hit; a buff two times fit; two of one buff landing in one
+    interval. That is exact for anything observed every tick and for what lands on its cast tick
+    at an observation (a Zap, a Freeze), and at the env's 10 a Rage spell cast at an observation
+    lands on an interval's first tick, but anything that lands later in the interval is dated
+    early. A Collector whose deploy ends between two observations, which takes them 20 ticks or
+    more apart, is started at the later one, and a death is paid at the observation that shows
+    it, which is the same bar unless a payout fell due in between. Each can put a payout on
+    another tick than the engine's, and then the bars disagree and ``exact`` goes False.
 
     AND IT SAYS WHEN IT CANNOT BE EXACT. ``exact`` goes False, and stays False for
     the match, the moment the count disagrees with the bar it is modelling -- on
@@ -1298,9 +1328,11 @@ class MatchMemory:
         and lands new ones, after the tick's ``mana_pass`` (status.BUFF_EXPIRY_TICK_ALIGNMENT
         = ceil_from_next_tick; under one_tick_short one tick of each is gone by then, ``lead``).
         So the last observation's stun holds the ticks its ``stun_ticks`` cover (``record[5]``),
-        and its buffs act while their ms left last. One the last observation did not show is
+        and its buffs act while their ms left last. A stun the last observation did not show is
         taken to land in the interval's first tick and act from its second: the states cannot
-        date it better, and observed every tick that is when it acts."""
+        date it better, and observed every tick that is when it acts. A buff it did not show is
+        dated from its ms left where the card table pins it (``_landed``), and otherwise taken
+        to land in the interval's first tick too."""
         assert self.income_law is not None
         here = {e.uid: e for e in state.entities}
         lead = self.income_law.lead
@@ -1317,8 +1349,8 @@ class MatchMemory:
         """A producer's timer's per cent of a step on each tick up to ``tick``, from the buffs
         the last observation showed on it (``record[6]``), each acting while its ms left last,
         and those ``e`` (the producer as ``tick`` shows it, None when it is gone) shows that they
-        do not explain, from the interval's second tick (``_income_interval``). None when no buff
-        on it moves the step, or under economy.PRODUCTION_SPAWN_SPEED = tick_ms."""
+        do not explain, each from the tick ``_landed`` dates. None when no buff on it moves the
+        step, or under economy.PRODUCTION_SPAWN_SPEED = tick_ms."""
         law = self.income_law
         assert law is not None
         if law.spawn_speed is None:
@@ -1328,28 +1360,48 @@ class MatchMemory:
         if not then and not now:
             return None
         dt, lead, n = self.law.tick_ms, law.lead, tick - self.tick
+        times = dict(law.buff_times or ())
         # A buff the last observation showed, counted down to ``tick``, is the same buff; any
-        # other one ``tick`` shows landed (or was renewed) in between.
+        # other one ``tick`` shows landed (or was renewed) in between: (name, first tick it acts).
         left = [(name, ms - dt * n) for name, ms in then]
-        fresh = set()
+        fresh: list[tuple[str, int]] = []
         for name, ms in now:
             if (name, ms) in left:
                 left.remove((name, ms))
             else:
-                fresh.add(name)
+                fresh.append((name, self._landed(times.get(name, ()), ms, n)))
         column = dict(law.spawn_speed)
-        if all(column.get(name) == 0 for name in {name for name, _ in then} | fresh):
+        if all(column.get(name) == 0 for name in {name for name, _ in then + fresh}):
             return None
         out = []
         for k in range(n):
             names = {name for name, ms in then if ms - dt * (k + lead) > 0}
-            if k:
-                names |= fresh
+            names |= {name for name, first in fresh if k >= first}
             columns = [column.get(name) for name in names]
             if None in columns:
                 self.exact = False  # a buff the card table does not give: not followed
             out.append(spawn_speed_pct([c for c in columns if c is not None]))
         return out
+
+    def _landed(self, times: Sequence[tuple[int, bool]], ms: int, n: int) -> int:
+        """The first tick of an ``n``-tick interval (0 its first) on which a buff that its last
+        state is the first to show, with ``ms`` left, acts. A buff hung for ``t`` ms shows ``t``
+        on the first state after it lands, the tick it first acts on, and ``tick_ms`` less on
+        each state after (RoyaleSim lands it after the tick's payouts, either countdown), so it
+        first acted ``(t - ms) / tick_ms`` ticks before the last. Dated so where just one of the
+        times the card table hangs its kind for (``RustEngine.buff_times``) puts that inside
+        the interval, and every record that hangs it for that time hangs it once: a shot, a
+        flight, an area that hits once. Otherwise, an area that hangs it again every HitSpeed (a
+        Rage, whose ms left dates only its last hit), two times that fit or none, it is taken to
+        land in the interval's first tick and act from its second, which is when it acts when
+        observed every tick and early by the rest of the interval when it is not."""
+        dt = self.law.tick_ms
+        fits = [
+            (t, once) for t, once in times if (t - ms) % dt == 0 and 0 <= (t - ms) // dt < n
+        ]
+        if len(fits) == 1 and fits[0][1]:
+            return n - (fits[0][0] - ms) // dt
+        return 1
 
     def _income_settle(self, state: BattleState, team: int) -> None:
         """After an interval: pay the deaths ``state`` shows (a payer of the last observation
@@ -2545,7 +2597,10 @@ class ObsBuilder(ABC):
                     "each buff's (RustEngine.buff_spawn_speeds: its buff kinds and the card table "
                     "it runs)"
                 )
-            law = IncomeLaw.load(self.calibration, self.law, overrides, speeds)
+            # The times the table hangs each buff for date one that lands between two
+            # observations; an engine that cannot say them leaves each at the interval's start.
+            times = getattr(engine, "buff_times", lambda: None)()
+            law = IncomeLaw.load(self.calibration, self.law, overrides, speeds, times)
         for m in self.memory.values():
             m.count_income(by_type, law)
 

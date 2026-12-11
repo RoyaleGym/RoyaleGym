@@ -474,12 +474,20 @@ its deploy ends, a stun holds it, a payout due at the cap waits for the first ti
 and from royalesim 0.1.69 a Rage speeds it and a slow or a Freeze slows or holds it, by each
 buff's SpawnSpeedMultiplier, `RustEngine.buff_spawn_speeds`), and each death is paid when the
 unit is gone (`MatchMemory.count_income`; it needs an engine that says what each unit pays,
-`RustEngine.unit_mana`, royalesim 0.1.43 on). Two things the states cannot date: a stun or a
-buff that lands between two observations is taken to land just after the earlier one (exact
-for a Zap or a Freeze cast at an observation, and for every tick observed), and a death is paid
-at the observation that shows it. A buff whose column the card table does not give turns
-`exact` False. Off, which is the default, the count takes in none
-of it. That gap is held by
+`RustEngine.unit_mana`, royalesim 0.1.43 on). A buff whose column the card table does not give
+turns `exact` False. What lands between two observations is dated only so far. A buff is dated
+from its ms left and the time the card table hangs it for (`RustEngine.buff_times`) where just
+one such time puts its landing inside the interval and every record giving it hangs it once: an
+Ice Wizard's shot (2500 ms) and a Snowball (3000) are dated exactly at any cadence up to 10
+ticks on the 15.535, 16.635 and 17.456 tables. Anything else is taken to land just after the
+earlier observation: a stun, a Rage (its area hangs it again every 300 ms, so the ms left dates
+only the last hit), a buff that two times fit, two of one buff in one interval. That is exact
+for every tick observed and for a Zap or a Freeze cast at an observation, and at the env's 10
+for a Rage spell cast at an observation, but anything landing later in the interval is dated
+early. A Collector whose deploy ends between two observations (20 ticks or more apart) is
+started at the later one, and a death is paid at the observation that shows it. Each can move a
+payout off the engine's tick, and then `exact` goes False. Off, which is the default, the count
+takes in none of it. That gap is held by
 `tests/test_enemy_queue.py::test_the_memory_counts_an_elixir_golem_death` (a strict xfail
 while the default does not count it). The builder then resyncs the own bar from the observed value so it
 stops drifting. It leaves the enemy count alone, because the only way to repair it

@@ -551,30 +551,66 @@ def cards_json_stamp(path: Path) -> tuple[str, str]:
     return _CARDS_JSON_STAMPS[key]
 
 
-# FNV-1a 64 of a card table -> ``_spawn_speed_columns`` of it.
-_SPAWN_SPEED_COLUMNS: dict[str, dict[str, int | None]] = {}
+# FNV-1a 64 of a card table -> ``_buff_rows`` of it.
+_BUFF_ROWS: dict[str, tuple[dict[str, int | None], dict[str, dict[int, bool]]]] = {}
+# Where a record hangs a buff for its ``buff_time_ms`` (a projectile's hit, an area's).
+_TIMED_BUFF_KEYS = ("buff", "target_buff")
+# An area with one of these hangs its buff again while it lasts, or cuts its time short.
+_RENEWING_AREA_KEYS = (
+    "hit_speed_ms", "hit_speed_offset_ms", "cap_buff_time_to_area_effect_time", "controls_buff"
+)
 
 
-def _spawn_speed_columns(fnv: str, text: str) -> dict[str, int | None]:
-    """Every buff row of a card table by name: its SpawnSpeedMultiplier column (0 when blank),
-    or None for a name the table gives two different columns. Rows are written out wherever
-    a record hangs them, so the whole table is read, once per table (``fnv``, its hash)."""
-    if fnv in _SPAWN_SPEED_COLUMNS:
-        return _SPAWN_SPEED_COLUMNS[fnv]
+def _ms(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _buff_rows(
+    fnv: str, text: str
+) -> tuple[dict[str, int | None], dict[str, dict[int, bool]]]:
+    """Every buff row of a card table by name: (its SpawnSpeedMultiplier column, 0 when blank,
+    or None for a name the table gives two different columns; the times the table hangs it
+    for). Rows are written out wherever a record hangs them, so the whole table is read, once
+    per table (``fnv``, its hash).
+
+    The times, ``{ms: once}``: where a record hangs the buff as a hit's ``target_buff`` or an
+    area's ``buff`` beside a ``buff_time_ms``, that time, once True unless the area hangs it
+    again every HitSpeed or caps it to its own life (``_RENEWING_AREA_KEYS``); anywhere else
+    every ms value of that record, once False. A time is once only if every record giving it
+    is."""
+    if fnv in _BUFF_ROWS:
+        return _BUFF_ROWS[fnv]
+    table = json.loads(text)
     found: dict[str, set[int]] = {}
-    todo: list[Any] = [json.loads(text)]
+    times: dict[str, dict[int, bool]] = {}
+    defs = table.get("buffs") if isinstance(table, dict) else None
+    todo: list[Any] = [table]
     while todo:
         node = todo.pop()
         if isinstance(node, dict):
             name = node.get("name")
             if isinstance(name, str) and "spawn_speed_multiplier_raw" in node:
                 found.setdefault(name, set()).add(int(node["spawn_speed_multiplier_raw"] or 0))
+            for key, child in node.items() if node is not defs else ():
+                if not (isinstance(child, dict) and "spawn_speed_multiplier_raw" in child):
+                    continue
+                if not isinstance(child.get("name"), str):
+                    continue
+                hung = times.setdefault(child["name"], {})
+                if key in _TIMED_BUFF_KEYS and _ms(node.get("buff_time_ms")):
+                    once = not any(node.get(k) not in (None, False) for k in _RENEWING_AREA_KEYS)
+                    t = int(node["buff_time_ms"])
+                    hung[t] = hung.get(t, True) and once
+                else:
+                    for k, v in node.items():
+                        if k.endswith("_ms") and _ms(v):
+                            hung[int(v)] = False
             todo.extend(node.values())
         elif isinstance(node, list):
             todo.extend(node)
-    out = {name: next(iter(v)) if len(v) == 1 else None for name, v in found.items()}
-    _SPAWN_SPEED_COLUMNS[fnv] = out
-    return out
+    columns = {name: next(iter(v)) if len(v) == 1 else None for name, v in found.items()}
+    _BUFF_ROWS[fnv] = (columns, times)
+    return _BUFF_ROWS[fnv]
 
 
 def _card_table(fnv: str, vintage: str, source: str) -> dict[str, str]:
@@ -1084,21 +1120,58 @@ class RustEngine:
         row to the engine, so they share one column. None for a kind the table gives no single
         column for (a row the engine makes itself, such as a hero's own); and None in place of
         the whole when the engine does not list its buff kinds or its table cannot be read."""
-        kinds = self.buff_kinds()
-        fnv = self._card_table["cards_json_fnv1a64"]
-        if kinds is None or not fnv:
+        rows = self._buff_rows()
+        if rows is None:
             return None
-        columns = _SPAWN_SPEED_COLUMNS.get(fnv)
-        if columns is None:
-            text = self._card_table_text(fnv)
-            if text is None:
-                return None
-            columns = _spawn_speed_columns(fnv, text)
+        kinds, (columns, _) = rows
         out: dict[str, int | None] = {}
         for kind in kinds:
             found = {columns.get(name) for name in kind.split("|")}
             out[kind] = found.pop() if len(found) == 1 else None
         return out
+
+    def buff_times(self) -> dict[str, dict[int, bool]] | None:
+        """The times, ms, each buff kind is hung for, by the name an ``EntityState.buffs`` entry
+        carries (``buff_kinds``), read from the card table it runs as ``buff_spawn_speeds`` is:
+        ``{ms: once}``, once True where every record of the table that hangs one of the kind's
+        rows for that time hangs it a single time (a projectile's hit, such as an Ice Wizard's
+        shot, 2500, or a Snowball, 3000; an area that hits once, such as a Zap, 500) and False
+        where one may hang it again while it lasts (an area that hits every HitSpeed, such as a
+        Rage, or caps the time to its own life) or names it with other times (every ms value
+        such a record holds is listed, once False). A buff seen with ``ms`` left landed ``(t -
+        ms) / tick_ms`` ticks before for one of them: ``obs.MatchMemory.count_income`` dates a
+        buff that lands between two observations by it. An empty map for a kind no record
+        hangs (a row the engine makes itself); None in place of the whole as for
+        ``buff_spawn_speeds``."""
+        rows = self._buff_rows()
+        if rows is None:
+            return None
+        kinds, (_, times) = rows
+        out: dict[str, dict[int, bool]] = {}
+        for kind in kinds:
+            merged: dict[int, bool] = {}
+            for name in kind.split("|"):
+                for t, once in times.get(name, {}).items():
+                    merged[t] = merged.get(t, True) and once
+            out[kind] = dict(sorted(merged.items()))
+        return out
+
+    def _buff_rows(
+        self,
+    ) -> tuple[list[str], tuple[dict[str, int | None], dict[str, dict[int, bool]]]] | None:
+        """(``buff_kinds``, ``_buff_rows`` of the card table this engine runs), or None when the
+        engine does not list its buff kinds or the table cannot be read."""
+        kinds = self.buff_kinds()
+        fnv = self._card_table["cards_json_fnv1a64"]
+        if kinds is None or not fnv:
+            return None
+        rows = _BUFF_ROWS.get(fnv)
+        if rows is None:
+            text = self._card_table_text(fnv)
+            if text is None:
+                return None
+            rows = _buff_rows(fnv, text)
+        return kinds, rows
 
     def _card_table_text(self, fnv: str) -> str | None:
         """The card table this engine runs, as text, if its bytes hash to ``fnv``: the copy
