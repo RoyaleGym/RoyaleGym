@@ -900,8 +900,9 @@ class MatchMemory:
         ``refunds``, where the engine reports them (``RustEngine.step_refunds``), are the presses
         it gave back since the last observation, each ``(tick, team, card_id, cost)``: a unit
         that died after its press and before the effect took place. Each is credited on its
-        tick, before that tick's regeneration, as the engine credits it (the bar's maximum caps
-        it the same way). A player sees the unit fall during its cast and knows the rule.
+        tick: the engine credits it after that tick's regeneration, each capped at the bar's
+        maximum, and two capped gains give the same bar in either order, so the count takes it
+        with the regeneration. A player sees the unit fall before its effect and knows the rule.
         Without them a press is paid whether or not its effect took place.
         """
         if self.tick < 0 or state.tick < self.tick:
@@ -1128,13 +1129,17 @@ class MatchMemory:
                 raise ValueError(f"a play at tick {when} is outside [{self.tick}, {tick})")
         if producers:
             return self._walk(fine, paid, side, tick, regular_ticks, overtime, producers)
-        at, due, lost = self.tick, 0, 0
+        at, due, owed, lost = self.tick, 0, 0, 0
         for when, card, cost in sorted(paid, key=lambda p: p[0]):
             if when != at:
                 fine, spilled = self.law.advance(fine, due, at, when, regular_ticks, overtime)
-                at, due, lost = when, 0, lost + spilled
-            due += self._price(card, side) if card is not None else cost
-            if due * self.law.scale > fine:
+                at, due, owed, lost = when, 0, 0, lost + spilled
+            amount = self._price(card, side) if card is not None else cost
+            due += amount
+            # A press given back (a negative amount) is credited after the tick's payments, so
+            # it never pays for one.
+            owed += max(amount, 0)
+            if owed * self.law.scale > fine:
                 self.unaffordable[side] += 1
         fine, spilled = self.law.advance(fine, due, at, tick, regular_ticks, overtime)
         return fine, lost + spilled
@@ -1161,10 +1166,11 @@ class MatchMemory:
             prices.setdefault(when, []).append(price)
         lost = 0
         for j in range(self.tick, tick):
-            due = 0
+            due = owed = 0
             for price in prices.get(j, ()):
                 due += price
-                if due * law.scale > fine:
+                owed += max(price, 0)  # a credit never pays for the tick's payments
+                if owed * law.scale > fine:
                     self.unaffordable[side] += 1
             fine, spilled = law.advance(fine, due, j, j + 1, regular_ticks, overtime)
             lost += spilled

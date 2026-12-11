@@ -13,8 +13,9 @@ change the observation's shape; each such change is listed here.
   charm held the panel showed it as the other side's tower and its own side's as gone.
 - The elixir counts credit a press the engine gives back. A unit that dies after its ability
   press and before the effect takes place gets the press's elixir back, and the counts charged
-  it anyway, so both seats' memories read the cost low until that bar filled, with `exact`
-  False for the rest of the match. The env now hands its memories the refunds the engine
+  it anyway: the opponent's count of that bar read low (the whole cost until the bar filled,
+  then less until the count filled too), and both seats' memories had `exact` False for the
+  rest of the match. The env now hands its memories the refunds the engine
   reports (`RustEngine.step_refunds`), and each is credited on its tick. This needs a royalesim
   that reports them; on one that does not, nothing changes.
 

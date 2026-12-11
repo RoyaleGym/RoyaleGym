@@ -486,7 +486,7 @@ class ClashParallelEnv(ParallelEnv[str, dict[str, np.ndarray], int]):
         if hasattr(self.obs_builder, "see_runs"):
             self.obs_builder.see_runs(self._step_runs)
         # A press whose unit died before its effect took place: the engine gives its elixir
-        # back, and a player who saw the unit fall during its cast knows it. From an engine
+        # back, and a player who saw the unit fall before its effect knows it. From an engine
         # that reports it; None leaves every accepted press paid.
         if hasattr(self.obs_builder, "see_refunds"):
             self.obs_builder.see_refunds(self._step_refunds)
