@@ -180,16 +180,16 @@ def play_out(
     on: bool = True,
     decks: tuple[Sequence[str], Sequence[str]] = (DECK, DECK),
     edit: Callable[[IncomeLaw], IncomeLaw] | None = None,
-    jog: int = 0,
+    jog: tuple[str, int] | None = None,
     start_tick: int | None = None,
     elixir: list[int] | None = None,
 ):
     """Run ``script`` (commands only at observations, as the env sends them) for ``ticks``,
-    observing every ``every`` ticks with both seats' memories (``Run``). ``jog``: the first
-    step from tick 250 on is ``jog`` ticks instead, which moves the observations against
-    the engine's own timings (a shot's flight, a fuse). ``start_tick`` and ``elixir``: the
-    clock and both bars the match starts at (the deploy lockout's end, and the rules', when
-    None)."""
+    observing every ``every`` ticks with both seats' memories (``Run``). ``jog`` (card, n):
+    the step that plays that card is ``n`` ticks instead (0: ``every``), which moves the
+    observations after it against what the card does next (a shot's walk and flight, a
+    spell's flight, a fuse). ``start_tick`` and ``elixir``: the clock and both bars the match
+    starts at (the deploy lockout's end, and the rules', when None)."""
     ids = {c.name: c.card_id for c in engine.cards()}
     engine.reset(
         5,
@@ -226,7 +226,11 @@ def play_out(
         for c in cmds:
             spent[c.team] += 1000 * engine.cards()[s.players[c.team].hand[c.hand_slot]].elixir
         before = [s.players[t].elixir_milli for t in TEAMS]
-        n, jog = (jog, 0) if jog and s.tick >= 250 else (every, jog)
+        n = every
+        if jog is not None and any(
+            engine.cards()[s.players[c.team].hand[c.hand_slot]].name == jog[0] for c in cmds
+        ):
+            n, jog = jog[1] or every, None
         engine.step(cmds, n)
         dt, last = s.tick_ms, s.tick
         s = engine.state()
@@ -290,6 +294,7 @@ def play_out(
         mixed += any(
             any(c > 0 for c in cs) and any(-100 < c < 0 for c in cs) for cs in moving
         )
+    assert jog is None or s.game_over, f"no step played {jog[0]}: the observations never moved"
     return Run(
         mem, wrong, jumps, held, stunned, buffed, inexact, paid, stun_from, timers_off, landed,
         held_frozen, mixed, rates,
@@ -693,21 +698,24 @@ def test_a_collector_slowed_by_an_enemy_ice_wizard_is_counted_exactly() -> None:
 def test_an_ice_wizard_shot_landing_between_observations_is_dated_from_its_ms_left(
     jog: int,
 ) -> None:
-    """At the env's 10 an Ice Wizard's first shot lands on any tick of an interval; ``jog``
-    moves the observations against it. The slow is dated from its ms left and the 2500 ms the
-    card table hangs it for, so the count's timer is the engine's at every observation, and
-    on through the shots that hang it again. The control, which takes it to land in the
+    """At the env's 10 an Ice Wizard's first shot lands on any tick of an interval: the step
+    that plays it is ``jog`` ticks (10 for 0), which moves the observations against it, one
+    tick of the ten per case. The slow is dated from its ms left and the 2500 ms the card
+    table hangs it for, so the count's timer is the engine's at every observation, and on
+    through the shots that hang it again. The control, which takes it to land in the
     interval's first tick, keeps the timer exactly where it did land there and runs off it
     everywhere else."""
     casts = [(RED, "IceWizard", 150)]
-    run = counted_exactly_with_its_point({}, casts, 1000, 10, control=False, jog=jog)
+    run = counted_exactly_with_its_point(
+        {}, casts, 1000, 10, control=False, jog=("IceWizard", jog)
+    )
     first, later = slow_landings(run, 10)
     assert first + later, "no slow landed on the Collector"
     assert run.buffed >= 20, f"the slow sat on the Collector {run.buffed} observations"
     if runs_buffed(engine()):
         control = play_out(
             engine(), buff_script(casts), 1000, 10, decks=(OWN_DECK, FOE_DECK), edit=undated,
-            jog=jog,
+            jog=("IceWizard", jog),
         )
         assert bool(control.timers_off) == bool(later), (later, control.timers_off[:3])
 
@@ -716,18 +724,20 @@ def test_an_ice_wizard_shot_landing_between_observations_is_dated_from_its_ms_le
 @pytest.mark.parametrize("jog", range(10))
 def test_a_snowball_landing_between_observations_is_dated_from_its_ms_left(jog: int) -> None:
     """A Snowball flies some ticks before it lands, so at the env's 10 its slow lands on any
-    tick of an interval (``jog`` moves the observations). Dated from its ms left and its 3000
-    ms, the count's timer is the engine's at every observation. The control, which takes it
-    to land in the interval's first tick, keeps the timer exactly where it did land there and
-    runs off it everywhere else."""
+    tick of an interval (the step that casts it is ``jog`` ticks, 10 for 0: one tick of the
+    ten per case). Dated from its ms left and its 3000 ms, the count's timer is the engine's
+    at every observation. The control, which takes it to land in the interval's first tick,
+    keeps the timer exactly where it did land there and runs off it everywhere else."""
     casts = [(RED, "Snowball", 120)]
-    run = counted_exactly_with_its_point({}, casts, 700, 10, control=False, jog=jog)
+    run = counted_exactly_with_its_point(
+        {}, casts, 700, 10, control=False, jog=("Snowball", jog)
+    )
     first, later = slow_landings(run, 10)
     assert len(first + later) == 1, f"the Snowball's slow showed {first + later}"
     if runs_buffed(engine()):
         control = play_out(
             engine(), buff_script(casts), 700, 10, decks=(OWN_DECK, FOE_DECK), edit=undated,
-            jog=jog,
+            jog=("Snowball", jog),
         )
         assert bool(control.timers_off) == bool(later), (later, control.timers_off[:3])
 
