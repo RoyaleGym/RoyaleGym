@@ -25,6 +25,18 @@ WHAT IT CHECKS
        fields it always kept, so a memory saved by an earlier royalegym still loads.
     f. A calibration on an economy arm the count does not follow is refused.
     g. The engine says what each unit pays on the default table (``RustEngine.unit_mana``).
+    h. Buffs on a Collector (royalesim 0.1.69's economy.PRODUCTION_SPAWN_SPEED = buffed): a
+       Rage, an Ice Wizard's slow, a Snowball, a Freeze and a Zap, alone and overlapping (the
+       truncated 91 per cent), at the cap, in double and triple elixir, under each arm of the
+       keys the count reads. Both seats' counts equal the engine's bars, and each producer's
+       counted timer equals the engine's at least every 10 ticks (the oracle, read from the
+       engine's saved state, which no observation shows), so a timer off by a tick fails even
+       before a payout moves. A count blind to buffs goes wrong on the same battles (the
+       control). At the env's 10, with the observations moved against the shot or the flight
+       (``jog``), a slow that lands between two observations is dated from its ms left, and a
+       count that takes it to land in the interval's first tick keeps the timer only where it
+       did. The engine names each buff's column and times; the dating rule, the arms and the
+       saved header are pinned on their own.
 
 SKIPS
     Without royalesim built. Not a pass.
@@ -34,7 +46,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import msgspec
 import pytest
@@ -92,6 +104,16 @@ class Run(NamedTuple):
     inexact: int | None  # the first observation at which a memory's ``exact`` was False
     paid: list[int]  # the observations at which Blue's bar took in a payout
     stun_from: int | None  # the first observation at which a producer of Blue's showed a stun
+    # Every (tick, seat, uid, counted ms, engine ms) at which a producer's counted payout timer
+    # (``record[4]``) was not the engine's (``engine_timers``), checked at least every 10 ticks.
+    timers_off: list[tuple[int, int, int, int, int]]
+    # Every (tick, name, ms left) at which a buff landed on a producer of Blue's between two
+    # observations: one whose kind the observation before did not show, or showed for fewer
+    # ticks than have passed (one hung again while it still showed is not listed).
+    landed: list[tuple[int, str, int]]
+    held_frozen: int  # observations at which a payout of Blue's held at the cap sat under a -100
+    mixed: int  # observations at which a producer of Blue's carried a speed-up and a slow at once
+    rates: set[int]  # the elixir rates (1, 2, 3) of the observations ``buffed`` counts
 
 
 def blind(law: IncomeLaw) -> IncomeLaw:
@@ -130,6 +152,25 @@ def counting(
     return out
 
 
+def engine_timers(engine: RustEngine) -> dict[int, int]:
+    """Each standing unit's payout timer, ms, by uid, from the engine's saved state: the
+    test's oracle for the count's ``record[4]``, which no observation shows (a unit's uid is
+    its side's sequence number twice over plus its team, checked against its position)."""
+    ents = json.loads(engine.save_state())["ents"]
+    pos = {e.uid: (e.x, e.y) for e in engine.state().entities}
+    out = {}
+    for i, alive in enumerate(ents["alive"]):
+        if not alive:
+            continue
+        team = BLUE if ents["team"][i] == "Blue" else RED
+        uid = 2 * ents["team_seq"][i] + team
+        if uid in pos:
+            at = ents["pos"][i]
+            assert (at["x"], at["y"]) == pos[uid], f"uid {uid} is not the saved unit {i}"
+            out[uid] = ents["mana_ms"][i]
+    return out
+
+
 def play_out(
     engine: RustEngine,
     script: Script,
@@ -138,16 +179,24 @@ def play_out(
     on: bool = True,
     decks: tuple[Sequence[str], Sequence[str]] = (DECK, DECK),
     edit: Callable[[IncomeLaw], IncomeLaw] | None = None,
+    jog: int = 0,
+    start_tick: int | None = None,
+    elixir: list[int] | None = None,
 ):
     """Run ``script`` (commands only at observations, as the env sends them) for ``ticks``,
-    observing every ``every`` ticks with both seats' memories (``Run``)."""
+    observing every ``every`` ticks with both seats' memories (``Run``). ``jog``: the first
+    step from tick 250 on is ``jog`` ticks instead, which moves the observations against
+    the engine's own timings (a shot's flight, a fuse). ``start_tick`` and ``elixir``: the
+    clock and both bars the match starts at (the deploy lockout's end, and the rules', when
+    None)."""
     ids = {c.name: c.card_id for c in engine.cards()}
     engine.reset(
         5,
         MatchSetup(
             decks=[[ids[n] for n in deck] for deck in decks],
             shuffle=ShuffleMode.NONE,
-            start_tick=engine.rules().deploy_lockout_ticks,
+            start_tick=engine.rules().deploy_lockout_ticks if start_tick is None else start_tick,
+            elixir_milli=elixir,
         ),
     )
     mem = counting(engine, on, edit)
@@ -156,13 +205,19 @@ def play_out(
         mem[team].seed(s, team)
     wrong: list[tuple[int, int, str]] = []
     jumps = [0, 0]
-    held = stunned = buffed = 0
+    held = stunned = buffed = held_frozen = mixed = 0
+    rates: set[int] = set()
     inexact = stun_from = None
     paid: list[int] = []
+    timers_off: list[tuple[int, int, int, int, int]] = []
+    landed: list[tuple[int, str, int]] = []
+    shown: dict[int, list[tuple[str, int]]] = {}
+    checked = -10
     paying = set(engine.unit_mana() or ())
     names = engine.unit_types() or []
     column = engine.buff_spawn_speeds() or {}
-    for _ in range(ticks // every):
+    end = s.tick + ticks
+    while s.tick + every <= end:
         if s.game_over:
             break
         cmds = script(s, ids, engine.arena().subtile)
@@ -170,11 +225,13 @@ def play_out(
         for c in cmds:
             spent[c.team] += 1000 * engine.cards()[s.players[c.team].hand[c.hand_slot]].elixir
         before = [s.players[t].elixir_milli for t in TEAMS]
-        engine.step(cmds, every)
+        n, jog = (jog, 0) if jog and s.tick >= 250 else (every, jog)
+        engine.step(cmds, n)
+        dt, last = s.tick_ms, s.tick
         s = engine.state()
         for t in TEAMS:
             # A bar never gains more than the regen of ``every`` ticks at 3x without a payout.
-            if s.players[t].elixir_milli - before[t] + spent[t] > every * 60:
+            if s.players[t].elixir_milli - before[t] + spent[t] > n * 60:
                 jumps[t] += 1
                 if t == BLUE:
                     paid.append(s.tick)
@@ -187,8 +244,36 @@ def play_out(
                 wrong.append((s.tick, team, "own"))
             if not m.exact and inexact is None:
                 inexact = s.tick
+        if on and s.tick - checked >= 10 and any(m.producers for m in mem):
+            checked = s.tick
+            timer = engine_timers(engine)
+            ready = {e.uid for e in s.entities if e.deploy_ticks == 0}
+            for team in TEAMS:
+                for r in mem[team].producers:
+                    if r[0] in ready and r[3] < s.tick:
+                        assert r[0] in timer, f"no saved timer for unit {r[0]}"
+                        if r[4] != timer[r[0]]:
+                            timers_off.append((s.tick, team, r[0], r[4], timer[r[0]]))
+        mine = [
+            e
+            for e in s.entities
+            if e.team == BLUE and e.unit_type >= 0 and names[e.unit_type] in paying
+        ]
+        for e in mine:
+            then = [(name, ms - dt * (s.tick - last)) for name, ms in shown.get(e.uid, [])]
+            lasting = {name for name, ms in then if ms > 0}
+            for name, ms in e.buffs:
+                if (name, ms) in then:
+                    then.remove((name, ms))
+                elif name not in lasting:
+                    landed.append((s.tick, name, ms))
+            shown[e.uid] = list(e.buffs)
         if on:
             held += any(r[1] == BLUE and r[4] == 0 for r in mem[RED].producers)
+            frozen = {e.uid for e in mine if any(column.get(name) == -100 for name, _ in e.buffs)}
+            held_frozen += any(
+                r[1] == BLUE and r[4] == 0 and r[0] in frozen for r in mem[RED].producers
+            )
         stun = any(
             e.team == BLUE and e.stun_ticks > 0 and names[e.unit_type] in paying
             for e in s.entities
@@ -197,14 +282,17 @@ def play_out(
         stunned += stun
         if stun and stun_from is None:
             stun_from = s.tick
-        buffed += any(
-            e.team == BLUE
-            and names[e.unit_type] in paying
-            and any(column.get(n) for n, _ in e.buffs)
-            for e in s.entities
-            if e.unit_type >= 0
+        moving = [[column.get(name) or 0 for name, _ in e.buffs] for e in mine]
+        if any(any(moving_one) for moving_one in moving):
+            buffed += 1
+            rates.add(s.elixir_rate)
+        mixed += any(
+            any(c > 0 for c in cs) and any(-100 < c < 0 for c in cs) for cs in moving
         )
-    return Run(mem, wrong, jumps, held, stunned, buffed, inexact, paid, stun_from)
+    return Run(
+        mem, wrong, jumps, held, stunned, buffed, inexact, paid, stun_from, timers_off, landed,
+        held_frozen, mixed, rates,
+    )
 
 
 #: Where each side spends without touching the scene: a spell on empty ground in the other
@@ -330,24 +418,39 @@ def test_payouts_due_at_the_cap_are_held_and_counted() -> None:
 
 
 @needs_core
-@pytest.mark.parametrize("pauses", [True, False])
-def test_a_zap_on_the_collector_holds_its_timer_and_the_count_follows(pauses: bool) -> None:
+@pytest.mark.parametrize(
+    ("pauses", "arm"), [(True, None), (False, "tick_ms"), (False, "buffed")]
+)
+def test_a_zap_on_the_collector_holds_its_timer_and_the_count_follows(
+    pauses: bool, arm: str | None
+) -> None:
     """A Zap stuns the Collector; with economy.STUN_PAUSES_PRODUCTION its payout timer holds
-    through the stun, without it the timer runs on, and either way the count follows. From
-    royalesim 0.1.69 the Zap's row also holds the timer under economy.PRODUCTION_SPAWN_SPEED =
-    buffed (it carries SpawnSpeed -100), so the running-timer case runs that key's tick_ms arm
-    too, where the ledger has the key."""
+    through the stun, without it the timer runs on, and either way the count follows, payout and
+    timer. From royalesim 0.1.69 the Zap's row also holds the timer under
+    economy.PRODUCTION_SPAWN_SPEED = buffed (it carries SpawnSpeed -100), so the running-timer
+    case runs both of that key's arms where the ledger has the key (``arm``; None: the ledger's
+    own). Where it does not, the timer ignores buffs, which is tick_ms, and buffed is skipped."""
     overrides: dict[str, object] = {}
     if not pauses:
         overrides["economy.STUN_PAUSES_PRODUCTION"] = False
+    if arm is not None:
         if "PRODUCTION_SPAWN_SPEED" in default_calibration().raw.get("economy", {}):
-            overrides["economy.PRODUCTION_SPAWN_SPEED"] = "tick_ms"
+            overrides["economy.PRODUCTION_SPAWN_SPEED"] = arm
+        elif arm != "tick_ms":
+            pytest.skip(f"SKIPPED, NOT PASSED: this ledger has no {arm} arm (royalesim < 0.1.69)")
     e = engine(**({"calibration_overrides": overrides} if overrides else {}))
     run = play_out(e, collector_script(zap_after=100), 1500)
     assert run.stunned >= 1, "the Zap never stunned the Collector"
     assert run.jumps[BLUE] >= 2
     assert not run.wrong, run.wrong[:5]
+    assert not run.timers_off, run.timers_off[:5]
     assert all(m.exact for m in run.memories)
+    if arm == "buffed":
+        # The Zap's row holds the timer here and tick_ms does not: the arm is its own case.
+        tick_ms = {**overrides, "economy.PRODUCTION_SPAWN_SPEED": "tick_ms"}
+        e = engine(calibration_overrides=tick_ms)
+        other = play_out(e, collector_script(zap_after=100), 1500)
+        assert run.paid != other.paid, "the Zap's row moved no payout: the arm lost its point"
 
 
 @needs_core
@@ -439,12 +542,14 @@ FAR = {BLUE: (16, 22), RED: (16, 9)}
 RIGHT_BACK = {BLUE: (15, 2), RED: (15, 29)}
 
 
-def buff_script(casts: Sequence[tuple[int, str, int]]) -> Script:
+def buff_script(casts: Sequence[tuple[int, str, int]], hold: bool = False) -> Script:
     """Blue cycles to its Collector and plays it at LANE; then each of ``casts`` (side, card,
     ticks after the Collector's play), in order for each side, goes down once it is due and its
     side holds the card and the elixir: an Ice Wizard at LEFT_BRIDGE, any other card on the
-    Collector. A side cycles to a due cast with its other cards, and otherwise spends whenever it
-    nears the cap, away from the lane, keeping the cards still to come."""
+    Collector, and "spend" one play of the side's cheapest card away from the lane. A side
+    cycles to a due cast with its other cards, and otherwise spends whenever it nears the cap,
+    away from the lane, keeping the cards still to come; with ``hold`` Blue does not, so it sits
+    at the cap and a payout due there waits for its next cast."""
     state: dict = {"at": None, "done": [0, 0]}
     plan = [[c for c in casts if c[0] == side] for side in TEAMS]
 
@@ -459,7 +564,7 @@ def buff_script(casts: Sequence[tuple[int, str, int]]) -> Script:
         for side in TEAMS:
             p = s.players[side]
             todo = plan[side][state["done"][side] :]
-            keep = {ids[name] for _, name, _ in todo} | {coll}
+            keep = {ids[name] for _, name, _ in todo if name in ids} | {coll}
             if side == BLUE and state["at"] is None:
                 if coll not in p.hand:
                     cmds += spend(BLUE, p, cards, t, keep, FAR, RIGHT_BACK)
@@ -468,6 +573,11 @@ def buff_script(casts: Sequence[tuple[int, str, int]]) -> Script:
                     state["at"] = s.tick
                 continue
             if todo and state["at"] is not None and s.tick >= state["at"] + todo[0][2]:
+                if todo[0][1] == "spend":
+                    got = spend(side, p, cards, t, keep, FAR, RIGHT_BACK)
+                    cmds += got
+                    state["done"][side] += bool(got)
+                    continue
                 card = ids[todo[0][1]]
                 if card not in p.hand:
                     cmds += spend(side, p, cards, t, keep, FAR, RIGHT_BACK)
@@ -475,7 +585,7 @@ def buff_script(casts: Sequence[tuple[int, str, int]]) -> Script:
                     where = LEFT_BRIDGE if todo[0][1] == "IceWizard" else LANE
                     cmds.append(DeployCommand(side, p.hand.index(card), *tile(*where)))
                     state["done"][side] += 1
-            elif p.elixir_milli >= 8500:
+            elif p.elixir_milli >= 8500 and not (hold and side == BLUE):
                 cmds += spend(side, p, cards, t, keep, FAR, RIGHT_BACK)
         return cmds
 
@@ -490,22 +600,52 @@ def runs_buffed(e: RustEngine) -> bool:
 
 
 def counted_exactly_with_its_point(
-    kw: dict, casts: Sequence[tuple[int, str, int]], ticks: int, every: int
+    kw: dict,
+    casts: Sequence[tuple[int, str, int]],
+    ticks: int,
+    every: int,
+    hold: bool = False,
+    control: bool = True,
+    **play: Any,
 ) -> Run:
-    """``buff_script(casts)`` played out: both seats' counts equal the engine's bars at every
-    observation and stay exact. Under the buffed arm a count blind to buffs goes wrong on the
-    same battle (the control), or the scene would pass without the buffs followed."""
-    run = play_out(engine(**kw), buff_script(casts), ticks, every, decks=(OWN_DECK, FOE_DECK))
-    assert not run.wrong, run.wrong[:5]
-    assert all(m.exact for m in run.memories)
-    if runs_buffed(engine(**kw)):
-        control = play_out(
-            engine(**kw), buff_script(casts), ticks, every, decks=(OWN_DECK, FOE_DECK), edit=blind
+    """``buff_script(casts, hold)`` played out: both seats' counts equal the engine's bars at
+    every observation, each producer's counted timer equals the engine's (``timers_off``),
+    and both stay exact. Under the buffed arm a count blind to buffs goes wrong on the same
+    battle (the control, unless ``control`` is False), or the scene would pass without the
+    buffs followed."""
+    def go(edit: Callable[[IncomeLaw], IncomeLaw] | None = None) -> Run:
+        return play_out(
+            engine(**kw), buff_script(casts, hold), ticks, every,
+            decks=(OWN_DECK, FOE_DECK), edit=edit, **play,
         )
-        assert any(team == RED and what == "enemy" for _, team, what in control.wrong), (
+
+    run = go()
+    assert not run.wrong, run.wrong[:5]
+    assert not run.timers_off, run.timers_off[:5]
+    assert all(m.exact for m in run.memories)
+    if control and runs_buffed(engine(**kw)):
+        assert any(team == RED and what == "enemy" for _, team, what in go(blind).wrong), (
             "a count blind to the buffs stayed right: the scene lost its point"
         )
     return run
+
+
+def undated(law: IncomeLaw) -> IncomeLaw:
+    """``law`` without the times the buffs are hung for: every buff that lands between two
+    observations is taken to land in the interval's first tick (the control of the dating)."""
+    return law._replace(buff_times=())
+
+
+def slow_landings(run: Run, every: int) -> tuple[list[int], list[int]]:
+    """The ms left at which each Ice Wizard slow a producer of Blue's showed first: (those that
+    landed in an interval's first tick, the rest). A slow hung for ``t`` ms that lands in the
+    first tick of an ``every``-tick interval shows ``t`` less ``every - 1`` ticks."""
+    first, later = [], []
+    for _, name, ms in run.landed:
+        if "IceWizardSlowDown" in name.split("|"):
+            on_first = ms in (t - (every - 1) * 50 for t in (2500, 3000))
+            (first if on_first else later).append(ms)
+    return first, later
 
 
 @needs_core
@@ -515,8 +655,11 @@ def counted_exactly_with_its_point(
 )
 def test_a_collector_raged_by_its_own_side_is_counted_exactly(every: int, expiry: str) -> None:
     """Blue's Rage on its own Collector: under the buffed arm its timer steps 65 ms a tick
-    while the Rage holds, and the next payout comes some 30 ticks early. Both seats count it, at
-    every tick and at the env's 10, and with either countdown of buffs."""
+    while the Rage holds, and the next payout comes some 30 ticks early. Both seats count it,
+    payout and timer, at every tick and at the env's 10, and with either countdown of buffs. A
+    Rage is not dated from its ms left: its area hangs it again every 300 ms, so that dates
+    only the last hit. It is taken to land in an interval's first tick, which at the env's 10
+    is where a Rage spell cast at an observation lands, so the timer holds there too."""
     kw = {"calibration_overrides": {"status.BUFF_EXPIRY_TICK_ALIGNMENT": expiry}}
     run = counted_exactly_with_its_point(kw, [(BLUE, "Rage", 150)], 1200, every)
     assert run.buffed * every >= 60, f"the Rage sat on the Collector {run.buffed} observations"
@@ -524,12 +667,113 @@ def test_a_collector_raged_by_its_own_side_is_counted_exactly(every: int, expiry
 
 
 @needs_core
-@pytest.mark.parametrize("every", [1, 10])
-def test_a_collector_slowed_by_an_enemy_ice_wizard_is_counted_exactly(every: int) -> None:
+def test_a_collector_raged_then_frozen_and_zapped_at_the_envs_cadence() -> None:
+    """Blue's Rage, then Red's Freeze and Zap on Blue's Collector, observed every 10 ticks: the
+    Rage lands in an interval's first tick and the hold on the Freeze's cast, and both seats
+    follow the timer through all three."""
+    casts = [(BLUE, "Rage", 170), (RED, "Freeze", 210), (RED, "Zap", 310)]
+    run = counted_exactly_with_its_point({}, casts, 1000, 10)
+    assert run.buffed >= 10, f"a buff sat on the Collector {run.buffed} observations"
+    assert run.jumps[BLUE] >= 2, f"the Collector paid {run.jumps[BLUE]} times"
+
+
+@needs_core
+def test_a_collector_slowed_by_an_enemy_ice_wizard_is_counted_exactly() -> None:
     """Red's Ice Wizard shoots Blue's Collector, each shot slowing its timer to 35 ms a tick for
-    2.5 s, until it falls: its payout comes some 60 ticks late, and then its death pays."""
-    run = counted_exactly_with_its_point({}, [(RED, "IceWizard", 150)], 1000, every)
-    assert run.buffed * every >= 200, f"the slow sat on the Collector {run.buffed} observations"
+    2.5 s, until it falls: its payout comes some 60 ticks late, and then its death pays. Observed
+    every tick, each slow shows on the tick after it lands."""
+    run = counted_exactly_with_its_point({}, [(RED, "IceWizard", 150)], 1000, 1)
+    assert run.buffed >= 200, f"the slow sat on the Collector {run.buffed} observations"
+    assert run.jumps[BLUE] >= 2, f"the Collector paid {run.jumps[BLUE]} times"
+
+
+@needs_core
+@pytest.mark.parametrize("jog", range(10))
+def test_an_ice_wizard_shot_landing_between_observations_is_dated_from_its_ms_left(
+    jog: int,
+) -> None:
+    """At the env's 10 an Ice Wizard's first shot lands on any tick of an interval; ``jog``
+    moves the observations against it. The slow is dated from its ms left and the 2500 ms the
+    card table hangs it for, so the count's timer is the engine's at every observation, and
+    on through the shots that hang it again. The control, which takes it to land in the
+    interval's first tick, keeps the timer exactly where it did land there and runs off it
+    everywhere else."""
+    casts = [(RED, "IceWizard", 150)]
+    run = counted_exactly_with_its_point({}, casts, 1000, 10, control=False, jog=jog)
+    first, later = slow_landings(run, 10)
+    assert first + later, "no slow landed on the Collector"
+    assert run.buffed >= 20, f"the slow sat on the Collector {run.buffed} observations"
+    if runs_buffed(engine()):
+        control = play_out(
+            engine(), buff_script(casts), 1000, 10, decks=(OWN_DECK, FOE_DECK), edit=undated,
+            jog=jog,
+        )
+        assert bool(control.timers_off) == bool(later), (later, control.timers_off[:3])
+
+
+@needs_core
+@pytest.mark.parametrize("jog", range(10))
+def test_a_snowball_landing_between_observations_is_dated_from_its_ms_left(jog: int) -> None:
+    """A Snowball flies some ticks before it lands, so at the env's 10 its slow lands on any
+    tick of an interval (``jog`` moves the observations). Dated from its ms left and its 3000
+    ms, the count's timer is the engine's at every observation. The control, which takes it
+    to land in the interval's first tick, keeps the timer exactly where it did land there and
+    runs off it everywhere else."""
+    casts = [(RED, "Snowball", 120)]
+    run = counted_exactly_with_its_point({}, casts, 700, 10, control=False, jog=jog)
+    first, later = slow_landings(run, 10)
+    assert len(first + later) == 1, f"the Snowball's slow showed {first + later}"
+    if runs_buffed(engine()):
+        control = play_out(
+            engine(), buff_script(casts), 700, 10, decks=(OWN_DECK, FOE_DECK), edit=undated,
+            jog=jog,
+        )
+        assert bool(control.timers_off) == bool(later), (later, control.timers_off[:3])
+
+
+@needs_core
+def test_a_raged_and_slowed_collector_steps_the_truncated_91_per_cent() -> None:
+    """A Rage and an Ice Wizard's slow on one Collector at once: 130 times 70, truncated, is
+    91, a 45 ms step (45.5 untruncated). Every other step a buff gives is a whole number of ms,
+    so this is the scene where the truncation shows: both seats' timers are the engine's at
+    every tick."""
+    casts = [(RED, "IceWizard", 100), (BLUE, "Rage", 130), (RED, "IceWizard", 400),
+             (BLUE, "Rage", 440)]
+    run = counted_exactly_with_its_point({}, casts, 1100, 1)
+    assert run.mixed >= 60, f"the Rage and the slow overlapped {run.mixed} ticks"
+
+
+@needs_core
+def test_a_payout_held_at_the_cap_is_paid_on_release_under_a_freeze() -> None:
+    """Blue sits at the cap, so its Collector's payout falls due and waits, its timer at 0. Red
+    freezes it, and Blue spends while the Freeze's -100 row holds the timer. With
+    economy.STUN_PAUSES_PRODUCTION off the row alone holds it, and the engine still pays the
+    held payout on the tick Blue drops below the cap: a step of 0 from a timer at 0 is due.
+    Both seats count it: a count that held the payout through the row would pay it late, and
+    its bars would disagree from the release on. (A count blind to buffs is no control here: at
+    the cap it holds the payout too, and Blue is back at the cap before its next one.)"""
+    kw = {"calibration_overrides": {"economy.STUN_PAUSES_PRODUCTION": False}}
+    casts = [(RED, "Freeze", 626), (BLUE, "spend", 643)]
+    run = counted_exactly_with_its_point(kw, casts, 1100, 1, hold=True, control=False)
+    assert run.held_frozen >= 10, f"a held payout sat under the Freeze {run.held_frozen} ticks"
+    release = next(t for t in run.paid if t > 643)
+    frozen_until = max(t for t, name, _ in run.landed if "Freeze" in name.split("|")) + 60
+    assert release < frozen_until, f"the payout came at {release}, after the Freeze"
+
+
+@needs_core
+@pytest.mark.parametrize("rate", ["fixed_interval", "scaled_with_elixir_rate"])
+def test_buffs_on_a_collector_in_double_and_triple_elixir(rate: str) -> None:
+    """Late in the match, in double elixir and on into triple: Blue's Rage and Red's Ice
+    Wizard on Blue's Collector, under either economy.PRODUCTION_RATE_IN_DOUBLE_ELIXIR. Under
+    scaled_with_elixir_rate the timer's step is the regen's, 100 ms, and the buffs take their
+    per cent of that: 130 under the Rage, 70 under the slow."""
+    kw = {"calibration_overrides": {"economy.PRODUCTION_RATE_IN_DOUBLE_ELIXIR": rate}}
+    casts = [(BLUE, "Rage", 40), (RED, "IceWizard", 60), (BLUE, "Rage", 300)]
+    run = counted_exactly_with_its_point(
+        kw, casts, 700, 1, start_tick=4700, elixir=[10000, 10000]
+    )
+    assert run.rates >= {2, 3}, f"the buffs sat on the Collector at rates {run.rates}"
     assert run.jumps[BLUE] >= 2, f"the Collector paid {run.jumps[BLUE]} times"
 
 
@@ -555,6 +799,43 @@ def test_a_collector_snowballed_and_frozen_is_counted_exactly(pauses: bool, expi
     assert run.buffed >= 120, f"a buff sat on the Collector {run.buffed} observations"
     assert run.stunned >= 60 or not pauses, f"the Freeze held it {run.stunned} observations"
     assert run.jumps[BLUE] >= 3, f"the Collector paid {run.jumps[BLUE]} times"
+
+
+def test_a_buff_landing_between_observations_is_dated_where_one_time_fits() -> None:
+    """``MatchMemory._landed``: the first tick of an interval a buff first seen at its end acts
+    on. Dated from its ms left where just one time the table hangs it for, hung once, puts the
+    landing in the interval; otherwise the interval's second tick (index 1)."""
+    m = MatchMemory(1, ElixirLaw.load())
+    slow = ((1000, False), (2500, True), (3000, True))
+    assert m._landed(slow, 2300, 10) == 6  # 4 ticks of its 2500 gone: it acts on the last 4
+    assert m._landed(slow, 2050, 10) == 1  # landed in the interval's first tick
+    assert m._landed(slow, 2500, 10) == 10  # landed in its last tick: it acts from the next
+    assert m._landed(slow, 2550, 10) == 1  # 3000's, in the first tick
+    assert m._landed(slow, 2300, 20) == 1  # 2500 and 3000 both fit: undated
+    assert m._landed(slow, 850, 10) == 1  # 1000 fits, and an area may hang it again: undated
+    assert m._landed(slow, 2510, 10) == 1  # no time fits: undated
+    assert m._landed(slow, 2300, 1) == 1  # observed every tick it acts from the next one
+    assert m._landed((), 2300, 10) == 1  # an engine that cannot say its times
+
+
+@needs_core
+def test_the_engine_names_the_times_each_buff_is_hung_for() -> None:
+    """``RustEngine.buff_times``: the Ice Wizard's shot hangs its slow 2500 ms and the
+    Snowball 3000, each once; a Rage's area hangs it 1000 ms again every 300, so its time is not
+    once; a Freeze 3500 ms once. By the kind's name, as ``buff_spawn_speeds``."""
+    e = engine()
+    times = e.buff_times()
+    assert times is not None
+    assert set(times) == set(e.buff_kinds() or ())
+
+    def of(row: str) -> dict[int, bool]:
+        return times[next(k for k in times if row in k.split("|"))]
+
+    assert of("IceWizardSlowDown")[2500] is True
+    assert of("IceWizardSlowDown")[3000] is True
+    assert of("Rage"), "no time for a Rage"
+    assert not any(of("Rage").values()), of("Rage")
+    assert of("Freeze")[3500] is True
 
 
 def with_spawn_speed(arm: str | None) -> Calibration:
