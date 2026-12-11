@@ -8,6 +8,21 @@ change the observation's shape; each such change is listed here.
 ## Unreleased
 
 ### Fixed
+- `SpatialObsBuilder(elixir_income=True)` follows royalesim 0.1.69's
+  `economy.PRODUCTION_SPAWN_SPEED = buffed`: an Elixir Collector's payout timer runs at its buffs'
+  SpawnSpeedMultiplier, 65 ms a tick under a Rage, 35 under an Ice Wizard's or a Snowball's slow
+  and none under a Freeze's -100 row. The count reads it off the Collector's `buffs` and the card
+  table the engine runs (`RustEngine.buff_spawn_speeds`, new). Before, a raged or slowed
+  Collector's payouts left the counted enemy elixir off and `exact` went False, and with
+  `economy.STUN_PAUSES_PRODUCTION` off a Zap's -100 row held the timer where the count did not. A
+  calibration without the key (royalesim 0.1.68 and older) runs its old arm, `tick_ms`. A buff
+  whose column the card table does not give turns `exact` False on the first tick it acts on a
+  Collector. With the buffs off, a memory saved by royalegym 0.1.36 still loads; under `buffed`
+  it is refused, naming `income_law`.
+- With `elixir_income`, a stun holds a Collector's timer on the ticks the engine holds it: from
+  the tick after it lands until its `stun_ticks` run out, under either
+  `status.BUFF_EXPIRY_TICK_ALIGNMENT`. Before, the count held it a tick early at both ends, so a
+  payout due on the tick a Zap was cast was counted ten ticks late.
 - The replay viewer's side panels place each crown tower by the side it started on. From
   royalesim 0.1.69 a charmed crown tower keeps its slot and only its team flips, so while the
   charm held the panel showed it as the other side's tower and its own side's as gone.

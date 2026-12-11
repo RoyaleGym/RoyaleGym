@@ -470,11 +470,15 @@ elixir when it dies and half of one for each golemite and blob; the Elixir Colle
 pumps elixir for its owner and pays it when it dies. A player can count those (the rules
 are public and the deaths are on the board), and `SpatialObsBuilder(elixir_income=True)`
 does: each producer is followed from the states as the engine runs it (its timer starts when
-its deploy ends, a stun holds it, a payout due at the cap waits for the first tick below it),
-and each death is paid when the unit is gone (`MatchMemory.count_income`; it needs an engine
-that says what each unit pays, `RustEngine.unit_mana`, royalesim 0.1.43 on). Two things the states cannot date: a
-stun that starts between two observations is taken to start at the earlier one, and a death
-is paid at the observation that shows it. Off, which is the default, the count takes in none
+its deploy ends, a stun holds it, a payout due at the cap waits for the first tick below it,
+and from royalesim 0.1.69 a Rage speeds it and a slow or a Freeze slows or holds it, by each
+buff's SpawnSpeedMultiplier, `RustEngine.buff_spawn_speeds`), and each death is paid when the
+unit is gone (`MatchMemory.count_income`; it needs an engine that says what each unit pays,
+`RustEngine.unit_mana`, royalesim 0.1.43 on). Two things the states cannot date: a stun or a
+buff that lands between two observations is taken to land just after the earlier one (exact
+for a Zap or a Freeze cast at an observation, and for every tick observed), and a death is paid
+at the observation that shows it. A buff whose column the card table does not give turns
+`exact` False. Off, which is the default, the count takes in none
 of it. That gap is held by
 `tests/test_enemy_queue.py::test_the_memory_counts_an_elixir_golem_death` (a strict xfail
 while the default does not count it). The builder then resyncs the own bar from the observed value so it

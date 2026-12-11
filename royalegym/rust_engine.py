@@ -551,6 +551,32 @@ def cards_json_stamp(path: Path) -> tuple[str, str]:
     return _CARDS_JSON_STAMPS[key]
 
 
+# FNV-1a 64 of a card table -> ``_spawn_speed_columns`` of it.
+_SPAWN_SPEED_COLUMNS: dict[str, dict[str, int | None]] = {}
+
+
+def _spawn_speed_columns(fnv: str, text: str) -> dict[str, int | None]:
+    """Every buff row of a card table by name: its SpawnSpeedMultiplier column (0 when blank),
+    or None for a name the table gives two different columns. Rows are written out wherever
+    a record hangs them, so the whole table is read, once per table (``fnv``, its hash)."""
+    if fnv in _SPAWN_SPEED_COLUMNS:
+        return _SPAWN_SPEED_COLUMNS[fnv]
+    found: dict[str, set[int]] = {}
+    todo: list[Any] = [json.loads(text)]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, dict):
+            name = node.get("name")
+            if isinstance(name, str) and "spawn_speed_multiplier_raw" in node:
+                found.setdefault(name, set()).add(int(node["spawn_speed_multiplier_raw"] or 0))
+            todo.extend(node.values())
+        elif isinstance(node, list):
+            todo.extend(node)
+    out = {name: next(iter(v)) if len(v) == 1 else None for name, v in found.items()}
+    _SPAWN_SPEED_COLUMNS[fnv] = out
+    return out
+
+
 def _card_table(fnv: str, vintage: str, source: str) -> dict[str, str]:
     return {"cards_json_fnv1a64": fnv, "cards_vintage": vintage, "cards_json_hash_source": source}
 
@@ -1047,6 +1073,44 @@ class RustEngine:
         None from an engine that does not say."""
         fn = getattr(self._battle, "buff_kinds_json", None)
         return None if fn is None else [str(n) for n in json.loads(fn())]
+
+    def buff_spawn_speeds(self) -> dict[str, int | None] | None:
+        """Each buff kind's SpawnSpeedMultiplier column, raw per cent (130 for a Rage, -30 for an
+        Ice Wizard's slow, 0 when blank), by the name an ``EntityState.buffs`` entry carries
+        (``buff_kinds``). Under royalesim 0.1.69's economy.PRODUCTION_SPAWN_SPEED = buffed an
+        Elixir Collector's payout timer runs at it (``obs.MatchMemory.count_income``). The
+        engine names a unit's buffs and not their columns, so they are read by name from the
+        card table it runs, the bytes ``card_table_stamp`` hashed. A '|' group's rows are one
+        row to the engine, so they share one column. None for a kind the table gives no single
+        column for (a row the engine makes itself, such as a hero's own); and None in place of
+        the whole when the engine does not list its buff kinds or its table cannot be read."""
+        kinds = self.buff_kinds()
+        fnv = self._card_table["cards_json_fnv1a64"]
+        if kinds is None or not fnv:
+            return None
+        columns = _SPAWN_SPEED_COLUMNS.get(fnv)
+        if columns is None:
+            text = self._card_table_text(fnv)
+            if text is None:
+                return None
+            columns = _spawn_speed_columns(fnv, text)
+        out: dict[str, int | None] = {}
+        for kind in kinds:
+            found = {columns.get(name) for name in kind.split("|")}
+            out[kind] = found.pop() if len(found) == 1 else None
+        return out
+
+    def _card_table_text(self, fnv: str) -> str | None:
+        """The card table this engine runs, as text, if its bytes hash to ``fnv``: the copy
+        compiled in, or the file it read, unchanged since. None otherwise."""
+        if self.embedded_cards is not None:
+            ok = embedded_cards_stamp(self.embedded_cards)[0] == fnv
+            return self.embedded_cards if ok else None
+        path = self.cards_json_path
+        if path is None or not path.is_file() or cards_json_stamp(path)[0] != fnv:
+            return None
+        text = path.read_text(encoding="utf-8")
+        return text if cards_json_stamp(path)[0] == fnv else None
 
     def set_entity_extras(self, on: bool = True) -> None:
         """Ask for the engine's extra unit values in every ``state()`` from now on, or stop:

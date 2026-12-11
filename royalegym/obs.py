@@ -596,7 +596,35 @@ INCOME_KEYS: Mapping[str, tuple[Any, ...]] = MappingProxyType({
     "economy.MANA_ON_DEATH_TRIGGER": ("any_death",),
     "economy.PRODUCTION_RATE_IN_DOUBLE_ELIXIR": ("fixed_interval", "scaled_with_elixir_rate"),
     "economy.STUN_PAUSES_PRODUCTION": (True, False),
+    "economy.PRODUCTION_SPAWN_SPEED": ("tick_ms", "buffed"),
+    # When a stun's and a buff's time comes off: after the tick's payouts, or before them.
+    "status.BUFF_EXPIRY_TICK_ALIGNMENT": ("ceil_from_next_tick", "one_tick_short"),
 })
+#: The arm a ledger without the key runs. Before royalesim 0.1.69 there is no
+#: economy.PRODUCTION_SPAWN_SPEED, and a producer's timer steps a whole tick whatever its buffs.
+INCOME_KEYS_ABSENT: Mapping[str, Any] = MappingProxyType({
+    "economy.PRODUCTION_SPAWN_SPEED": "tick_ms",
+})
+
+
+def spawn_speed_pct(columns: Sequence[int]) -> int:
+    """The per cent a unit's buffs put its spawn clock at, from their SpawnSpeedMultiplier
+    columns (RoyaleSim's composition law, ``status.rs compose`` on 100): the strongest speed-up
+    times the strongest slow, truncated, and a blank column (0) skipped. 130 under a Rage, 70
+    under an Ice Wizard's slow, 0 under a -100 row, 100 with none."""
+    up, down = 100, 0
+    for m in columns:
+        if m > 0:
+            up = max(up, m)
+        elif m < 0:
+            down = max(down, -m)
+    return max(0, min(100, 100 - down)) * up // 100
+
+
+#: One producer over an interval (``MatchMemory._income_interval``): its record, whether a stun
+#: the last observation did not show began in the interval, and its timer's per cent of a step on
+#: each tick of the interval (None: 100 on every one).
+Walking = tuple[list[Any], bool, list[int] | None]
 
 
 class IncomeLaw(NamedTuple):
@@ -604,17 +632,44 @@ class IncomeLaw(NamedTuple):
 
     step_ms: tuple[int, int, int]  # the timer's step per tick at 1x, 2x and 3x elixir
     stun_pauses: bool  # a stunned producer holds its timer
+    # economy.PRODUCTION_SPAWN_SPEED = buffed: each buff kind's SpawnSpeedMultiplier column, by
+    # the name an entity row's ``buffs`` entry carries, as sorted (name, column) pairs; a column
+    # of None is one the card table does not give. None under tick_ms: the timer ignores buffs.
+    spawn_speed: tuple[tuple[str, int | None], ...] | None = None
+    # status.BUFF_EXPIRY_TICK_ALIGNMENT: 1 when a tick's countdown of stuns and buffs runs before
+    # its payouts (one_tick_short), 0 when after them (ceil_from_next_tick).
+    lead: int = 0
+
+    def header(self) -> tuple[Any, ...]:
+        """The law as a saved memory's header holds it (``ObsBuilder.save_memory``): the two
+        fields of royalegym 0.1.36 alone while the later ones hold their defaults, so a memory
+        it saved loads where they do, and is refused, by name, where they do not."""
+        return tuple(self) if self.spawn_speed is not None or self.lead else tuple(self)[:2]
 
     @classmethod
     def load(
-        cls, calibration: Calibration, law: ElixirLaw, overrides: Mapping[str, Any] | None = None
+        cls,
+        calibration: Calibration,
+        law: ElixirLaw,
+        overrides: Mapping[str, Any] | None = None,
+        spawn_speed: Mapping[str, int | None] | None = None,
     ) -> IncomeLaw:
         """The arms ``calibration`` runs, each ``overrides`` key (an engine's own
-        ``calibration_overrides``) winning over the file's."""
+        ``calibration_overrides``) winning over the file's, and a key the file lacks running
+        ``INCOME_KEYS_ABSENT``'s arm. ``spawn_speed``: each buff kind's SpawnSpeedMultiplier
+        column (``RustEngine.buff_spawn_speeds``), read under economy.PRODUCTION_SPAWN_SPEED =
+        buffed. A kind it does not give (every kind, when it is None) is one the count cannot
+        follow: a producer seen carrying it turns ``exact`` False."""
         given = overrides or {}
         arms = {}
         for key, allowed in INCOME_KEYS.items():
-            value = given[key] if key in given else calibration.value(key)
+            section, name = key.split(".", 1)
+            if key in given:
+                value = given[key]
+            elif name not in calibration.raw.get(section, {}) and key in INCOME_KEYS_ABSENT:
+                value = INCOME_KEYS_ABSENT[key]
+            else:
+                value = calibration.value(key)
             if not any(value == a and type(value) is type(a) for a in allowed):
                 raise ValueError(
                     f"elixir_income counts {key} as {list(allowed)}, and this calibration runs "
@@ -629,7 +684,13 @@ class IncomeLaw(NamedTuple):
             if arms["economy.PRODUCTION_RATE_IN_DOUBLE_ELIXIR"] == "scaled_with_elixir_rate"
             else dt
         )
-        return cls((dt, fast, fast), bool(arms["economy.STUN_PAUSES_PRODUCTION"]))
+        speeds = None
+        if arms["economy.PRODUCTION_SPAWN_SPEED"] == "buffed":
+            speeds = tuple(sorted(
+                (str(k), None if v is None else int(v)) for k, v in (spawn_speed or {}).items()
+            ))
+        lead = int(arms["status.BUFF_EXPIRY_TICK_ALIGNMENT"] == "one_tick_short")
+        return cls((dt, fast, fast), bool(arms["economy.STUN_PAUSES_PRODUCTION"]), speeds, lead)
 
 
 class MatchMemory:
@@ -678,14 +739,22 @@ class MatchMemory:
     ``SpatialObsBuilder(elixir_income=True)`` calls). An Elixir Collector pays its side one elixir
     every so often and one more when it dies; each piece of an Elixir Golem pays the OTHER side
     when it dies. All of it is public: a player sees the building land, the stun that holds it,
-    the pump and the death. Without it the count reads low by every payout and ``exact`` goes False
-    at the first one. With it each producer is followed as RoyaleSim's ``mana_pass`` runs it: the
-    timer starts when its deploy ends (``deploy_ticks``), steps on every tick it is not stunned
-    (``stun_ticks``), and a payout that falls due while its side holds the cap waits for the first
-    tick below it. A death is paid when the unit is gone from the state. Two things the states
-    cannot date: a stun that starts between two observations is taken to start at the earlier one
-    (exact for a stun cast at an observation, as a play is), and a death is paid at the observation
-    that shows it, which is the same bar unless a payout fell due in between.
+    the Rage or the slow on it, the pump and the death. Without it the count reads low by every
+    payout and ``exact`` goes False at the first one. With it each producer is followed as
+    RoyaleSim's ``mana_pass`` runs it: the timer starts when its deploy ends (``deploy_ticks``),
+    steps on every tick it is not stunned (``stun_ticks``), and a payout that falls due while its
+    side holds the cap waits for the first tick below it. Under royalesim 0.1.69's
+    economy.PRODUCTION_SPAWN_SPEED = buffed each step is a tick put through its buffs
+    (``spawn_speed_pct`` of the SpawnSpeedMultiplier column of each row its ``buffs`` name, from
+    the card table): 65 ms under a Rage, 35 under an Ice Wizard's slow, none under a -100 row. A
+    state shows the stuns and buffs that act on its own tick's payout: the engine counts them down,
+    and lands new ones, after it. A death is paid when the unit is gone from the state. Two things
+    the states cannot date: a stun or a buff that lands between two observations is taken to land
+    in the first tick after the earlier one, so it acts from the second (exact for a Zap or a
+    Freeze cast at an observation, as a play is, which lands on its cast tick, and for anything
+    observed every tick), and a death is paid at the observation that shows it, which is the same
+    bar unless a payout fell due in between. A buff whose SpawnSpeedMultiplier the card table
+    does not give cannot be followed: a producer seen carrying one turns ``exact`` False.
 
     AND IT SAYS WHEN IT CANNOT BE EXACT. ``exact`` goes False, and stays False for
     the match, the moment the count disagrees with the bar it is modelling -- on
@@ -787,8 +856,9 @@ class MatchMemory:
         Off by default, and while it is off this memory keeps exactly the fields it always
         did, so a memory saved by an earlier royalegym still loads. On, it also keeps
         ``producers`` (each producer's [uid, team, unit type, first tick its timer steps,
-        timer ms, first tick it is no longer stunned]) and ``payers`` (each unit on the board
-        whose death pays: [uid, team, unit type]).
+        timer ms, first tick it is no longer stunned], and under economy.PRODUCTION_SPAWN_SPEED
+        = buffed one more: its ``buffs`` as the last observation showed them, [[name, ms left],
+        ...]) and ``payers`` (each unit on the board whose death pays: [uid, team, unit type]).
         """
         scale = self.law.scale
         table = {}
@@ -801,7 +871,7 @@ class MatchMemory:
             table[int(unit_type)] = (fine[0], int(period_ms), fine[1], fine[2])
         self.income = table
         self.income_law = income_law
-        self.producers: list[list[int]] = []
+        self.producers: list[list[Any]] = []
         self.payers: list[list[int]] = []
 
     # -- lifecycle ----------------------------------------------------------
@@ -1044,8 +1114,7 @@ class MatchMemory:
         foe_plays: Sequence[tuple[int, int]],
         own_presses: Sequence[tuple[int, int]] = (),
         foe_presses: Sequence[tuple[int, int]] = (),
-        producers: tuple[Sequence[tuple[list[int], bool]], Sequence[tuple[list[int], bool]]]
-        | None = None,
+        producers: tuple[Sequence[Walking], Sequence[Walking]] | None = None,
         own_cycled: Sequence[int] | None = None,
     ) -> None:
         """Move to ``tick`` through the plays made since the last tick, each ``(tick, card)``,
@@ -1116,7 +1185,7 @@ class MatchMemory:
         tick: int,
         regular_ticks: int,
         overtime: bool,
-        producers: Sequence[tuple[list[int], bool]] = (),
+        producers: Sequence[Walking] = (),
     ) -> tuple[int, int]:
         """One bar from ``self.tick`` to ``tick``: (fine units, fine units lost to the cap).
 
@@ -1152,7 +1221,7 @@ class MatchMemory:
         tick: int,
         regular_ticks: int,
         overtime: bool,
-        producers: Sequence[tuple[list[int], bool]],
+        producers: Sequence[Walking],
     ) -> tuple[int, int]:
         """``_bar`` one tick at a time, for a side with producers standing. On each tick the
         plays dated to it are paid, the bar regenerates, and then each producer's timer steps
@@ -1175,29 +1244,40 @@ class MatchMemory:
             fine, spilled = law.advance(fine, due, j, j + 1, regular_ticks, overtime)
             lost += spilled
             rate = law.rate_at(j, regular_ticks, overtime)
-            for record, stunned in producers:
-                fine, spilled = self._produce(record, stunned, j, rate, fine)
+            for record, fresh, pcts in producers:
+                fine, spilled = self._produce(record, fresh, pcts, j, rate, fine)
                 lost += spilled
         return fine, lost
 
     def _produce(
-        self, record: list[int], stunned: bool, j: int, rate: int, fine: int
+        self,
+        record: list[Any],
+        fresh: bool,
+        pcts: Sequence[int] | None,
+        j: int,
+        rate: int,
+        fine: int,
     ) -> tuple[int, int]:
         """Tick ``j`` of one producer's payout timer (RoyaleSim ``mana_pass``): (bar, lost).
 
         The timer is loaded with the period when the deploy ends and steps on that tick
         itself, so the first payout is the period's ticks less one after it; a stunned
-        producer holds its timer; a payout due while the side holds the cap is held, its
-        timer at 0, and paid on the first tick below the cap, the timer reloading from there;
-        a payout past the cap fills it and the rest is lost."""
+        producer holds its timer (a stun ``fresh`` in the interval from its second tick,
+        ``_income_interval``); the step is ``pcts``' per cent of a tick's, truncated; a payout
+        due while the side holds the cap is held, its timer at 0, and paid on the first tick
+        below the cap, the timer reloading from there; a payout past the cap fills it and the
+        rest is lost."""
         assert self.income is not None
         assert self.income_law is not None
         each, period_ms = self.income[record[2]][:2]
         if j < record[3]:
             return fine, 0
-        if self.income_law.stun_pauses and (stunned or j < record[5]):
+        if self.income_law.stun_pauses and (j < record[5] or (fresh and j > self.tick)):
             return fine, 0
-        ms = record[4] - self.income_law.step_ms[rate - 1]
+        step = self.income_law.step_ms[rate - 1]
+        if pcts is not None:
+            step = step * pcts[j - self.tick] // 100
+        ms = record[4] - step
         if ms > 0:
             record[4] = ms
             return fine, 0
@@ -1211,17 +1291,65 @@ class MatchMemory:
 
     def _income_interval(
         self, state: BattleState, team: int
-    ) -> tuple[list[tuple[list[int], bool]], list[tuple[list[int], bool]]]:
-        """Each side's producers over the interval up to ``state``, [own, enemy], each with
-        whether a stun the last observation did not show holds it (taken to have started at
-        that observation: the states cannot date it better)."""
-        stun = {e.uid: e.stun_ticks for e in state.entities}
-        sides: tuple[list[tuple[list[int], bool]], list[tuple[list[int], bool]]] = ([], [])
+    ) -> tuple[list[Walking], list[Walking]]:
+        """Each side's producers over the interval up to ``state``, [own, enemy] (``Walking``).
+
+        A state shows what acts on its own tick's payout: RoyaleSim counts stuns and buffs down,
+        and lands new ones, after the tick's ``mana_pass`` (status.BUFF_EXPIRY_TICK_ALIGNMENT
+        = ceil_from_next_tick; under one_tick_short one tick of each is gone by then, ``lead``).
+        So the last observation's stun holds the ticks its ``stun_ticks`` cover (``record[5]``),
+        and its buffs act while their ms left last. One the last observation did not show is
+        taken to land in the interval's first tick and act from its second: the states cannot
+        date it better, and observed every tick that is when it acts."""
+        assert self.income_law is not None
+        here = {e.uid: e for e in state.entities}
+        lead = self.income_law.lead
+        sides: tuple[list[Walking], list[Walking]] = ([], [])
         for record in sorted(self.producers, key=lambda r: r[0]):
-            s = stun.get(record[0], 0)
-            fresh = s > 0 and state.tick + s - 1 > record[5]
-            sides[0 if record[1] == team else 1].append((record, fresh))
+            e = here.get(record[0])
+            s = e.stun_ticks if e is not None else 0
+            fresh = s > 0 and state.tick + s - lead > record[5]
+            pcts = self._spawn_pcts(record, e, state.tick)
+            sides[0 if record[1] == team else 1].append((record, fresh, pcts))
         return sides
+
+    def _spawn_pcts(self, record: list[Any], e: EntityState | None, tick: int) -> list[int] | None:
+        """A producer's timer's per cent of a step on each tick up to ``tick``, from the buffs
+        the last observation showed on it (``record[6]``), each acting while its ms left last,
+        and those ``e`` (the producer as ``tick`` shows it, None when it is gone) shows that they
+        do not explain, from the interval's second tick (``_income_interval``). None when no buff
+        on it moves the step, or under economy.PRODUCTION_SPAWN_SPEED = tick_ms."""
+        law = self.income_law
+        assert law is not None
+        if law.spawn_speed is None:
+            return None
+        then = record[6] if len(record) > 6 else []
+        now = [] if e is None else e.buffs
+        if not then and not now:
+            return None
+        dt, lead, n = self.law.tick_ms, law.lead, tick - self.tick
+        # A buff the last observation showed, counted down to ``tick``, is the same buff; any
+        # other one ``tick`` shows landed (or was renewed) in between.
+        left = [(name, ms - dt * n) for name, ms in then]
+        fresh = set()
+        for name, ms in now:
+            if (name, ms) in left:
+                left.remove((name, ms))
+            else:
+                fresh.add(name)
+        column = dict(law.spawn_speed)
+        if all(column.get(name) == 0 for name in {name for name, _ in then} | fresh):
+            return None
+        out = []
+        for k in range(n):
+            names = {name for name, ms in then if ms - dt * (k + lead) > 0}
+            if k:
+                names |= fresh
+            columns = [column.get(name) for name in names]
+            if None in columns:
+                self.exact = False  # a buff the card table does not give: not followed
+            out.append(spawn_speed_pct([c for c in columns if c is not None]))
+        return out
 
     def _income_settle(self, state: BattleState, team: int) -> None:
         """After an interval: pay the deaths ``state`` shows (a payer of the last observation
@@ -1243,13 +1371,18 @@ class MatchMemory:
                     self.leak_fine += max(0, raw - cap)
                 else:
                     self.foe_fine = min(cap, self.foe_fine + amount)
+        assert self.income_law is not None
+        lead = self.income_law.lead
+        buffed = self.income_law.spawn_speed is not None
         kept = []
         for record in self.producers:
             e = here.get(record[0])
             if e is None:
                 continue
-            if e.stun_ticks > 0:
-                record[5] = state.tick + e.stun_ticks - 1
+            # The first tick its stun no longer holds it (``_income_interval``).
+            record[5] = state.tick + e.stun_ticks - lead if e.stun_ticks > 0 else 0
+            if buffed:
+                record[6:] = [[[name, ms] for name, ms in e.buffs]]
             kept.append(record)
         known = {record[0] for record in kept}
         for e in state.entities:
@@ -1257,8 +1390,11 @@ class MatchMemory:
             if row is None or not row[0] or e.uid in known:
                 continue
             first = state.tick + e.deploy_ticks - 1 if e.deploy_ticks > 0 else state.tick
-            held = state.tick + e.stun_ticks - 1 if e.stun_ticks > 0 else 0
-            kept.append([e.uid, e.team, e.unit_type, first, row[1], held])
+            held = state.tick + e.stun_ticks - lead if e.stun_ticks > 0 else 0
+            record = [e.uid, e.team, e.unit_type, first, row[1], held]
+            if buffed:
+                record.append([[name, ms] for name, ms in e.buffs])
+            kept.append(record)
         self.producers = kept
         self.payers = [
             [e.uid, e.team, e.unit_type]
@@ -2129,6 +2265,11 @@ AIM_CLOCK_BOUND = ("after_ticks",)
 UNIT_TRACK_BOUND: tuple[str, ...] = ()
 
 
+def _law_header(law: Any) -> Any:
+    """A ``MEMORY_LAWS`` value as the saved header holds it (``IncomeLaw.header``)."""
+    return law.header() if isinstance(law, IncomeLaw) else law
+
+
 def _attrs(obj: Any, bound: Sequence[str]) -> dict[str, Any]:
     """Every attribute of a memory object but the bound ones: all of it, so a field added later
     is saved without anyone remembering to list it."""
@@ -2393,6 +2534,18 @@ class ObsBuilder(ABC):
             by_type = {index[name]: row for name, row in mana.items()}
         overrides = getattr(engine, "calibration_overrides", None) or {}
         law = IncomeLaw.load(self.calibration, self.law, overrides)
+        if law.spawn_speed is not None and any(row[0] for row in by_type.values()):
+            # economy.PRODUCTION_SPAWN_SPEED = buffed: the timer runs at its buffs'
+            # SpawnSpeedMultiplier, which the card table the engine runs gives by buff name.
+            speeds = getattr(engine, "buff_spawn_speeds", lambda: None)()
+            if speeds is None:
+                raise ValueError(
+                    "elixir_income counts economy.PRODUCTION_SPAWN_SPEED = buffed, a producer's "
+                    "timer run at its buffs' SpawnSpeedMultiplier, and this engine does not say "
+                    "each buff's (RustEngine.buff_spawn_speeds: its buff kinds and the card table "
+                    "it runs)"
+                )
+            law = IncomeLaw.load(self.calibration, self.law, overrides, speeds)
         for m in self.memory.values():
             m.count_income(by_type, law)
 
@@ -2516,7 +2669,7 @@ class ObsBuilder(ABC):
         """``MEMORY_LAWS`` as both seats' memories hold them, in the form msgpack gives back."""
         laws = [
             msgspec.msgpack.decode(msgspec.msgpack.encode(
-                {k: msgspec.to_builtins(getattr(m, k)) for k in MEMORY_LAWS}
+                {k: msgspec.to_builtins(_law_header(getattr(m, k))) for k in MEMORY_LAWS}
             ))
             for m in self.memory.values()
         ]
