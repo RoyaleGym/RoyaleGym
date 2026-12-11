@@ -51,6 +51,7 @@ from typing import Any, NamedTuple
 import msgspec
 import pytest
 
+from royalegym import rust_engine
 from royalegym.action import TileActionParser
 from royalegym.mock_engine import MockEngine
 from royalegym.obs import IncomeLaw, MatchMemory, SpatialObsBuilder, spawn_speed_pct
@@ -838,6 +839,42 @@ def test_the_engine_names_the_times_each_buff_is_hung_for() -> None:
     assert of("Freeze")[3500] is True
 
 
+def test_the_buff_times_are_read_where_the_table_hangs_each_buff() -> None:
+    """The table reading behind ``RustEngine.buff_times``, on a table made up for it: a hit's
+    ``target_buff`` or an area's ``buff`` with a ``buff_time_ms`` gives that time, once unless
+    the area hangs it again (a HitSpeed, even of 0, or an offset, a cap to its life, a
+    ControlsBuff); any other record that names the buff gives every ms value it holds, never
+    once; the ``buffs`` table defines rows and hangs none; a name given two columns has none."""
+    def row(name: str, column: int) -> dict[str, Any]:
+        return {"name": name, "spawn_speed_multiplier_raw": column}
+
+    table = {
+        "buffs": {"Slow": {**row("Slow", -30), "hit_frequency_ms": 700}},
+        "projectiles": {
+            "Shot": {"target_buff": row("Slow", -30), "buff_time_ms": 2500, "speed": 700},
+            "Ball": {"target_buff": row("Slow", -30), "buff_time_ms": 3000},
+        },
+        "area_effect_objects": {
+            "Pulse": {"buff": row("Slow", -30), "buff_time_ms": 1000, "hit_speed_ms": 300},
+            "Twice": {"buff": row("Haste", 130), "buff_time_ms": 4000, "hit_speed_ms": 0},
+            "Capped": {"buff": row("Haste", 130), "buff_time_ms": 900,
+                       "cap_buff_time_to_area_effect_time": True},
+            "Plain": {"buff": row("Haste", 130), "buff_time_ms": 500,
+                      "cap_buff_time_to_area_effect_time": False},
+            "Odd": {"buff": row("Odd", -100)},
+        },
+        "units": {
+            "Hero": {"on_hit": {"buff": row("Slow", -30), "time_ms": 2000, "delay_ms": 0}},
+            "Twin": {"buff": row("Odd", 50), "buff_time_ms": 100},
+        },
+    }
+    columns, times = rust_engine._buff_rows("made-up", json.dumps(table))
+    assert columns == {"Slow": -30, "Haste": 130, "Odd": None}
+    assert times["Slow"] == {2500: True, 3000: True, 1000: False, 2000: False}
+    assert times["Haste"] == {4000: False, 900: False, 500: True}
+    assert times["Odd"] == {100: True}
+
+
 def with_spawn_speed(arm: str | None) -> Calibration:
     """The default calibration with economy.PRODUCTION_SPAWN_SPEED on ``arm``, or without the
     key (None), as a royalesim before 0.1.69 ships it, whichever ledger is installed."""
@@ -999,6 +1036,12 @@ def test_the_builder_counts_income_when_asked_and_says_so() -> None:
     assert "elixir_income" not in SpatialObsBuilder().config()
     ClashParallelEnv(engine=engine(), obs_builder=on).reset(seed=5)
     assert all(m.income is not None for m in on.memory.values())
+    if runs_buffed(engine()):
+        # The builder hands the count the times that date a slow between observations.
+        times = dict(on.memory[BLUE].income_law.buff_times or ())
+        slow = next((k for k in times if "IceWizardSlowDown" in k.split("|")), None)
+        assert slow is not None, "the builder's count dates no buff"
+        assert (2500, True) in times[slow], times[slow]
     off = SpatialObsBuilder()
     ClashParallelEnv(engine=engine(), obs_builder=off).reset(seed=5)
     assert all(m.income is None for m in off.memory.values())

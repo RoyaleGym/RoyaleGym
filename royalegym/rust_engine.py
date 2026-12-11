@@ -555,7 +555,8 @@ def cards_json_stamp(path: Path) -> tuple[str, str]:
 _BUFF_ROWS: dict[str, tuple[dict[str, int | None], dict[str, dict[int, bool]]]] = {}
 # Where a record hangs a buff for its ``buff_time_ms`` (a projectile's hit, an area's).
 _TIMED_BUFF_KEYS = ("buff", "target_buff")
-# An area with one of these hangs its buff again while it lasts, or cuts its time short.
+# An area with one of these (a HitSpeed of 0 too) hangs its buff again while it lasts, or cuts
+# its time short.
 _RENEWING_AREA_KEYS = (
     "hit_speed_ms", "hit_speed_offset_ms", "cap_buff_time_to_area_effect_time", "controls_buff"
 )
@@ -563,6 +564,11 @@ _RENEWING_AREA_KEYS = (
 
 def _ms(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _renews(record: dict[str, Any]) -> bool:
+    values = [record.get(k) for k in _RENEWING_AREA_KEYS]
+    return any(v is not None and v is not False for v in values)
 
 
 def _buff_rows(
@@ -598,7 +604,7 @@ def _buff_rows(
                     continue
                 hung = times.setdefault(child["name"], {})
                 if key in _TIMED_BUFF_KEYS and _ms(node.get("buff_time_ms")):
-                    once = not any(node.get(k) not in (None, False) for k in _RENEWING_AREA_KEYS)
+                    once = not _renews(node)
                     t = int(node["buff_time_ms"])
                     hung[t] = hung.get(t, True) and once
                 else:
