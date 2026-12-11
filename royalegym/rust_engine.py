@@ -589,7 +589,6 @@ def _buff_rows(
     table = json.loads(text)
     found: dict[str, set[int]] = {}
     times: dict[str, dict[int, bool]] = {}
-    defs = table.get("buffs") if isinstance(table, dict) else None
     todo: list[Any] = [table]
     while todo:
         node = todo.pop()
@@ -597,7 +596,7 @@ def _buff_rows(
             name = node.get("name")
             if isinstance(name, str) and "spawn_speed_multiplier_raw" in node:
                 found.setdefault(name, set()).add(int(node["spawn_speed_multiplier_raw"] or 0))
-            for key, child in node.items() if node is not defs else ():
+            for key, child in node.items():
                 if not (isinstance(child, dict) and "spawn_speed_multiplier_raw" in child):
                     continue
                 if not isinstance(child.get("name"), str):
@@ -1141,13 +1140,17 @@ class RustEngine:
         carries (``buff_kinds``), read from the card table it runs as ``buff_spawn_speeds`` is:
         ``{ms: once}``, once True where every record of the table that hangs one of the kind's
         rows for that time hangs it a single time (a projectile's hit, such as an Ice Wizard's
-        shot, 2500, or a Snowball, 3000; an area that hits once, such as a Zap, 500) and False
-        where one may hang it again while it lasts (an area that hits every HitSpeed, such as a
-        Rage, or caps the time to its own life) or names it with other times (every ms value
-        such a record holds is listed, once False). A buff seen with ``ms`` left landed ``(t -
-        ms) / tick_ms`` ticks before for one of them: ``obs.MatchMemory.count_income`` dates a
-        buff that lands between two observations by it. An empty map for a kind no record
-        hangs (a row the engine makes itself); None in place of the whole as for
+        shot, 2500, or a Snowball, 3000; an area that hits once, such as a Freeze spell, 3500 on
+        the 16.635 table) and False where one may hang it again while it lasts (an area that
+        hits every HitSpeed, such as a Rage, or caps the time to its own life) or names it with
+        other times (every ms value such a record holds is listed, once False). A time is once
+        only where every record giving it is, over all of a '|' group's rows: on the 16.635
+        table a Zap's 500 is False, as the evolved Zap's area (a HitSpeed of 0), the Hero
+        Electro Wizard's hit and the evolved Electro Giant's reflected attack hang its ZapFreeze
+        row for 500 too. A buff seen with ``ms`` left landed
+        ``(t - ms) / tick_ms`` ticks before for one of them: ``obs.MatchMemory.count_income``
+        dates a buff that lands between two observations by it. An empty map for a kind no
+        record hangs (a row the engine makes itself); None in place of the whole as for
         ``buff_spawn_speeds``."""
         rows = self._buff_rows()
         if rows is None:

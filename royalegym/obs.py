@@ -645,11 +645,17 @@ class IncomeLaw(NamedTuple):
     # tick_ms.
     buff_times: tuple[tuple[str, tuple[tuple[int, bool], ...]], ...] | None = None
 
-    def header(self) -> tuple[Any, ...]:
-        """The law as a saved memory's header holds it (``ObsBuilder.save_memory``): the two
-        fields of royalegym 0.1.36 alone while the later ones hold their defaults, so a memory
-        it saved loads where they do, and is refused, by name, where they do not."""
-        return tuple(self) if self.spawn_speed is not None or self.lead else tuple(self)[:2]
+    def is_old_header(self, saved: Any) -> bool:
+        """Whether ``saved``, the income law a memory's header holds (as msgpack gives it back),
+        is this law as royalegym 0.1.36 and earlier saved it. Those versions kept the first two
+        fields alone and ran on what the later ones hold by default: they read neither
+        economy.PRODUCTION_SPAWN_SPEED (tick_ms) nor status.BUFF_EXPIRY_TICK_ALIGNMENT
+        (ceil_from_next_tick). Later versions save every field (``ObsBuilder.save_memory``)."""
+        later = tuple(self._field_defaults[name] for name in self._fields[2:])
+        if tuple(self)[2:] != later or not isinstance(saved, list) or len(saved) != 2:
+            return False
+        # As msgpack gives it back, which turns the step tuple into a list.
+        return bool(msgspec.msgpack.decode(msgspec.msgpack.encode(list(self)[:2])) == saved)
 
     @classmethod
     def load(
@@ -777,11 +783,14 @@ class MatchMemory:
     do: on the 15.535, 16.635 and 17.456 tables their slow is dated exactly at any cadence up to
     10 ticks, beyond which two times can fit. Anything else is taken to land in the interval's
     first tick and act from its second: a stun; a Rage, whose area hangs it again every 300 ms, so
-    its ms left dates only the last hit; a buff two times fit; two of one buff landing in one
-    interval. That is exact for anything observed every tick and for what lands on its cast tick
-    at an observation (a Zap, a Freeze), and at the env's 10 a Rage spell cast at an observation
-    lands on an interval's first tick, but anything that lands later in the interval is dated
-    early. A Collector whose deploy ends between two observations, which takes them 20 ticks or
+    its ms left dates only the last hit; a buff two times fit. That is exact for anything observed
+    every tick and for what lands on its cast tick at an observation (a Zap, a Freeze), and at the
+    env's 10 a Rage spell cast at an observation lands on an interval's first tick, but anything
+    that lands later in the interval is dated early. Of two of one buff landing in one interval
+    only the later shows: it is dated alone, so the earlier one acts late, from the later's tick.
+    A stun or a buff that lands and runs out between two observations, as a Zap's 10-tick stun
+    does under a longer cadence, is not seen at all. A Collector whose deploy ends between two
+    observations, which takes them 20 ticks or
     more apart, is started at the later one, and a death is paid at the observation that shows
     it, which is the same bar unless a payout fell due in between. Each can put a payout on
     another tick than the engine's, and then the bars disagree and ``exact`` goes False.
@@ -2317,9 +2326,35 @@ AIM_CLOCK_BOUND = ("after_ticks",)
 UNIT_TRACK_BOUND: tuple[str, ...] = ()
 
 
-def _law_header(law: Any) -> Any:
-    """A ``MEMORY_LAWS`` value as the saved header holds it (``IncomeLaw.header``)."""
-    return law.header() if isinstance(law, IncomeLaw) else law
+def _refuse_a_stun_counted_early(
+    memories: Mapping[int, MatchMemory], saved: Mapping[Any, Any], tick: int
+) -> None:
+    """Refuse a memory royalegym 0.1.36 or earlier saved at ``tick`` while a stun with two ticks
+    or more to run held one of its producers, where stuns hold the timer. That version held a
+    stunned producer's timer from the first tick of the interval it first saw the stun in, a
+    tick before the engine does, and let it go a tick before the engine does: its
+    ``record[5]``, the last tick it holds, is the state's tick plus its ``stun_ticks`` less
+    one. Mid-stun its timer stands off the engine's by the tick it held early, which it makes
+    up when it lets go. This count, shown the same stun at the next state, would hold it to
+    the engine's end and never make it up. With one tick left (``record[5]`` the save's tick)
+    or none, the next state cannot show the stun, and this count carries on as that version
+    would have."""
+    law = next(iter(memories.values())).income_law
+    if law is None or not law.stun_pauses:
+        return
+    held = sorted({
+        int(record[0])
+        for seat in saved.values()
+        for record in seat.get("producers", ())
+        if record[5] > tick
+    })
+    if held:
+        raise ValueError(
+            f"the memory was saved by royalegym 0.1.36 or earlier while a stun held producer "
+            f"{held} for more ticks: that version held a stunned producer's timer a tick early "
+            "and made it up at the stun's end, which this count would not do. Save it again "
+            "with this royalegym, or use one saved while no stun had two ticks or more to run"
+        )
 
 
 def _attrs(obj: Any, bound: Sequence[str]) -> dict[str, Any]:
@@ -2724,7 +2759,7 @@ class ObsBuilder(ABC):
         """``MEMORY_LAWS`` as both seats' memories hold them, in the form msgpack gives back."""
         laws = [
             msgspec.msgpack.decode(msgspec.msgpack.encode(
-                {k: msgspec.to_builtins(_law_header(getattr(m, k))) for k in MEMORY_LAWS}
+                {k: msgspec.to_builtins(getattr(m, k)) for k in MEMORY_LAWS}
             ))
             for m in self.memory.values()
         ]
@@ -2742,6 +2777,12 @@ class ObsBuilder(ABC):
         arithmetic), or at another tick. Any other calibration value may differ: the counts do
         not read it. A memory of format 1 (royalegym 0.1.27 and earlier) carries the whole
         calibration's digest rather than its laws, so it loads only under that calibration.
+
+        A memory royalegym 0.1.36 or earlier saved with the income counted loads where this
+        count runs as that version's did (``IncomeLaw.is_old_header``), unless a stun held a
+        producer when it was saved and stuns hold the timer: that version held a stunned
+        producer's timer from a tick early and let it go a tick early, so mid-stun its timer
+        stands off this count's by a tick it did not save, and it is refused, by name.
         """
         try:
             saved = msgspec.msgpack.decode(blob)
@@ -2760,6 +2801,8 @@ class ObsBuilder(ABC):
                 f"this engine's ({len(names)}); card ids are positions in it, so every card it "
                 "counted would be another card here"
             )
+        # Whether the income was counted the way royalegym 0.1.36 and earlier counted it.
+        old_income = fmt == 1
         if fmt == 1:
             if saved["calibration"] != calibration_digest(self.calibration):
                 raise ValueError(
@@ -2768,10 +2811,14 @@ class ObsBuilder(ABC):
                     "calibration's digest rather than its laws: save it again with this engine"
                 )
         else:
+            income_law = next(iter(self.memory.values())).income_law
             want, got = self._memory_laws(), saved["laws"]
             differ = []
             for name in MEMORY_LAWS:
                 a, b = want.get(name), got.get(name)
+                if name == "income_law" and income_law and income_law.is_old_header(b):
+                    old_income = True
+                    continue
                 if isinstance(a, dict) and isinstance(b, dict):
                     differ += [f"{name}.{f}" for f in sorted(set(a) | set(b), key=str)
                                if a.get(f) != b.get(f)]
@@ -2794,7 +2841,10 @@ class ObsBuilder(ABC):
                 f"the memory was saved at tick {saved['tick']} and the battle is at tick "
                 f"{state.tick}: load it into the state it was saved with"
             )
-        self.load_memory_state(_unpack(saved["parts"]))
+        parts = _unpack(saved["parts"])
+        if old_income:
+            _refuse_a_stun_counted_early(self.memory, parts["memory"], saved["tick"])
+        self.load_memory_state(parts)
         for team, memory in self.memory.items():
             memory.see_units(state, team)
 

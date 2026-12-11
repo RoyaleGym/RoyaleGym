@@ -44,8 +44,15 @@ SKIPS
 
 from __future__ import annotations
 
+import importlib.util
+import io
 import json
+import os
+import subprocess
+import sys
+import tarfile
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import msgspec
@@ -112,6 +119,9 @@ class Run(NamedTuple):
     # observations: one whose kind the observation before did not show, or showed for fewer
     # ticks than have passed (one hung again while it still showed is not listed).
     landed: list[tuple[int, str, int]]
+    # Those of ``landed`` whose kind the observation before showed: it ran out in between, and a
+    # new one landed.
+    again: list[tuple[int, str, int]]
     held_frozen: int  # observations at which a payout of Blue's held at the cap sat under a -100
     mixed: int  # observations at which a producer of Blue's carried a speed-up and a slow at once
     rates: set[int]  # the elixir rates (1, 2, 3) of the observations ``buffed`` counts
@@ -212,6 +222,7 @@ def play_out(
     paid: list[int] = []
     timers_off: list[tuple[int, int, int, int, int]] = []
     landed: list[tuple[int, str, int]] = []
+    again: list[tuple[int, str, int]] = []
     shown: dict[int, list[tuple[str, int]]] = {}
     checked = -10
     paying = set(engine.unit_mana() or ())
@@ -272,6 +283,8 @@ def play_out(
                     then.remove((name, ms))
                 elif name not in lasting:
                     landed.append((s.tick, name, ms))
+                    if any(name == was for was, _ in then):
+                        again.append((s.tick, name, ms))
             shown[e.uid] = list(e.buffs)
         if on:
             held += any(r[1] == BLUE and r[4] == 0 for r in mem[RED].producers)
@@ -297,7 +310,7 @@ def play_out(
     assert jog is None or s.game_over, f"no step played {jog[0]}: the observations never moved"
     return Run(
         mem, wrong, jumps, held, stunned, buffed, inexact, paid, stun_from, timers_off, landed,
-        held_frozen, mixed, rates,
+        again, held_frozen, mixed, rates,
     )
 
 
@@ -743,6 +756,18 @@ def test_a_snowball_landing_between_observations_is_dated_from_its_ms_left(jog: 
 
 
 @needs_core
+def test_a_slow_that_runs_out_and_one_that_lands_in_one_interval_are_two_buffs() -> None:
+    """Red's Snowball slows Blue's Collector for 3000 ms; it runs out, and an Ice Wizard's first
+    shot slows it again, inside one interval of the env's 10. The state shows one slow of the
+    same kind both times, but its ms left is not the first counted down: the first ran out and
+    the second landed, dated from its own ms left, and the count's timer is the engine's at
+    every observation. Matched by name alone, the second would be taken for the first."""
+    casts = [(RED, "Snowball", 120), (RED, "IceWizard", 164)]
+    run = counted_exactly_with_its_point({}, casts, 700, 10, control=False)
+    assert run.again, f"no slow ran out and landed again in one interval: {run.landed}"
+
+
+@needs_core
 def test_a_raged_and_slowed_collector_steps_the_truncated_91_per_cent() -> None:
     """A Rage and an Ice Wizard's slow on one Collector at once: 130 times 70, truncated, is
     91, a 45 ms step (45.5 untruncated). Every other step a buff gives is a whole number of ms,
@@ -825,6 +850,7 @@ def test_a_buff_landing_between_observations_is_dated_where_one_time_fits() -> N
     assert m._landed(slow, 2300, 20) == 1  # 2500 and 3000 both fit: undated
     assert m._landed(slow, 850, 10) == 1  # 1000 fits, and an area may hang it again: undated
     assert m._landed(slow, 2510, 10) == 1  # no time fits: undated
+    assert m._landed(((2500, True),), 2330, 10) == 1  # 170 ms is no whole number of ticks
     assert m._landed(slow, 2300, 1) == 1  # observed every tick it acts from the next one
     assert m._landed((), 2300, 10) == 1  # an engine that cannot say its times
 
@@ -854,7 +880,8 @@ def test_the_buff_times_are_read_where_the_table_hangs_each_buff() -> None:
     ``target_buff`` or an area's ``buff`` with a ``buff_time_ms`` gives that time, once unless
     the area hangs it again (a HitSpeed, even of 0, or an offset, a cap to its life, a
     ControlsBuff); any other record that names the buff gives every ms value it holds, never
-    once; the ``buffs`` table defines rows and hangs none; a name given two columns has none."""
+    once. A time is once only where every record giving it is, in whichever order they are
+    read; a name given two columns has none."""
     def row(name: str, column: int) -> dict[str, Any]:
         return {"name": name, "spawn_speed_multiplier_raw": column}
 
@@ -876,11 +903,27 @@ def test_the_buff_times_are_read_where_the_table_hangs_each_buff() -> None:
         "units": {
             "Hero": {"on_hit": {"buff": row("Slow", -30), "time_ms": 2000, "delay_ms": 0}},
             "Twin": {"buff": row("Odd", 50), "buff_time_ms": 100},
+            # One time from a record that hangs it once and one that hangs it again, read in
+            # each order: neither makes it once.
+            "Lobber": {"target_buff": row("Slow", -30), "buff_time_ms": 4000},
+            "Stomper": {"buff": row("Slow", -30), "buff_time_ms": 4500, "hit_speed_ms": 500},
+            # One time hung once and also named by another record, in each order.
+            "Thrower": {"target_buff": row("Slow", -30), "buff_time_ms": 6500},
+            "Aura": {"aura": {"buff": row("Slow", -30), "linger_ms": 6000}},
+        },
+        "spells": {
+            "Puddle": {"buff": row("Slow", -30), "buff_time_ms": 4000, "hit_speed_ms": 500},
+            "Splash": {"target_buff": row("Slow", -30), "buff_time_ms": 4500},
+            "Mist": {"buff": row("Slow", -30), "linger_ms": 6500},
+            "Dart": {"target_buff": row("Slow", -30), "buff_time_ms": 6000},
         },
     }
     columns, times = rust_engine._buff_rows("made-up", json.dumps(table))
     assert columns == {"Slow": -30, "Haste": 130, "Odd": None}
-    assert times["Slow"] == {2500: True, 3000: True, 1000: False, 2000: False}
+    assert times["Slow"] == {
+        2500: True, 3000: True, 1000: False, 2000: False,
+        4000: False, 4500: False, 6000: False, 6500: False,
+    }
     assert times["Haste"] == {4000: False, 900: False, 500: True}
     assert times["Odd"] == {100: True}
 
@@ -922,7 +965,8 @@ def test_the_spawn_speed_arm_is_read_and_a_ledger_without_it_runs_tick_ms() -> N
     old = IncomeLaw.load(with_spawn_speed(None), law)
     assert old.spawn_speed is None
     assert old.lead == 0
-    assert old.header() == tuple(old)[:2], "a royalegym 0.1.36 header has the two fields"
+    two = msgspec.msgpack.decode(msgspec.msgpack.encode(msgspec.to_builtins(list(old)[:2])))
+    assert old.is_old_header(two), "a royalegym 0.1.36 header is the first two fields"
     assert IncomeLaw.load(with_spawn_speed("tick_ms"), law) == old
     columns = {"Rage": 130, "Poison": 0, "SomeHeroRow": None}
     times = {"Rage": {1000: False}, "Poison": {8000: True}, "SomeHeroRow": {500: True}}
@@ -930,7 +974,7 @@ def test_the_spawn_speed_arm_is_read_and_a_ledger_without_it_runs_tick_ms() -> N
     assert buffed.spawn_speed == (("Poison", 0), ("Rage", 130), ("SomeHeroRow", None))
     # The times of the kinds whose column moves the timer, the rest being of no use.
     assert buffed.buff_times == (("Rage", ((1000, False),)),)
-    assert len(buffed.header()) == 5
+    assert not buffed.is_old_header(two), "a 0.1.36 memory never followed the buffs"
     assert IncomeLaw.load(with_spawn_speed("tick_ms"), law, None, columns, times) == old
     # Not given any column, the buffed arm follows none: every buff is unknown.
     assert IncomeLaw.load(with_spawn_speed("buffed"), law).spawn_speed == ()
@@ -941,6 +985,9 @@ def test_the_spawn_speed_arm_is_read_and_a_ledger_without_it_runs_tick_ms() -> N
     assert IncomeLaw.load(with_spawn_speed(None), law, over, columns, times) == buffed
     short = {"status.BUFF_EXPIRY_TICK_ALIGNMENT": "one_tick_short"}
     assert IncomeLaw.load(with_spawn_speed(None), law, short).lead == 1
+    assert not IncomeLaw.load(with_spawn_speed(None), law, short).is_old_header(two), (
+        "a 0.1.36 memory counted down on the default countdown"
+    )
     for key, arm in (
         ("economy.PRODUCTION_SPAWN_SPEED", "hit_speed_column"),
         ("status.BUFF_EXPIRY_TICK_ALIGNMENT", "two_ticks_short"),
@@ -996,42 +1043,189 @@ def test_the_builder_refuses_an_engine_that_cannot_say_its_buffs_columns() -> No
     )
 
 
-@needs_core
-@pytest.mark.parametrize("arm", ["tick_ms", "buffed"])
-def test_a_memory_saved_before_buffs_were_followed(arm: str) -> None:
-    """royalegym 0.1.36 saved the income law as its two fields. Where the timer ignores buffs
-    the header still holds those two, so a memory it saved loads; where it runs at them the
-    header also holds the columns, and a memory without them is refused, naming the law."""
-    e = engine()
-    builder = SpatialObsBuilder(elixir_income=True, calibration=with_spawn_speed(arm))
-    builder.bind(e, parser_for(e))
+# A battle both the released royalegym 0.1.36 and this one play to the same state: Blue's
+# Collector, then Red's Zap on it. Run as a script under the old package by
+# ``test_a_memory_saved_by_royalegym_0136``, and imported by it.
+_OLD_BATTLE = r"""
+import json, sys
+from royalegym.action import TileActionParser
+from royalegym.obs import SpatialObsBuilder
+from royalegym.protocol import (
+    BLUE, RED, TEAMS, DeployCommand, MatchSetup, ShuffleMode, default_calibration,
+)
+from royalegym.rust_engine import RustEngine
+
+OWN = ["Knight", "Elixir Collector", "Archer", "Giant", "Minions", "Fireball", "Zap", "Cannon"]
+FOE = ["Knight", "Zap", "Archer", "Giant", "Minions", "Fireball", "Musketeer", "Cannon"]
+
+
+def overrides():
+    economy = default_calibration().raw.get("economy", {})
+    return ({"economy.PRODUCTION_SPAWN_SPEED": "tick_ms"}
+            if "PRODUCTION_SPAWN_SPEED" in economy else {})
+
+
+def battle():
+    e = RustEngine(calibration_overrides=overrides())
     ids = {c.name: c.card_id for c in e.cards()}
-    e.reset(
-        5,
-        MatchSetup(
-            decks=[[ids[n] for n in OWN_DECK], [ids[n] for n in FOE_DECK]],
-            shuffle=ShuffleMode.NONE,
-            start_tick=e.rules().deploy_lockout_ticks,
-        ),
-    )
+    e.reset(7, MatchSetup(
+        decks=[[ids[n] for n in OWN], [ids[n] for n in FOE]], shuffle=ShuffleMode.NONE,
+        elixir_milli=[10000, 6000], start_tick=e.rules().deploy_lockout_ticks,
+    ))
+    return e, ids
+
+
+def step(e, ids, start):
+    # One tick. The engine deals no Collector to an opening hand, so Blue plays its Knight
+    # first to draw it, then the Collector once it holds it; Red Zaps the Collector once it
+    # stands. Each play leaves its card's hand, so none repeats.
     s = e.state()
-    builder.reset(s)
-    script = buff_script([(BLUE, "Rage", 60)])
-    for _ in range(40):
-        e.step(script(s, ids, e.arena().subtile), 10)
+    t = e.arena().subtile
+    blue, red = s.players[BLUE], s.players[RED]
+    coll = ids["Elixir Collector"]
+    built = [x for x in s.entities if x.team == BLUE and x.card_id == coll]
+    cmds = []
+    if s.tick == start:
+        cmds.append(DeployCommand(BLUE, blue.hand.index(ids["Knight"]), 15 * t + t // 2,
+                                  2 * t + t // 2))
+    elif coll in blue.hand and not built and blue.elixir_milli >= 6000:
+        cmds.append(DeployCommand(BLUE, blue.hand.index(coll), 3 * t + t // 2, 12 * t + t // 2))
+    if built and built[0].deploy_ticks == 0 and ids["Zap"] in red.hand:
+        cmds.append(DeployCommand(RED, red.hand.index(ids["Zap"]), built[0].x, built[0].y))
+    e.step(cmds, 1)
+
+
+if __name__ == "__main__":
+    mode, out = sys.argv[1], sys.argv[2]
+    e, ids = battle()
+    start = e.state().tick
+    builder = SpatialObsBuilder(elixir_income=True)
+    parser = TileActionParser()
+    parser.bind(e)
+    builder.bind(e, parser)
+    builder.reset(e.state())
+    while True:
+        step(e, ids, start)
         s = e.state()
         for team in TEAMS:
             builder.memory[team].observe(s, team)
+        coll = [x for x in s.entities if x.team == BLUE and x.card_id == ids["Elixir Collector"]]
+        if mode == "stunned" and coll and coll[0].stun_ticks >= 3:
+            break
+        if mode == "settled" and s.tick >= start + 200:
+            break
+        if s.tick > start + 400:
+            sys.exit("the Zap never stunned the Collector")
+    import royalegym
+    with open(out, "w") as f:
+        json.dump({"tick": s.tick, "package": royalegym.__file__,
+                   "memory": builder.save_memory().hex()}, f)
+"""
+
+
+def _old_package(tmp: Path) -> Path | None:
+    """The released royalegym 0.1.36, from this repository's tag, or None where the tag is not
+    in the checkout (a shallow clone)."""
+    root = Path(__file__).resolve().parents[1]
+    try:
+        tar = subprocess.run(
+            ["git", "-C", str(root), "archive", "v0.1.36", "royalegym"],
+            capture_output=True, check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    out = tmp / "old"
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        t.extractall(out, filter="data")
+    return out
+
+
+@needs_core
+@pytest.mark.parametrize("mode", ["settled", "stunned"])
+def test_a_memory_saved_by_royalegym_0136(tmp_path: Path, mode: str) -> None:
+    """A memory the released royalegym 0.1.36 saved with the income counted, on the engine this
+    runs, loaded here into the same battle. Where it was saved with no stun pending it loads,
+    and both seats' counts and timers stay the engine's. Where a stun with two ticks or more to
+    run held the Collector it is refused, by name: that version held a stunned timer from a
+    tick early and let it go a tick early, and this count would not make up the early tick."""
+    import royalesim
+
+    old = _old_package(tmp_path)
+    if old is None:
+        pytest.skip("SKIPPED, NOT PASSED: the v0.1.36 tag is not in this checkout")
+    script = tmp_path / "old_battle.py"
+    script.write_text(_OLD_BATTLE, encoding="utf-8")
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(old), str(Path(royalesim.__file__).resolve().parents[1])]
+        + [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
+    )
+    out = tmp_path / "saved.json"
+    run = subprocess.run(
+        [sys.executable, str(script), mode, str(out)], env=env, cwd=tmp_path,
+        capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr[-2000:]
+    saved = json.loads(out.read_text())
+    assert Path(saved["package"]).resolve().is_relative_to(old.resolve()), saved["package"]
+
+    spec = importlib.util.spec_from_file_location("old_battle", script)
+    assert spec is not None
+    assert spec.loader is not None
+    battle = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(battle)
+    e, ids = battle.battle()
+    start = e.state().tick
+    while e.state().tick < saved["tick"]:
+        battle.step(e, ids, start)
+    s = e.state()
+    builder = SpatialObsBuilder(
+        elixir_income=True,
+        calibration=with_spawn_speed("tick_ms" if battle.overrides() else None),
+    )
+    builder.bind(e, parser_for(e))
+    builder.reset(s)
+    blob = bytes.fromhex(saved["memory"])
+    if mode == "stunned":
+        with pytest.raises(ValueError, match=r"0\.1\.36.*stun"):
+            builder.load_memory(blob, s)
+        return
+    builder.load_memory(blob, s)
     assert builder.memory[RED].producers, "no Collector stood when the memory was saved"
+    off = []
+    for _ in range(400):
+        battle.step(e, ids, start)
+        s = e.state()
+        timers = engine_timers(e)
+        for team in TEAMS:
+            m = builder.memory[team]
+            m.observe(s, team)
+            foe = s.players[1 - team].elixir_milli
+            if m.enemy_elixir_milli() != foe or not m.exact:
+                off.append((s.tick, team, m.enemy_elixir_milli(), foe, m.exact))
+            off += [(s.tick, team, "timer", r[4], timers.get(r[0])) for r in m.producers
+                    if r[0] in timers and r[4] != timers[r[0]]]
+    assert not off, off[:5]
+
+
+@needs_core
+def test_a_memory_whose_income_law_is_not_this_counts_is_refused() -> None:
+    """A memory whose income law is only the two fields royalegym 0.1.36 saved is refused,
+    naming the law, where this count follows the buffs: that version never did."""
+    e = engine()
+    builder = SpatialObsBuilder(elixir_income=True, calibration=with_spawn_speed("buffed"))
+    builder.bind(e, parser_for(e))
+    ids = {c.name: c.card_id for c in e.cards()}
+    e.reset(5, MatchSetup(
+        decks=[[ids[n] for n in OWN_DECK], [ids[n] for n in FOE_DECK]],
+        shuffle=ShuffleMode.NONE, start_tick=e.rules().deploy_lockout_ticks,
+    ))
+    s = e.state()
+    builder.reset(s)
     saved = msgspec.msgpack.decode(builder.save_memory())
     saved["laws"]["income_law"] = saved["laws"]["income_law"][:2]
-    old = msgspec.msgpack.encode(saved)
-    if arm == "tick_ms":
-        builder.load_memory(old, s)
-        assert all(len(r) == 6 for r in builder.memory[RED].producers)
-    else:
-        with pytest.raises(ValueError, match="income_law"):
-            builder.load_memory(old, s)
+    with pytest.raises(ValueError, match="income_law"):
+        builder.load_memory(msgspec.msgpack.encode(saved), s)
 
 
 # -- the builder ------------------------------------------------------------------------

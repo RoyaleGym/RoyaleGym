@@ -20,10 +20,15 @@ change the observation's shape; each such change is listed here.
   Collector. A buff that lands between two observations is dated from its ms left and the times
   the card table hangs it for (`RustEngine.buff_times`, new): an Ice Wizard's shot or a Snowball
   is dated exactly at any cadence up to 10 ticks. A Rage (its area hangs it again every 300 ms,
-  so its ms left dates only the last hit), a buff two of those times fit, and two of one buff in
-  one interval are taken to land just after the earlier observation, as a stun is. That is
-  early when they landed later, and a payout it moves turns `exact` False. With the buffs off, a
-  memory saved by royalegym 0.1.36 still loads; under `buffed` it is refused, naming
+  so its ms left dates only the last hit) and a buff two of those times fit are taken to land
+  just after the earlier observation, as a stun is, which is early when they landed later. Of
+  two of one buff landing in one interval only the later shows, and it is dated alone. A stun
+  or a buff that lands and runs out between two observations, such as a Zap's 10-tick stun
+  under a longer cadence, is not seen at all. A payout any of these moves turns `exact` False.
+  A memory royalegym 0.1.36 saved with the income counted loads where the count runs as that
+  version's did (`tick_ms` and the default countdown), unless a stun with two ticks or more to
+  run held one of its Collectors: that version held a stunned Collector's timer a tick early at
+  both ends, and such a memory is refused, by name. Under `buffed` it is refused, naming
   `income_law`.
 - With `elixir_income`, a stun holds a Collector's timer on the ticks the engine holds it: from
   the tick after it lands until its `stun_ticks` run out, under either

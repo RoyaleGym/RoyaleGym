@@ -481,10 +481,12 @@ one such time puts its landing inside the interval and every record giving it ha
 Ice Wizard's shot (2500 ms) and a Snowball (3000) are dated exactly at any cadence up to 10
 ticks on the 15.535, 16.635 and 17.456 tables. Anything else is taken to land just after the
 earlier observation: a stun, a Rage (its area hangs it again every 300 ms, so the ms left dates
-only the last hit), a buff that two times fit, two of one buff in one interval. That is exact
-for every tick observed and for a Zap or a Freeze cast at an observation, and at the env's 10
-for a Rage spell cast at an observation, but anything landing later in the interval is dated
-early. A Collector whose deploy ends between two observations (20 ticks or more apart) is
+only the last hit), a buff that two times fit. That is exact for every tick observed and for a
+Zap or a Freeze cast at an observation, and at the env's 10 for a Rage spell cast at an
+observation, but anything landing later in the interval is dated early. Of two of one buff in
+one interval only the later shows, and it is dated alone, so the earlier acts late. A stun or a
+buff that lands and runs out between two observations (a Zap's 10-tick stun under a longer
+cadence) is not seen at all. A Collector whose deploy ends between two observations (20 ticks or more apart) is
 started at the later one, and a death is paid at the observation that shows it. Each can move a
 payout off the engine's tick, and then `exact` goes False. Off, which is the default, the count
 takes in none of it. That gap is held by
