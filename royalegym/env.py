@@ -485,6 +485,11 @@ class ClashParallelEnv(ParallelEnv[str, dict[str, np.ndarray], int]):
         # is never paid. From an engine that reports it; None keeps the accepted presses.
         if hasattr(self.obs_builder, "see_runs"):
             self.obs_builder.see_runs(self._step_runs)
+        # A press whose unit died before its effect took place: the engine gives its elixir
+        # back, and a player who saw the unit fall during its cast knows it. From an engine
+        # that reports it; None leaves every accepted press paid.
+        if hasattr(self.obs_builder, "see_refunds"):
+            self.obs_builder.see_refunds(self._step_refunds)
         self._episode_steps += 1
         full = self.full_elixir_milli
         for team in TEAMS:
@@ -565,11 +570,18 @@ class ClashParallelEnv(ParallelEnv[str, dict[str, np.ndarray], int]):
         # counted other elixir than an unwatched one. None from an engine that does not say.
         report = getattr(self.engine, "step_commands_run", None)
         self._step_runs = None
+        # The presses the engine gave back (a unit dead before its effect), gathered the same
+        # way. None from an engine that does not report them.
+        refunds = getattr(self.engine, "step_refunds", None)
+        self._step_refunds = None
 
         def gather() -> None:
             got = report() if report is not None else None
             if got is not None:
                 self._step_runs = [*(self._step_runs or []), *got]
+            back = refunds() if refunds is not None else None
+            if back is not None:
+                self._step_refunds = [*(self._step_refunds or []), *back]
 
         if not (watching or recording_ticks):
             results = self.engine.step(commands, self.decision_ticks)

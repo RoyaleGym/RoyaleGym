@@ -670,7 +670,9 @@ class MatchMemory:
     and no unit of its card left the board (``presses_seen``). It costs the row's price, dated
     like a play, and is no play: the cycle, the last play a Mirror copies and the play counts
     stay as they were. Uncharged, one enemy Golden Knight press left the count 1000 high for
-    the rest of the match (found by the docs session, 2026-09-29).
+    the rest of the match (found by the docs session, 2026-09-29). A press whose unit dies
+    before its effect takes place is given back, and where the engine reports that
+    (``observe``'s ``refunds``, which the env passes) the count credits it on its tick.
 
     AND THE ELIXIR THE BOARD PAYS, when asked (``count_income``, which
     ``SpatialObsBuilder(elixir_income=True)`` calls). An Elixir Collector pays its side one elixir
@@ -873,6 +875,7 @@ class MatchMemory:
         team: int,
         presses: Sequence[tuple[int, int]] | None = None,
         runs: Sequence[tuple[int, int, str, int, int]] | None = None,
+        refunds: Sequence[tuple[int, int, int, int]] | None = None,
     ) -> None:
         """Advance to ``state``. A no-op unless the clock moved forward.
 
@@ -893,6 +896,13 @@ class MatchMemory:
         the client does not show of an opponent (tests/test_delayed_play_hand.py). The own
         cycle still follows the own hand, which the player sees; the enemy hand is not read at
         all, so ``enemy_queue`` counts no enemy slot waiting for its refill.
+
+        ``refunds``, where the engine reports them (``RustEngine.step_refunds``), are the presses
+        it gave back since the last observation, each ``(tick, team, card_id, cost)``: a unit
+        that died after its press and before the effect took place. Each is credited on its
+        tick, before that tick's regeneration, as the engine credits it (the bar's maximum caps
+        it the same way). A player sees the unit fall during its cast and knows the rule.
+        Without them a press is paid whether or not its effect took place.
         """
         if self.tick < 0 or state.tick < self.tick:
             self.seed(state, team)
@@ -970,6 +980,12 @@ class MatchMemory:
             queue = self.press_queue[side] + [(self.tick + self.delay[side], c) for c in seen]
             presses_by_side.append([(max(due, self.tick), c) for due, c in queue if due <= last])
             self.press_queue[side] = [(due, c) for due, c in queue if due > last]
+        for side, p in enumerate((me, foe)):
+            presses_by_side[side] += [
+                (min(max(when, self.tick), last), -cost)
+                for when, who, _, cost in refunds or ()
+                if who == p.team
+            ]
         walking = self._income_interval(state, team) if self.income is not None else None
         self.advance(
             state.tick,
@@ -1033,7 +1049,8 @@ class MatchMemory:
     ) -> None:
         """Move to ``tick`` through the plays made since the last tick, each ``(tick, card)``,
         and the ability presses, each ``(tick, elixir)``: a press is paid from the bar like a
-        play and is no play (see ``MatchMemory``).
+        play and is no play (see ``MatchMemory``). A press given back is a negative one: its
+        elixir credited on its tick, capped where the bar is (``observe``'s ``refunds``).
 
         THE ONE PLACE A PLAY CHANGES THIS MEMORY. ``observe`` reads plays off hand slots
         and dates them all at the previous observation; a caller holding a timed log of
@@ -2377,6 +2394,7 @@ class ObsBuilder(ABC):
         """Called at the start of every episode: both seats forget the last one."""
         self.presses = None
         self.runs = None
+        self.refunds = None
         cycles = tuple(int(c.evo_cycle or 0) for c in self.cards)
         self.enemy_forms = {
             t: EnemyForms(self.num_cards, self.champion_ids, cycles) for t in TEAMS
@@ -2400,6 +2418,12 @@ class ObsBuilder(ABC):
         reports them (``RustEngine.step_commands_run``), for the memories to charge exactly
         the presses that ran; None where the engine does not report them."""
         self.runs = None if runs is None else list(runs)
+
+    def see_refunds(self, refunds: Sequence[tuple[int, int, int, int]] | None) -> None:
+        """The presses the engine gave back in the last step (``RustEngine.step_refunds``):
+        their units died before the effects took place. The memories credit each on its tick;
+        None where the engine does not report them."""
+        self.refunds = None if refunds is None else list(refunds)
 
     def counts_are_exact(self, team: int) -> bool:
         """Whether this seat's counted features are still provably right.
@@ -2645,11 +2669,14 @@ class ObsBuilder(ABC):
         # used outside the env), the rows are all there is.
         presses = getattr(self, "presses", None)
         runs = getattr(self, "runs", None)
+        refunds = getattr(self, "refunds", None)
         given: dict[str, Any] = {}
         if presses is not None:
             given["presses"] = presses
         if runs is not None:
             given["runs"] = runs
+        if refunds is not None:
+            given["refunds"] = refunds
         memory.observe(state, team, **given)
         # The flag goes only when it is ON, and by keyword. With it off this is the exact call
         # it was before D2, so anything that wraps or substitutes build_vector with the old

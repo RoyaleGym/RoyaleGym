@@ -22,6 +22,10 @@ WHAT IT CHECKS
     d. The dated path RoyaleImitate uses (``advance``) charges the presses it is given.
     e. On royalesim 0.1.68's Season 90 table, an evolved Archer Queen killed unpressed beside
        her Rangers, in a real battle: no press is charged.
+    f. A press the engine gives back (its unit dead before the effect) is credited on its tick,
+       capped where the bar is; the env hands the engine's report to its memories, and on an
+       engine that reports it a Hero Musketeer pressed and killed before her turret keeps both
+       counts exact.
 
 SKIPS
     Without royalesim built, or on an engine with no champion or hero button. Not a pass.
@@ -499,3 +503,141 @@ def test_a_heros_button_going_dark_unpressed_is_not_a_press():
             engine.step(cmds, 1)
         assert problems == [], (seed, problems[:6])
     assert dark, "no hero's button went dark unpressed: the case never came"
+
+
+@needs_core
+def test_a_press_given_back_is_credited_on_its_tick_and_capped_where_the_bar_is():
+    """``observe``'s ``refunds``: a press and its refund inside one interval cost nothing, a
+    press alone costs its row's price, and a refund on a full bar fills it and no further."""
+    engine = RustEngine()
+    if "GoldenKnight" not in {c.name for c in engine.cards()}:
+        pytest.skip("SKIPPED, NOT PASSED: this catalogue holds no Golden Knight")
+    gk = next(c.card_id for c in engine.cards() if c.name == "GoldenKnight")
+    battle(engine, "GoldenKnight")
+    start = engine.state()
+    if not start.players[1].abilities:
+        pytest.skip("SKIPPED, NOT PASSED: this engine gives the Golden Knight no button")
+    cost = ability_row(start.players[1].abilities[0]).cost
+    assert cost > 0
+
+    def at(tick: int, elixir: int):
+        red = msgspec.structs.replace(start.players[1], elixir_milli=elixir)
+        return msgspec.structs.replace(start, tick=tick, players=[start.players[0], red])
+
+    t0 = start.tick
+    counted = {}
+    for name, presses, refunds, bar in (
+        ("none", [], None, 3000),
+        ("pressed", [(1, 0)], None, 3000),
+        ("given back", [(1, 0)], [(t0 + 5, 1, gk, cost)], 3000),
+        ("full, given back", [(1, 0)], [(t0 + 5, 1, gk, cost)], 10000),
+        ("full, none", [], None, 10000),
+    ):
+        m = memories(engine)[0]
+        m.observe(at(t0, bar), 0)
+        m.observe(at(t0 + 10, bar), 0, presses, refunds=refunds)
+        counted[name] = m.enemy_elixir_milli()
+    assert counted["none"] - counted["pressed"] == 1000 * cost, counted
+    assert counted["given back"] == counted["none"], counted
+    assert counted["full, given back"] == counted["full, none"] == 10000, counted
+    # Another side's refund credits nothing here.
+    m = memories(engine)[0]
+    m.observe(at(t0, 3000), 0)
+    m.observe(at(t0 + 10, 3000), 0, [(1, 0)], refunds=[(t0 + 5, 0, gk, cost)])
+    assert m.enemy_elixir_milli() == counted["pressed"]
+
+
+class _Refunding(RustEngine):
+    """RustEngine that reports one refund, of ``cost`` to Red, on the step after ``after``."""
+
+    def __init__(self, *args, card: int = -1, cost: int = 0, after: int = 0, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._refund = (card, cost, after)
+        self._given = False
+
+    def step_refunds(self):
+        card, cost, after = self._refund
+        tick = self.state().tick
+        if not self._given and tick > after:
+            self._given = True
+            return [(tick - 1, 1, card, cost)]
+        return []
+
+
+@needs_core
+def test_the_env_hands_its_memories_the_refunds_the_engine_reports():
+    """The env gathers the engine's refunds after every engine step and the builder credits
+    them: a refund reported for Red raises Blue's count of Red's bar by its cost against the
+    same battle with none."""
+    ids = {c.name: c.card_id for c in RustEngine().cards()}
+    deck = [ids["Knight"], *(ids[n] for n in ("Archer", "Giant", "Minions", "Fireball",
+                                                    "Zap", "Cannon", "Musketeer"))]
+    from royalegym import ClashParallelEnv, DefaultStateMutator
+
+    counts, bars = [], []
+    for cost in (0, 3):
+        engine = _Refunding(card=ids["Musketeer"], cost=cost, after=-1)
+        env = ClashParallelEnv(engine, state_mutator=DefaultStateMutator(decks=[deck, deck]))
+        env.reset(seed=1)
+        env.step({"blue": 0, "red": 0})
+        assert engine._given, "the stand-in never reported its refund"
+        assert env.obs_builder.refunds == ([(env.battle_state.tick - 1, 1, ids["Musketeer"], 3)]
+                                           if cost else [(env.battle_state.tick - 1, 1,
+                                                          ids["Musketeer"], 0)])
+        env.step({"blue": 0, "red": 0})
+        assert env.obs_builder.refunds == [], "a refund was handed on twice"
+        counts.append(env.obs_builder.memory[0].enemy_elixir_milli())
+        bars.append(env.battle_state.players[1].elixir_milli)
+    assert bars[0] == bars[1] < 10000 - 3000, bars  # the engine gave nothing back: a stand-in
+    assert counts[1] - counts[0] == 3000, counts
+
+
+@needs_core
+def test_a_hero_killed_before_her_effect_leaves_the_counts_exact_where_the_engine_reports_it():
+    """A Hero Musketeer pressed on tick 265, four ticks before Red's tower kills her, never puts
+    her turret down, and the engine gives her press back on tick 270 (without the credit Red's
+    count read 3000 low from there). On an engine that reports it (``RustEngine.step_refunds``)
+    both memories, fed by the env, stay on the bars."""
+    from royalegym import ClashParallelEnv
+    from royalegym.action import TileActionParser
+
+    engine = RustEngine()
+    if engine.step_refunds() is None:
+        pytest.skip("SKIPPED, NOT PASSED: this royalesim does not report the presses it gives "
+                    "back (Battle.step_refunds)")
+    ids = {c.name: c.card_id for c in engine.cards()}
+    fill = ("Knight", "Archer", "Giant", "Minions", "Fireball", "Zap", "Cannon")
+    deck = [ids["Musketeer"], *(ids[n] for n in fill)]
+    env = ClashParallelEnv(engine, action_parser=TileActionParser(ability_buttons=True),
+                           decision_ms=50)
+    setup = MatchSetup(
+        decks=[deck, deck], shuffle=ShuffleMode.NONE, forms=[[2] + [0] * 7, [0] * 8],
+        elixir_milli=[10000, 10000], start_tick=engine.rules().deploy_lockout_ticks,
+    )
+    obs, _ = env.reset(seed=1, options={"setup": setup})
+    parser = env.action_parser
+    slot = env.battle_state.players[BLUE].hand.index(ids["Musketeer"])
+    obs, *_ = env.step({"blue": parser.encode(slot, 3, 14), "red": 0})
+    given_back = pressed = None
+    for _ in range(400):
+        state = env.battle_state
+        hers = [e for e in state.entities if e.team == BLUE and e.card_id == ids["Musketeer"]]
+        act = 0
+        if pressed is None and state.tick >= 265 and hers:
+            assert obs["blue"]["action_mask"][parser.n_tile_actions], "her button is off"
+            assert hers[0].hp < 100, hers[0].hp  # the battle is deterministic: she is dying
+            act = parser.n_tile_actions
+            pressed = state.tick
+        obs, _, term, trunc, _ = env.step({"blue": act, "red": 0})
+        if env.obs_builder.refunds:
+            given_back = env.battle_state.tick
+        for team in TEAMS:
+            m = env.obs_builder.memory[team]
+            foe = env.battle_state.players[1 - team]
+            assert m.enemy_elixir_milli() == foe.elixir_milli, (team, env.battle_state.tick)
+            assert m.exact, (team, env.battle_state.tick)
+        if term["blue"] or trunc["blue"] or given_back is not None:
+            break
+    assert pressed is not None, "Blue's hero was gone before tick 265"
+    assert given_back is not None, "the engine never gave her press back: the case never came"
+

@@ -1231,6 +1231,19 @@ class RustEngine:
             for tick, team, kind, what, reason in report()
         ]
 
+    def step_refunds(self) -> list[tuple[int, int, int, int]] | None:
+        """Every ability press the engine gave back during the last ``step``, in order, each
+        ``(tick, team, card_id, cost)``: a press whose unit died before its effect took place,
+        its elixir credited on ``tick`` (as far as the bar's maximum allows), dated as
+        ``step_commands_run`` dates a run. None from a core that does not report them."""
+        report = getattr(self._battle, "step_refunds", None)
+        if report is None:
+            return None
+        return [
+            (int(tick), int(team), int(card), int(cost))
+            for tick, team, card, cost in report()
+        ]
+
     def step(self, commands: Sequence[DeployCommand], ticks: int) -> list[DeployResult]:
         if ticks < 0:
             raise ValueError("ticks must be >= 0")
