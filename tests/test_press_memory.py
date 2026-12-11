@@ -651,16 +651,16 @@ def test_the_env_hands_its_memories_the_refunds_the_engine_reports(per_tick: boo
 @needs_core
 def test_a_hero_killed_before_her_effect_leaves_the_counts_exact_where_the_engine_reports_it():
     """A Hero Musketeer pressed on tick 265, four ticks before Red's tower kills her, never puts
-    her turret down, and the engine gives her press back in the step to state 270, reporting
-    it on tick 269 as step_commands_run dates a run (without the credit Red's count read 3000
-    low from there). On an engine that reports it (``RustEngine.step_refunds``) both memories,
-    fed by the env, stay on the bars."""
+    her turret down, and the engine gives her press back in the step to state 270. On an engine
+    that reports it (``RustEngine.step_refunds``), reported on tick 269 as step_commands_run
+    dates a run, both memories, fed by the env, stay on the bars. On one that does not, the
+    count cannot know: Red's count of Blue's bar reads her 3 elixir low from state 270, and both
+    memories turn inexact there, the first wrong observation of the battle. That pins the case
+    (the engine still gives the press back here) until every royalesim reports it."""
     from royalegym import ClashParallelEnv
     from royalegym.action import TileActionParser
 
-    if not hasattr(_core.Battle, "step_refunds"):
-        pytest.skip("SKIPPED, NOT PASSED: this royalesim does not report the presses it gives "
-                    "back (Battle.step_refunds)")
+    reports = hasattr(_core.Battle, "step_refunds")
     engine = RustEngine()
     ids = {c.name: c.card_id for c in engine.cards()}
     fill = ("Knight", "Archer", "Giant", "Minions", "Fireball", "Zap", "Cannon")
@@ -676,6 +676,7 @@ def test_a_hero_killed_before_her_effect_leaves_the_counts_exact_where_the_engin
     slot = env.battle_state.players[BLUE].hand.index(ids["Musketeer"])
     obs, *_ = env.step({"blue": parser.encode(slot, 3, 14), "red": 0})
     given_back = pressed = None
+    wrong: list[tuple[int, int, int, int, bool]] = []
     for _ in range(400):
         state = env.battle_state
         hers = [e for e in state.entities if e.team == BLUE and e.card_id == ids["Musketeer"]]
@@ -692,11 +693,22 @@ def test_a_hero_killed_before_her_effect_leaves_the_counts_exact_where_the_engin
             given_back = env.battle_state.tick
         for team in TEAMS:
             m = env.obs_builder.memory[team]
-            foe = env.battle_state.players[1 - team]
-            assert m.enemy_elixir_milli() == foe.elixir_milli, (team, env.battle_state.tick)
-            assert m.exact, (team, env.battle_state.tick)
+            foe = env.battle_state.players[1 - team].elixir_milli
+            if m.enemy_elixir_milli() != foe or not m.exact:
+                wrong.append((env.battle_state.tick, team, m.enemy_elixir_milli(), foe, m.exact))
         if term["blue"] or trunc["blue"] or given_back is not None:
             break
+        if not reports and env.battle_state.tick >= 280:
+            break
     assert pressed is not None, "Blue's hero was gone before tick 265"
-    assert given_back is not None, "the engine never gave her press back: the case never came"
+    if reports:
+        assert given_back is not None, "the engine never gave her press back: the case never came"
+        assert wrong == [], wrong[:6]
+        return
+    assert env.obs_builder.refunds is None, "an engine without the report handed refunds on"
+    assert wrong, "the counts stayed exact: the engine no longer gives her press back here"
+    first = wrong[0][0]
+    red = [w for w in wrong if w[0] == first and w[1] == RED]
+    assert first == 270, wrong[:4]
+    assert [(foe - counted, exact) for _, _, counted, foe, exact in red] == [(3000, False)], red
 
