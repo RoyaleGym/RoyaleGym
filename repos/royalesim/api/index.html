@@ -3604,10 +3604,12 @@ same client's later tables, <code>"client160402017_20261006"</code> and <code>"c
 <code>calibration_overrides=royalesim.client_arms("17.456")</code> runs the 17.456 client's table (<code>"client172612006"</code>: the
 16.635 table's card ids with the Barbarian King appended) under <code>status.BUFF_PULSE_AMOUNT = "per_pulse"</code>, which its
 per-hit buffs need; that table under another pulse arm raises ValueError at <code>reset</code>.
-<code>calibration_overrides=royalesim.client_arms("17.456-20261207")</code> runs the same client's table with its 2026-12-07
-Season 90 content (<code>"client172612006_20261207"</code>, <code>card_table()</code> <code>"cards-172612006-20261207.2"</code>) the same way: the
-17.456 table's card ids, with any card new to that content appended, under <code>"per_pulse"</code> only. The <code>"client172612006"</code>
-table keeps the content of 2026-12-03. That table alone loads the Evo Archer Queen (<code>forms=</code> 1 on the Archer Queen), and
+<code>calibration_overrides=royalesim.client_arms("17.456-20261207")</code> runs the same client's table in Season 90 (from the
+2026-12-07 switch; <code>"client172612006_20261207"</code>, <code>card_table()</code> <code>"cards-172612006-20261207.3"</code>) the same way: the
+17.456 table's card ids, with any card new to that content appended, under <code>"per_pulse"</code> only. Both 17.456 tables carry
+the client's 2026-12-10 content (17.456.261210); the Season 90 table adds what the season releases.
+<code>client_arms("17.456")</code> and <code>client_arms("17.456.&lt;n&gt;")</code> select the newest 17.456 content's table
+(<code>"cards-172612006.5"</code>). The Season 90 table alone loads the Evo Archer Queen (<code>forms=</code> 1 on the Archer Queen), and
 on it a deck with an evolved champion holds at most one more evolution, hero or champion: <code>reset</code> refuses a second with
 ValueError naming <code>EVO_CHAMPION_SLOT_TRANSFORM_ENABLED</code>.</p>
 <p><strong>Overrides are JSON.</strong> Each value in <code>calibration_overrides</code> is JSON text: pass <code>json.dumps("none")</code>, which is

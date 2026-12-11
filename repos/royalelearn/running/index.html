@@ -3729,7 +3729,7 @@ them as a result.</p>
 catches most first-run failures without spawning a worker or allocating a buffer
 (<code>royalelearn/cli.py</code>, <code>_doctor</code>). Run it first. It is free.</p>
 <p><code>train</code> takes <code>--config</code> (required), and optionally <code>--run-name</code>, <code>--until-timesteps</code>,
-<code>--inline</code> (one process, no worker farm, useful for debugging), <code>--device cuda|cpu</code> and
+<code>--inline</code> (one process, no worker farm, useful for debugging), <code>--device cuda|cpu|mps</code> and
 <code>--allow-dirty</code> (below) (<code>cli.py</code>, <code>build_parser</code>). Everything a run writes lands in
 <code>runs/&lt;run_name&gt;-&lt;run_id&gt;/</code> (<code>coordinator.py</code>, <code>run_directory</code>).</p>
 <p><strong>What happens before any battle is played.</strong> <code>LearningCoordinator.__enter__</code>

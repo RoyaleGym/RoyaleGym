@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0170-unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.70 (unreleased)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0169-unreleased" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4085,6 +4096,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0170-unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.70 (unreleased)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0169-unreleased" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4882,6 +4904,59 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0170-unreleased">0.1.70 (unreleased)<a class="headerlink" href="#0170-unreleased" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Both 17.456 card tables carry the client's 2026-12-10 content update (17.456.261210) and move to
+  <code>"cards-172612006.5"</code> (<code>client_arms("17.456")</code>) and <code>"cards-172612006-20261207.3"</code> (the Season 90 table,
+  <code>client_arms("17.456-20261207")</code>), so a save made on either by 0.1.69 is refused: its card data changed.
+  <code>Battle.card_table()</code> and <code>Battle.card_table_fnv1a64()</code> name the new tables; their flight files move to
+  <code>flight-172612006.3</code> and <code>flight-172612006-20261207.3</code> (names only, no column moved). The update's numbers ride in
+  the existing columns (the P.E.K.K.A.'s hitpoints, damage and sight, the Bowler's speed, the Skeleton King's, the
+  Little Prince's and the Golden Knight's damage, and others), and the Season 90 table differs from the 17.456 one
+  exactly where it did. The 16.635 default table does not move.</li>
+<li>New keys in the 17.456 tables' blocks, each written only where the 2026-12-10 rows carry it:</li>
+<li>the Barbarian King's <code>arc_pull</code> block carries <code>special_stun</code>, the stuns his pull's filters give Sparky and the
+    Evo Inferno Dragon (the rows <code>if_data</code>, both stuns, their times and their tags), which the engine runs: those two
+    units are held by a buff that is no stun (no HitSpeedMultiplier, NO_ATTACK among its tags), every other unit is
+    stunned as before;</li>
+<li>each Evo Cannon barrage bomb carries <code>drop_ms</code>, <code>flight_area</code> and <code>flight_life_ms</code>, the flight area its shot now
+    drops through; its <code>life_ms</code> is its area's longer life (2050, 1850 or 1950 ms). The engine runs the drop: the shot
+    starts <code>drop_ms</code> (750) into the area's life and falls over the flight area's <code>flight_life_ms</code>, so a bomb lands 44,
+    40 or 42 ticks after the cannon's first frame (29, 25 or 27 on the 16.635 table). A bomb whose drop and flight do
+    not end with its area refuses the Evo Cannon;</li>
+<li>the Evo Battle Ram's <code>evo_ram</code> block carries <code>follow_up</code> (<code>damage_special</code> 112), which the engine runs: the ram's
+    first hit, charged or not, moves it to its second attack entry for good, so only its first charged hit deals its
+    DamageSpecial (224, 573 at level 11) and every charged hit after its first hit deals 112 (286 at level 11),
+    level-scaled as DamageSpecial is. A table whose follow-up is 0 or none refuses the Evo Battle Ram;</li>
+<li>the Hero Ice Wizard's cube carries <code>lifetime_ms</code> (3450), its row's LifeTime, beside its kill timer <code>life_ms</code>
+    (4500), and its freeze's <code>after</code> is null (the freeze leaves no slow). The engine runs both clocks: the cube
+    (32 hitpoints, 81 at level 11) is killed 4500 ms after its creation and drains over 3450 ms from the end of
+    its deploy, so it is gone 90 ticks after its creation (100 before), and the units it froze walk on unslowed.</li>
+<li>A save made by 0.1.69 on the 16.635 default table, the 16.402 one (<code>client160402017</code>) or the 15.535.29 one still
+  loads: the card data a save is checked against does not move on any of them.</li>
+<li>A battle recorded on the client's 17.456.261209 content (before 2026-12-10) was played on numbers neither 17.456
+  table carries now: replay it on RoyaleSim 0.1.69. <code>tools/make_replay_fixture.py</code> makes a fixture on either 17.456
+  table only from a capture stamped 17.456.261210, and refuses an older one with that reason.</li>
+<li>On both 17.456 tables <code>buff_kinds_json()</code> names the slow entry the Hero Ice Wizard's after-slow shared without
+  <code>IceWizardHero_SlowBuff</code>, which nothing lands now, and gains <code>BarbarianKing_Stun_special_no_reset</code>, the Barbarian
+  King's hold of Sparky and the Evo Inferno Dragon (73 entries, from 72); an entity row's <code>buffs</code> may name it.
+  <code>catalogue_json()</code> gives the P.E.K.K.A. and the Ram Rider their new level-11 hitpoints (3891 and 1861).
+  <code>unit_types_json()</code> does not move, and neither list moves on the 16.635 and 15.535.29 tables.</li>
+<li>Four new ledger keys, each with one arm (its rival listed, and an override to it refused):</li>
+<li><code>status.NO_ATTACK_BUFF</code> (<code>client17456_swing_cleared_load_runs</code>; rival <code>not_read</code>): what a buff whose row sets
+    NO_ATTACK does. No row of the 16.635 or 15.535.29 tables sets it, so neither plays otherwise;</li>
+<li><code>spawner.ICE_CUBE_TWO_CLOCKS</code> (<code>client17456_kill_from_creation_drain_from_deploy_end</code>; rival
+    <code>one_clock_row_lifetime</code>): the Hero Ice Wizard's cube is killed on its interval's clock from its creation and
+    drains over its row's LifeTime from its deploy's end. The older tables give the two one number, so they play
+    alike under either;</li>
+<li><code>spells.BARRAGE_DROP_LAG</code> (<code>none</code>; rival <code>one_update</code>): an Evo Cannon bomb that drops its shot through a flight
+    area lands the drop's whole ticks after its area's start would have dropped it, with no update more for the
+    flight area's own start. No bomb of the 16.635 or 15.535.29 tables drops through a flight area, so neither plays
+    otherwise;</li>
+<li><code>charge.RAM_FOLLOW_UP_MOMENT</code> (<code>client17456_first_landed_hit</code>; rival <code>first_swing_start</code>): the Evo Battle Ram's
+    first landed hit moves it to its follow-up entry once that hit is dealt, so its first charged hit deals its
+    DamageSpecial. No ram of the 16.635 or 15.535.29 tables carries a follow-up, so neither plays otherwise.</li>
+</ul>
 <h2 id="0169-unreleased">0.1.69 (unreleased)<a class="headerlink" href="#0169-unreleased" title="Permanent link">&para;</a></h2>
 <ul>
 <li>One new setting, <code>economy.PRODUCTION_SPAWN_SPEED</code> (default <code>"buffed"</code>, also <code>"tick_ms"</code>): whether an elixir

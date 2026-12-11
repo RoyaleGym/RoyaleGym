@@ -10016,7 +10016,7 @@ therefore recorded in the checkpoint and in the ladder's <code>context</code> li
 <td>measure and print, for <strong>this</strong> machine: the number of iterations timed, env milliseconds per game-step, codec microseconds per row, boundary megabytes per second, inference milliseconds per round, update timesteps per second, the rollout/update capacity ratio, peak VRAM, and the last iteration's <code>ratio_max_abs_dev</code> (its first minibatch) beside the configured <code>ratio_atol</code>; under <code>run_exact</code>, also <code>checked_iteration</code>, whether the last timed iteration is one the harness checks, and <code>filled_iteration</code>, whether it filled fresh memory: a checked one or the process's first (section 5.1). It PRINTS that block; nothing writes <code>docs/throughput.md</code>, which is a page kept by hand, and a command that overwrote it would lose the prose around the numbers. <code>--iterations</code> caps the loop (default 3) and <code>--seconds</code> is a lower bound checked between iterations, never inside one</td>
 </tr>
 <tr>
-<td><code>train --config F [--run-name N] [--until-timesteps T] [--inline] [--device cuda\|cpu]</code></td>
+<td><code>train --config F [--run-name N] [--until-timesteps T] [--inline] [--device cuda\|cpu\|mps]</code></td>
 <td>a new run</td>
 </tr>
 <tr>

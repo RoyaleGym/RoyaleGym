@@ -4749,12 +4749,26 @@ elixir when it dies and half of one for each golemite and blob; the Elixir Colle
 pumps elixir for its owner and pays it when it dies. A player can count those (the rules
 are public and the deaths are on the board), and <code>SpatialObsBuilder(elixir_income=True)</code>
 does: each producer is followed from the states as the engine runs it (its timer starts when
-its deploy ends, a stun holds it, a payout due at the cap waits for the first tick below it),
-and each death is paid when the unit is gone (<code>MatchMemory.count_income</code>; it needs an engine
-that says what each unit pays, <code>RustEngine.unit_mana</code>, royalesim 0.1.43 on). Two things the states cannot date: a
-stun that starts between two observations is taken to start at the earlier one, and a death
-is paid at the observation that shows it. Off, which is the default, the count takes in none
-of it. That gap is held by
+its deploy ends, a stun holds it, a payout due at the cap waits for the first tick below it,
+and from royalesim 0.1.69 a Rage speeds it and a slow or a Freeze slows or holds it, by each
+buff's SpawnSpeedMultiplier, <code>RustEngine.buff_spawn_speeds</code>), and each death is paid when the
+unit is gone (<code>MatchMemory.count_income</code>; it needs an engine that says what each unit pays,
+<code>RustEngine.unit_mana</code>, royalesim 0.1.43 on). A buff whose column the card table does not give
+turns <code>exact</code> False. What lands between two observations is dated only so far. A buff is dated
+from its ms left and the time the card table hangs it for (<code>RustEngine.buff_times</code>) where just
+one such time puts its landing inside the interval and every record giving it hangs it once: an
+Ice Wizard's shot (2500 ms) and a Snowball (3000) are dated exactly at any cadence up to 10
+ticks on the 15.535, 16.635 and 17.456 tables. Anything else is taken to land just after the
+earlier observation: a stun, a Rage (its area hangs it again every 300 ms, so the ms left dates
+only the last hit), a buff that two times fit. That is exact for every tick observed and for a
+Zap or a Freeze cast at an observation, and at the env's 10 for a Rage spell cast at an
+observation, but anything landing later in the interval is dated early. Of two of one buff in
+one interval only the later shows, and it is dated alone, so the earlier acts late. A stun or a
+buff that lands and runs out between two observations (a Zap's 10-tick stun under a longer
+cadence) is not seen at all. A Collector whose deploy ends between two observations (20 ticks or more apart) is
+started at the later one, and a death is paid at the observation that shows it. Each can move a
+payout off the engine's tick, and then <code>exact</code> goes False. Off, which is the default, the count
+takes in none of it. That gap is held by
 <code>tests/test_enemy_queue.py::test_the_memory_counts_an_elixir_golem_death</code> (a strict xfail
 while the default does not count it). The builder then resyncs the own bar from the observed value so it
 stops drifting. It leaves the enemy count alone, because the only way to repair it

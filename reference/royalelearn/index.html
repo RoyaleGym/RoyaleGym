@@ -11398,7 +11398,9 @@ alone does not say which commit.</p>
 <p>The device is in the identity because a different GPU is a different set of kernels, and
 run-exactness is promised within a device class rather than across all of them. An AMD card
 on torch's ROCm build is named by its architecture, the part of <code>gcnArchName</code> before any
-feature flags; on ZLUDA, which reports a made-up NVIDIA capability, it is marked as such.</p>
+feature flags; on ZLUDA, which reports a made-up NVIDIA capability, it is marked as such.
+Apple's GPU is <code>"mps:&lt;machine&gt;"</code>, so a run started on a Mac's CPU is not carried on on its
+GPU, or the other way round.</p>
 
 
     </div>

@@ -3629,7 +3629,7 @@ it on 2026-09-25, and the ruling is kept in that entry's <code>supersedes</code>
 equally well checked.</p>
 <p>A re-read on 2026-09-22 went through 24 entries against the corpus, of the 148 the ledger held
 that day. The ledger has grown since. Counted against it today, the re-read
-went through 24 of the 763 entries. It moved no status and no value. What it turned up was in
+went through 24 of the 767 entries. It moved no status and no value. What it turned up was in
 the evidence the statuses rest on: 42 places where a cited number, recording name or piece of
 arithmetic does not hold. Take that as a reason to re-derive, not as 42 established defects.
 Only a handful of the 42 have since been recomputed by hand, and one of those did not survive
@@ -3640,17 +3640,17 @@ where the entry said 31000. It has been rewritten. What is true of that key now:
 pinned by 34 members over 17 clean groups, the two seats' back-edge bounds are a full row apart
 rather than half a row, side 1's river bound is one native unit looser than the rotation rather
 than tighter, and side 0's range is pinned by nothing at all, which the entry now says.</p>
-<p>739 entries have not been re-read. So, concretely (every count on this page comes from
+<p>743 entries have not been re-read. So, concretely (every count on this page comes from
 <code>python tools/ledger_census.py</code>, and <code>tests/test_ledger_census.py</code> fails when the page and the
 ledger disagree, because these figures went stale twice in one afternoon before that gate existed):</p>
 <ul>
 <li><strong>The status on a key is worth trusting.</strong> No status moved in the re-read.</li>
 <li><strong>The shape of an entry is worth trusting where a judgement was made, but it is not
-  universal, so check rather than assume.</strong> All 763 carry a status. That 763 counts TOP-LEVEL
+  universal, so check rather than assume.</strong> All 767 carry a status. That 767 counts TOP-LEVEL
   entries; one further entry, <code>pathfinding.PATHFINDING_COSTS.application</code>, is nested inside
-  another and carries its own <code>measured</code> status, so counting every status in the file gives 764
-  and 630 measured. The tools agree on 763 by convention, and the convention undercounts by one. 704 name the rivals the
-  value was chosen against and 510 state what would move it, and 489 do both. The gap is mostly
+  another and carries its own <code>measured</code> status, so counting every status in the file gives 768
+  and 630 measured. The tools agree on 767 by convention, and the convention undercounts by one. 708 name the rivals the
+  value was chosen against and 514 state what would move it, and 493 do both. The gap is mostly
   the 30 <code>datamined</code> keys, where the number was read out of a shipped table and no choice was
   made, so a candidate list would be a category error; those carry a vintage and an engine
   contract instead, which is the right shape for them. But the gap is not only those. 26 of
@@ -3730,7 +3730,7 @@ arm.</p>
 engine runs on a placeholder for these, so the behaviour it produces is not evidence about the
 real game. Each row names what a recording would have to show. The ledger is the authority; this
 table is a reading guide over it, and a key's own <code>status</code> and <code>promotion_rules</code> win where the two
-disagree. Of the 763 top-level keys with a status, 629 are <code>measured</code>; one more entry, nested inside another, is measured too (764 in all).</p>
+disagree. Of the 767 top-level keys with a status, 629 are <code>measured</code>; one more entry, nested inside another, is measured too (768 in all).</p>
 <table>
 <thead>
 <tr>
@@ -3856,16 +3856,34 @@ disagree. Of the 763 top-level keys with a status, 629 are <code>measured</code>
 <td>a melee hit on a Ronin within its first 20 ticks, while it deploys</td>
 </tr>
 <tr>
-<td>The Barbarian King's eight keys (client 17.456): <code>combat.ARC_PULL_TRIGGER</code>, <code>status.ARC_PULL_CLOCK</code>, <code>status.ARC_PULL_PATH</code>, <code>status.ARC_PULL_LANDING</code>, <code>status.ARC_PULL_BUILDINGS</code>, <code>targeting.ARC_PULL_FLIGHT_TARGETABILITY</code>, <code>spells.OFFSET_ONE_HIT_AREA</code>, <code>actions.RAGE_QUEST_COUNT</code></td>
-<td>the readings the 17.456 rows and the measured champions argue for; each is one arm, its rivals listed</td>
+<td>The Barbarian King's nine keys (client 17.456): <code>combat.ARC_PULL_TRIGGER</code>, <code>status.ARC_PULL_CLOCK</code>, <code>status.ARC_PULL_PATH</code>, <code>status.ARC_PULL_LANDING</code>, <code>status.ARC_PULL_BUILDINGS</code>, <code>targeting.ARC_PULL_FLIGHT_TARGETABILITY</code>, <code>spells.OFFSET_ONE_HIT_AREA</code>, <code>actions.RAGE_QUEST_COUNT</code>, and from the 17.456.261210 content <code>status.NO_ATTACK_BUFF</code></td>
+<td>the readings the 17.456 rows and the measured champions argue for; each is one arm, its rivals listed. <code>NO_ATTACK_BUFF</code> is <code>client17456_swing_cleared_load_runs</code>: the special stun his pull gives Sparky and the Evo Inferno Dragon (no HitSpeedMultiplier, NO_ATTACK among its tags) is no stun, so they keep their load and their count, and their swing is dropped each tick while it lasts, their target kept and their load timer running, as a reference engine reads the tag</td>
 <td>hypothesis, LOW</td>
-<td>a 17.456 capture of a press and of a rage quest; each key's <code>promotion_rules</code> names the frame</td>
+<td>a 17.456 capture of a press and of a rage quest, and of a pull taking a Sparky or an Evo Inferno Dragon; each key's <code>promotion_rules</code> names the frame</td>
 </tr>
 <tr>
 <td>The Evo Archer Queen's five keys (the 17.456 client's Season 90 table alone): <code>combat.SQUAD_CLOAK_TRIGGER</code>, <code>formation.MEMBER_DELAY_LIST</code>, <code>status.SQUAD_MEMBER_CAST</code>, <code>targeting.CLOAK_AREA_DAMAGE</code>, <code>match.EVO_CHAMPION_SLOT</code></td>
 <td><code>early_trigger</code> (her group on P + 0, the three cloaks on P + 4), <code>deploy_stagger</code> (her Rangers leave their deploys 100 and 200 ms after her), <code>press_path</code> (each Ranger's button a free press, its cloak 4 ticks after its own cast's first frame), <code>lands</code> (the rows argue for <code>row_flag</code>; kept as the engine's one rule for every buff-invisible carrier), <code>one_more_special</code> (beside an evolved champion one more evolution, hero or champion); each is one arm, its rivals listed</td>
 <td>hypothesis, LOW</td>
 <td>a capture of the Season 90 content's Evo Archer Queen played and pressed, an area on a cloaked Ranger, and the client's deck builder; each key's <code>promotion_rules</code> names the frame</td>
+</tr>
+<tr>
+<td><code>spawner.ICE_CUBE_TWO_CLOCKS</code> (the 17.456.261210 content on)</td>
+<td><code>client17456_kill_from_creation_drain_from_deploy_end</code>: the Hero Ice Wizard's cube is killed 4500 ms after its creation (its interval's ActionKill) and drains its 32 hitpoints over its row's 3450 ms LifeTime from the end of its deploy; both take it 90 ticks after its creation on the engine's clock, and its freeze leaves no slow. Its rival <code>one_clock_row_lifetime</code> (the kill on the LifeTime too) is listed</td>
+<td>hypothesis, LOW</td>
+<td>a 17.456.261210 capture of a cube left alone: its hitpoints on each tick and the tick it is gone, and its victims' first steps</td>
+</tr>
+<tr>
+<td><code>spells.BARRAGE_DROP_LAG</code> (the 17.456.261210 content on)</td>
+<td><code>none</code>: an Evo Cannon bomb whose area now drops its shot 750 ms into its life through a flight area of its own (1300, 1100 or 1200 ms) lands the drop's 15 ticks plus the flight's whole ticks plus 3 after the cannon's first frame, 44, 40 and 42 ticks for its 2050, 1850 and 1950 ms areas, 15 later than before, as the reference engine's action scheduler runs the drop. Its rival <code>one_update</code> (the flight area's start one update later) is listed</td>
+<td>hypothesis, LOW</td>
+<td>a 17.456.261210 capture of an Evo Cannon's barrage: the cannon's first frame and the tick each bomb's damage lands</td>
+</tr>
+<tr>
+<td><code>charge.RAM_FOLLOW_UP_MOMENT</code> (the 17.456.261210 content on)</td>
+<td><code>client17456_first_landed_hit</code>: the Evo Battle Ram's first landed hit, charged or not, moves it to its second attack entry once that hit is dealt, and nothing moves it back, so its first charged hit deals its DamageSpecial (224, 573 at level 11) and every charged hit after its first hit the entry's DamageSpecialOverride (112, 286 at level 11), as its rows read. Its rival <code>first_swing_start</code> (the entry moved as the first swing starts, so even the first charged hit deals 112) is listed</td>
+<td>hypothesis, LOW</td>
+<td>a 17.456.261210 capture of an Evo Battle Ram bumping a crown tower twice or more: the tower's hitpoints on each bump</td>
 </tr>
 </tbody>
 </table>

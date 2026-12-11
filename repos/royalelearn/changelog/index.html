@@ -2899,6 +2899,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0528" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.28
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0527" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3700,6 +3711,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0528" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.28
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0527" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4110,6 +4132,31 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0528">0.5.28<a class="headerlink" href="#0528" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Training on Apple's GPU (MPS), with <code>Learner(device="mps")</code> or <code>--device mps</code>. A copy from
+  the host to the device is asynchronous only on CUDA, where the staging ring's events fence it;
+  on MPS an asynchronous copy was still reading its staging when the next fill rewrote it. The
+  float64 sums MPS cannot hold are taken on the host, on MPS only. An MPS run is a device class
+  of its own in the run identity, so a run is not carried on between a Mac's CPU and its GPU.
+  Contributed by IchNukeDichWeg (#1).</li>
+<li><code>rollout.learner_gpus</code>: a helper rank leaves Ctrl-C to rank 0, as a rollout worker does. A
+  terminal's Ctrl-C reaches every process in the group, so one pressed during a run on several
+  GPUs killed the helpers, the update failed, and the run stopped without the checkpoint rank 0
+  was about to write.</li>
+<li>A gate's evaluation workers leave Ctrl-C to the parent, as the rollout workers already did. A
+  terminal's Ctrl-C reaches every process in the group, so one pressed during a gate killed the
+  workers, the gate failed, and the run stopped without the checkpoint the parent's handler was
+  about to write. On Linux and macOS the workers are also started with it ignored, which covers
+  the seconds a new worker spends importing. Contributed by IchNukeDichWeg (#2).</li>
+<li><code>Learner(workers=..., eval_workers=...)</code>. <code>workers</code> above 1 steps the same <code>n_envs</code> battles in
+  that many worker processes, two shards each, while the Learner's process infers on its device;
+  1, the default, is the one-process run it always was, config hash unchanged. Above 1 the
+  workers rebuild <code>build_env</code> in new processes, so it has to be importable there: a script run
+  with python, not a notebook cell. <code>eval_workers</code> sets <code>rollout.eval_workers</code> for the gate.
+  The start-up line counts every battle, and a run refused because <code>n_envs</code> or <code>workers</code>
+  changed says so. Contributed by IchNukeDichWeg (#3).</li>
+</ul>
 <h2 id="0527">0.5.27<a class="headerlink" href="#0527" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>time/update_gather</code>: the update's seconds building each minibatch from the rectangle (the

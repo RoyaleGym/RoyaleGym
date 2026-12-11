@@ -4612,7 +4612,10 @@ shows how.</p>
   0.1.63 or older loads on 0.1.64 or newer. royalesim 0.1.67 changed the card data on every
   table (splash shots), so nothing saved on 0.1.66 or older loads on 0.1.67 or newer, and
   royalesim 0.1.69 changed it on every table again, so nothing saved on 0.1.68 or older loads on
-  0.1.69 or newer. A battle saved with <code>save_state()</code> is refused the same way.</li>
+  0.1.69 or newer. royalesim 0.1.70 brought the game's December balance changes to the 17.456
+  tables (<code>client="17.456"</code> and <code>"17.456-20261207"</code>), so a save on those made on 0.1.69 or older
+  doesn't load on 0.1.70; saves on the other tables still do. A battle saved with <code>save_state()</code>
+  is refused the same way.</li>
 <li><strong>The second</strong> means the bank was saved by royalegym 0.1.27 or older, under other engine
   settings. Such a bank loads only under the settings it was saved under, and most royalesim
   releases change some, so save it again after you upgrade.</li>
