@@ -2225,6 +2225,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0169-unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.69 (unreleased)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0168-2026-12-07" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4074,6 +4085,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0169-unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.69 (unreleased)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0168-2026-12-07" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4860,6 +4882,122 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
+<h2 id="0169-unreleased">0.1.69 (unreleased)<a class="headerlink" href="#0169-unreleased" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One new setting, <code>economy.PRODUCTION_SPAWN_SPEED</code> (default <code>"buffed"</code>, also <code>"tick_ms"</code>): whether an elixir
+  producer's payout timer runs at its composed SpawnSpeed, as a periodic spawner's clock does, so a Rage on an Elixir
+  Collector pulls its next payout earlier and an Ice Wizard's slow pushes it later. <code>"tick_ms"</code> is the engine as it
+  ran, with the timer stepping a fixed tick whatever the producer carried. No save, table or pin moves: the key is a
+  calibration arm, and a battle saved before it runs the old arm.</li>
+<li>One new setting, <code>combat.WARP_PICK_FILTER</code> (default <code>"client16635_buildings_and_shield"</code>, also <code>"troops_max_hp"</code>):
+  what a Hero Mega Minion's mark may take and how it ranks it. The Hero Mega Minion's warp block in the 16.635, 17.456
+  and Season 90 tables carries <code>pick_ignore_buildings</code> (false) and <code>pick_counts_shield</code> (true), as its target filter and
+  order read, and on those tables the mark may now be an enemy building (never a crown tower), ranked by its maximum
+  hitpoints plus its shield. A Tesla may be the mark while it goes under and is none once fully under, and a formation
+  member still waiting out its deploy stagger is none. So the hero's button row in <code>state_json</code> (<code>abilities</code>) can read
+  available with only an enemy building standing, and a warp can end on a building and name it as the hero's target.
+  <code>"troops_max_hp"</code> is the engine as it ran: enemy troops alone, by maximum hitpoints. The 15.535 and 16.402 tables
+  carry neither key and run that rule under either arm. <code>Battle.card_table_fnv1a64()</code> moves with the three tables; the
+  version stems stay <code>"cards-160635007-20261103.3"</code>, <code>"cards-172612006.4"</code> and <code>"cards-172612006-20261207.2"</code>. A battle
+  saved before the key loads on the old arm.</li>
+<li><code>royalesim.client_arms("17.456")</code> and <code>client_arms("17.456-20261207")</code> return two more keys, the arms measured on
+  that client's battles: <code>combat.LOST_TARGET_SHOT = "client172612006_kept_point"</code> (new) and
+  <code>combat.STRAIGHT_SHOT_RANGE_END = "client172612006_spark_aim_tested"</code> (new). A battle built with either runs them, so
+  a Firecracker plays differently there; what each does is in the release notes. Both keys ship their old values, so
+  the default 16.635 battle (<code>client_arms("16.635")</code> is still <code>{}</code>) does not move, and an override naming either old
+  arm on a 17.456 table runs it as 0.1.68 did.</li>
+<li>A battle saved while a ramped Little Prince walks now resumes exactly as the battle that was not saved. The loaded
+  battle missed one tick of his grace running down, so it could keep his faster attack where the other had lost it.
+  His walk is now part of the save and of <code>state_hash</code>.</li>
+<li>A save made by 0.1.68 is refused on every card table: each pulsing area the engine loads now carries the
+  <code>HitSpeedOffset</code> its own row names, so the card data a save is checked against changed. What that value does is in
+  the release notes: the Warm Spell's first WarmUp now lands ten ticks after its area instead of on it, and the Evo
+  Giant's rage areas apply on their first update.</li>
+<li>The 16.635 and 17.456 card tables move to <code>"cards-160635007-20261103.3"</code> and <code>"cards-172612006.4"</code>, so a save made
+  on either by 0.1.68 is refused: its card data changed. The Evo P.E.K.K.A.'s kill-heal block now carries the level it
+  sizes a victim at as the client's <code>HitpointsLevelIndex</code> names it (unified level 11, not 10), and says whether the
+  victim's shield is added to its size (it is, on both tables). The Evo Hunter's net block now carries the
+  <code>TransitionDuration</code> of the air-to-ground action its hit runs (<code>ground_transition_ms</code>, 200 ms, beside the 3000 ms it
+  already carried), and the guard on that hit, <code>hit_unless</code>, which the block already carried, is now read.
+  <code>Battle.card_table()</code> and <code>Battle.card_table_fnv1a64()</code> name the new tables.</li>
+<li>The Season 90 table (<code>client_arms("17.456-20261207")</code>, new in 0.1.68) moves to <code>"cards-172612006-20261207.2"</code>, so a
+  save made on it by 0.1.68 is refused: its card data changed. 0.1.68 made it with that release's extractor; it is now
+  made with this one's, so it carries every row this release adds to the 17.456 table (the Evo P.E.K.K.A.'s kill-heal
+  level and the Evo Hunter's net above, the death spawn's second row, the hero blocks, <code>no_deflect</code> and the readers'
+  rows below), and no other change: its rows differ from the 0.1.68 file exactly where the 17.456 table's differ from
+  0.1.67's. Every item below that names the 17.456 table holds on it too, and <code>Battle.card_table_fnv1a64()</code> moves with
+  it. Its Evo Archer Queen and its deck rule are as in 0.1.68.</li>
+<li>A battle saved while a Goblin Rocket Silo waits for its changes, or while the Super Elite Archer's charm holds a crown
+  tower, loads again. <code>Battle.load</code> refused the first as an inconsistent snapshot and the second as a board entity
+  outside the catalogue.</li>
+<li>A unit charmed to the other side (the Super Elite Archer's charm) keeps its <code>uid</code> in <code>state_json</code>, <code>progress_json</code>
+  and the <code>*_states</code> readers, and a charmed crown tower keeps its <code>tower_slot</code>. Only its <code>team</code> column names the side
+  it fights for while the charm holds. Before, the charm changed its uid, which could equal another live entity's, and
+  a charmed crown tower read <code>tower_slot</code> -1. A shot's <code>firer_uid</code> follows the same rule. While the charm holds, the
+  charmed tower's row and the other side's own tower in that slot read the same <code>team</code> and <code>tower_slot</code>, so key crown
+  towers by <code>uid</code>, or read tower hit points from the player rows' <code>tower_hp</code>, which keep each tower with its own side.</li>
+<li>The 16.635 and 17.456 card tables' <code>death_spawn</code> block carries a second row, <code>character2</code> and <code>count2</code>, where the
+  client's row names one (the Goblin Party Hut's GoblinBrawler), and <code>Battle.card_table_fnv1a64()</code> moves with it. The
+  version stems stay <code>"cards-160635007-20261103.3"</code> and <code>"cards-172612006.4"</code>.</li>
+<li>The 16.635 and 17.456 card tables' hero blocks carry more of their rows. The Hero Giant's slap block carries its
+  landing blow's reach, <code>landing_ignore_buildings</code> and <code>landing_no_effect_to_crown_towers</code> (both false), in place of
+  <code>landing_filter</code>. The Hero Mega Minion's warp block carries <code>died_cooldown_ms</code> and <code>remark_delay_ms</code> (1000 each). On
+  those tables the hero's button row in <code>state_json</code> (<code>abilities</code>) now reads not ready, and a press is refused as
+  <code>AbilityNotReady</code>, for the 20 ticks after its held mark's enemy dies before the press. The Hero Barbarian Barrel's
+  button carries its <code>refund_window_ms</code> (400). A hero button whose row leaves <code>IsChampion</code> out now reads <code>is_champion</code>
+  true, as the client reads such a row: the Hero Berserker's, Wizard's, Mini P.E.K.K.A.'s and Mega Minion's.
+  <code>Battle.card_table_fnv1a64()</code> moves with them; the version stems stay as above. A Hero Mega Minion's held mark is now
+  part of <code>state_hash</code> before its press too (it was saved, but hashed only beside other warp state), so such a battle's
+  hash moves.</li>
+<li>The Mirror now reads its table's <code>MIRROR_CAP_TO_MAX_LEVEL</code> (false in every shipped table): its copy is no longer held
+  to the levels a card is played at, so a level-17 deck's Mirror is priced in <code>hand_costs</code> where it read -1, and its
+  play puts the copy down at 18. A card table whose <code>globals</code> say true, or leave the row out, loads without its Mirror.
+  The flag is part of the card data a save is checked against (0.1.68 saves are refused already, above). The
+  calibration key <code>match.MIRROR_LEVEL_BEYOND_MAX</code> ships the new reading, <code>ladder_tail</code>; the old one, <code>refuse_play</code>,
+  is still a candidate, so <code>calibration_overrides={"match.MIRROR_LEVEL_BEYOND_MAX": "\"refuse_play\""}</code> runs the
+  Mirror as it ran before this change.</li>
+<li>The 16.635 and 17.456 card tables' projectile records carry <code>no_deflect</code> (true) where the client's row says
+  <code>NoDeflect</code> (the Electro Dragon's, the Electro Spirit's, the Fire, Ice and Heal Spirits', the Wall Breakers', the
+  Princess's decoration and a few spell rows), and <code>Battle.card_table_fnv1a64()</code> moves with it; the version stems stay
+  <code>"cards-160635007-20261103.3"</code> and <code>"cards-172612006.4"</code>. A table whose projectile row names a deflect flag the
+  extractor does not know stops the build. The flag is part of the card data a save is checked against (0.1.68 saves
+  are refused already, above).</li>
+<li><code>Battle.progress_json()</code> names more of what is under way after the client's rows:</li>
+<li>A shot's <code>row</code> is the row it was made from: the attack sequence entry its firer fired it from, on the entry's
+    <code>CustomFirstProjectile</code> where it flies on that. The Princess's real arrow reads <code>PrincessProjectile</code>, not her
+    decoration; the Evo Princess's two arrows, the Evo Musketeer's snipe, the Evo Archer's far shot, the Hero
+    Bowler's own shot and siege shells and the Evo Elite Barbarian's spear read their own rows; an Evo Electro
+    Dragon's hops read his chain's rows by hop; the Firecracker's sparks read their spark row, where they read null.
+    A shot's <code>gravity</code> follows its row.</li>
+<li>A shot whose firer died on the tick it fired (a Fire Spirit's, always) keeps the firer's <code>firer_uid</code>, where it
+    read -1. A chain hop or a spark keeps its parent shot's.</li>
+<li>A spell object further down a chain names its row: the Rage's area and its damage (<code>Rage</code>, <code>RageDamage</code>), the
+    Goblin Curse's circle, the Royal Delivery's crate, a unit's death or deploy area (the Evo Princess's death freeze,
+    the Tri-Wizards' spawn area, the Hero Musketeer's turret push), an Evo Goblin Barrel's decoy barrel. They read null
+    before.</li>
+<li>An entity gains <code>taunted</code>: for a unit the Hero Knight's taunt holds, the hero's uid (<code>by_uid</code>), the ticks the
+    hold still runs (<code>left_ticks</code>) and the buff row it hangs (<code>row</code>, <code>Knight_hero_IsTauntedBuff</code>); null otherwise.</li>
+<li><code>areas</code> lists a 16.635 Earthquake's hidden split (<code>kind</code> "split", row <code>EarthquakeHiddenDamage</code>), the area it
+    puts down for the units it leaves out. It is still no row of <code>spells</code> in <code>state_json</code> or <code>progress_json</code>.</li>
+<li>A hero form's shots read their unit's <code>ProjectileStartZ</code> and their row's <code>Gravity</code> (the Hero Bowler's boulder
+    from 1000, the gravity of his siege shells 100 and 40...), where they read 0: the flight columns of the 16.635 and
+    17.456 tables now carry the client's hero form rows (<code>flight-160635007-20261103.2</code>, <code>flight-172612006.2</code>,
+    <code>flight-172612006-20261207.2</code>; the 15.535 file is unchanged).</li>
+<li>A shot fired from an attack entry that sets its own <code>CustomProjectileStartZ</code> leaves from that height (<code>start_z</code>):
+    the Hero Bowler's far siege shell 4000 and his near one 0, the Evo Elite Barbarian's spear 1400, on every table.
+    They read their unit's <code>ProjectileStartZ</code> before (0 for the shells, 450 for the spear).</li>
+<li>A unit's entity <code>buffs</code> in <code>state_json</code> can now list five or more distinct rows. The engine kept four and dropped a
+  fifth, so a unit under the Goblin Curse's two rows, a Poison and a slow never took an Earthquake cast on it, and a
+  pressed Archer Queen under the same three spells never took her rapid. This change moves nothing in a battle where no
+  unit carries more than four rows. A reader that keeps a fixed number of buff slots may now see more rows than it
+  keeps.</li>
+<li><code>state_json</code>'s entity <code>buffs</code> lists a unit's own idle buff while it is on: the Evo Knight's <code>Knight_Fortify_EV1</code>,
+  whose damage reduction the engine already ran, with <code>royalesim.IDLE_BUFF_SHOWN_MS</code> (<code>i32::MAX / 4</code>) as its ms,
+  since it holds until his next attack. The name was already in <code>buff_kinds_json()</code>.</li>
+<li>The 16.635 and 17.456 card tables' Hero Knight taunt step carries its buff rows (<code>troop_buff</code>, <code>tower_buff</code>) and the
+  Evo Electro Dragon's chain block its rows by hop (<code>rows</code>), for the readers alone, and <code>Battle.card_table_fnv1a64()</code>
+  moves with them; the version stems stay <code>"cards-160635007-20261103.3"</code> and <code>"cards-172612006.4"</code>.</li>
+</ul>
 <h2 id="0168-2026-12-07">0.1.68 (2026-12-07)<a class="headerlink" href="#0168-2026-12-07" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A new card table for Season 90 (2026-12-07): the 17.456 client's, with the content live at the season's switch

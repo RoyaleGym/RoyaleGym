@@ -3595,6 +3595,11 @@ every replay depends on.</p>
 <p>Save and load use a serde_json snapshot with card and arena fingerprints taken over the parsed
 data, plus a <code>state_hash</code> self-check on load, so a snapshot cannot be silently restored against
 different card data or a different arena.</p>
+<p>A tick's working columns (<code>Scratch</code> in <code>state.rs</code>) are not saved: a load starts them empty. So a
+rule that reads what an earlier tick did keeps its own copy in saved state. The Little Prince's
+ramp is one: his grace runs down on the ticks his own walk stepped, and his run saves that walk
+as the move pass ends (<code>RampRun::walked</code>). It does not read the move pass's column on the next
+tick.</p>
 <h2 id="where-the-numbers-come-from">Where the numbers come from<a class="headerlink" href="#where-the-numbers-come-from" title="Permanent link">&para;</a></h2>
 <p>Nothing in the crate hardcodes a number that belongs to data:</p>
 <table>

@@ -3488,10 +3488,13 @@ own, pass <code>levels=[blue, red]</code> to <code>reset</code>, each a list wit
 <code>tower_levels=[blue, red]</code>. The keyword-only <code>tower_troops=["ChefTower", None]</code> equips different tower troops.
 Each side accepts <code>None</code> for the Princess, or <code>"ChefTower"</code>, <code>"Cannoneer"</code> or <code>"DaggerDuchess"</code>. The keyword-only
 <code>king_levels=[13, None]</code> sets the blue king's own level and uses the red side's tower level for its king.</p>
-<p><strong>Mirror.</strong> A Mirror's copy is one level above the Mirror on the shipped tables. On the November 16.635 card table,
-a form-1 Mirror charges after two basic Mirror plays. A charged Mirror uses the last play's base card to look up its
-evolution, including after a hero play or a play from an ordinary deck slot. When no evolution is available, it
-copies the last form as usual. The table gives the ordinary and evolved copies separate level offsets.</p>
+<p><strong>Mirror.</strong> A Mirror's copy is one level above the Mirror on the shipped tables, with no cap (the table's
+<code>MIRROR_CAP_TO_MAX_LEVEL</code> is false): a level-17 deck's Mirror puts its copy down at 18. The calibration key
+<code>match.MIRROR_LEVEL_BEYOND_MAX</code> keeps the earlier reading as its <code>refuse_play</code> arm, which refuses that play and prices
+the slot -1 in <code>hand_costs</code>. On the November 16.635 card table, a form-1 Mirror charges after two basic Mirror plays. A
+charged Mirror uses the last play's base card to look up its evolution, including after a hero play or a play from an
+ordinary deck slot. When no evolution is available, it copies the last form as usual. The table gives the ordinary and
+evolved copies separate level offsets.</p>
 <p><strong>A battle under way.</strong> <code>reset</code> can also start from the middle of a battle:</p>
 <ul>
 <li><code>unit_spawns</code> puts down a unit by its name, a summoned one too (a Golemite, a Witch's Skeleton), each at its own
@@ -3543,7 +3546,14 @@ built on one card table. <code>unit_types_digest()</code> is a short hash of it,
 numbering. <code>buffs</code> lists what is on the unit as <code>[name, milliseconds left]</code> pairs. <code>buff_kinds_json()</code> lists every name
 a unit can carry under the card table, sorted, and <code>buff_kinds_digest()</code> is its short hash. Some names join several of
 the table's buffs with <code>|</code>, where the table gives them identical values, so split a name on <code>|</code> for the buffs in it.
-Two identical buffs that an <code>IgnoreBuff</code> list tells apart (it names one and not the other) stay separate names.</p>
+Two identical buffs that an <code>IgnoreBuff</code> list tells apart (it names one and not the other) stay separate names. A
+unit's own idle buff is listed while it is on (the Evo Knight's <code>Knight_Fortify_EV1</code>, until his next attack), with
+<code>IDLE_BUFF_SHOWN_MS</code> as its milliseconds, since it has no clock.
+A unit's <code>uid</code> is never reused and never changes. A unit charmed to the other side (the Super Elite Archer's charm)
+keeps its <code>uid</code>, and a charmed crown tower keeps its <code>tower_slot</code>; only <code>team</code> names the side it fights for until
+the charm ends. So while a charm holds a crown tower, its row and the other side's own tower in the same slot read the
+same <code>team</code> and <code>tower_slot</code>. Key crown towers by <code>uid</code>, not by <code>team</code> and <code>tower_slot</code>, or read each side's tower
+hit points from its player row's <code>tower_hp</code>, which keeps every tower with the side it belongs to.</p>
 <p><strong>More per player.</strong> <code>state_json(extra=True)</code> adds three player fields. <code>queue</code> lists the draw queue in order.
 <code>ability_uids</code> gives the live carrier's UID for each ability button, or null when there is no carrier.
 <code>hand_plays</code> gives <code>[record_name, form]</code> for each hand slot: the record the slot would play, such as
@@ -3560,15 +3570,21 @@ Without it the rows are exactly as before. They are:
 - <code>jumping</code>: 1 while the unit leaps over the river.</p>
 <p><strong>Progress.</strong> <code>progress_json()</code> returns JSON text with the progress of what is under way: <code>projectiles</code>, <code>spells</code> and
 <code>entities</code>, each in <code>state_json()</code>'s order for that key, so row k of one is row k of the other, and <code>areas</code>. Every shot
-and spell object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code>, its projectile <code>row</code>, <code>ticks_flown</code>,
-<code>total_ticks</code>, its height <code>z</code>, the shot it was made from (<code>parent_uid</code>: a chain hop's, a spark's rocket) and its place
-in a chain (<code>hop</code>). A spell object gives its <code>row</code>, including the areas a unit or a hero's ability puts down where the
-card table names them, and <code>left_ticks</code> until it ends. A unit gives the deploy time it came out with and, mid
-river-jump or dash, the ticks into it and left of it; a unit the Hero Giant has thrown gives the tick and the point it
-lands on (<code>thrown</code>). <code>areas</code> lists what the engine runs without a spell object: the Evo Tesla's ring, the Evo Electro
-Giant's pulse, the Evo Baby Dragon's wind and the Hero Knight's taunt, each with its row, owner, centre, reach and the
-ticks it has left. The height follows an arc law measured for three firers only (the Princess Tower, the Ice Wizard and
-the Cannon), so for other shots it is an estimate. <code>cycle_queue(team)</code> lists a side's cycle queue as card ids, front
+and spell object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code> (kept when the firer dies on the tick it
+fires), the projectile <code>row</code> it was made from (its firer's attack entry, so the Princess's real arrow, an Evo Musketeer's
+snipe or a Hero Bowler's siege shell reads its own row; a spark its spark row), the height it left from (<code>start_z</code>:
+its attack entry's <code>CustomProjectileStartZ</code> where the entry sets one, so a Hero Bowler's far siege shell leaves from
+4000, else its firer's <code>ProjectileStartZ</code>), <code>ticks_flown</code>, <code>total_ticks</code>, its height <code>z</code>, the shot it was made from
+(<code>parent_uid</code>: a chain hop's, a spark's rocket) and its place in a chain (<code>hop</code>).
+A spell object gives its <code>row</code>, including the areas a unit or a hero's ability puts down and the objects further down
+a spell's chain (the Rage's area, the Royal Delivery's crate) where the card table names them, and <code>left_ticks</code> until
+it ends. A unit gives the deploy time it came out with and, mid river-jump or dash, the ticks into it and left of it; a
+unit the Hero Giant has thrown gives the tick and the point it lands on (<code>thrown</code>); a unit the Hero Knight's taunt
+holds gives the hero, the ticks left and the buff row (<code>taunted</code>). <code>areas</code> lists what the engine runs without a spell
+object: the Evo Tesla's ring, the Evo Electro Giant's pulse, the Evo Baby Dragon's wind and the Hero Knight's taunt,
+and the 16.635 Earthquake's hidden split (<code>split</code>), each with its row, owner, centre, reach and the ticks it has left.
+The height follows an arc law measured for three firers only (the Princess Tower, the Ice Wizard and the Cannon), so
+for other shots it is an estimate. <code>cycle_queue(team)</code> lists a side's cycle queue as card ids, front
 first. Neither changes the battle or its hash.</p>
 <p><strong>Saving.</strong> <code>save()</code> returns bytes, and <code>load(blob)</code> restores them into a Battle with the same cards. A save made on
 another card table raises ValueError naming both tables and the override that loads it. A save made by RoyaleSim 0.1.64
@@ -3589,7 +3605,7 @@ same client's later tables, <code>"client160402017_20261006"</code> and <code>"c
 16.635 table's card ids with the Barbarian King appended) under <code>status.BUFF_PULSE_AMOUNT = "per_pulse"</code>, which its
 per-hit buffs need; that table under another pulse arm raises ValueError at <code>reset</code>.
 <code>calibration_overrides=royalesim.client_arms("17.456-20261207")</code> runs the same client's table with its 2026-12-07
-Season 90 content (<code>"client172612006_20261207"</code>, <code>card_table()</code> <code>"cards-172612006-20261207.1"</code>) the same way: the
+Season 90 content (<code>"client172612006_20261207"</code>, <code>card_table()</code> <code>"cards-172612006-20261207.2"</code>) the same way: the
 17.456 table's card ids, with any card new to that content appended, under <code>"per_pulse"</code> only. The <code>"client172612006"</code>
 table keeps the content of 2026-12-03. That table alone loads the Evo Archer Queen (<code>forms=</code> 1 on the Archer Queen), and
 on it a deck with an evolved champion holds at most one more evolution, hero or champion: <code>reset</code> refuses a second with
@@ -3599,10 +3615,13 @@ ValueError naming <code>EVO_CHAMPION_SLOT_TRANSFORM_ENABLED</code>.</p>
 <p><strong>Older clients.</strong> The engine models the current client, 16.635. The older clients' own mechanics were removed in
 RoyaleSim 0.1.62: <code>client_arms("15.535.29")</code> and <code>client_arms("16.402")</code> raise ValueError, and so does an override
 that names a removed value whose engine branch is gone (the error names the value that remains).
-<code>client_arms("16.635")</code> is <code>{}</code>. <code>client_arms("17.456")</code> selects the 17.456 client's table and the pulse arm its
-per-hit buffs need; its other mechanics are the ledger's, and no 17.456 battle has been scored yet.
-<code>client_arms("17.456-20261207")</code> does the same with the table of that client's Season 90 content (2026-12-07). The name is
-exact: <code>"17.456.&lt;build&gt;"</code> still means the <code>"17.456"</code> setup.</p>
+<code>client_arms("16.635")</code> is <code>{}</code>. <code>client_arms("17.456")</code> selects the 17.456 client's table, the pulse arm its
+per-hit buffs need and the two arms measured on that client's battles: <code>combat.LOST_TARGET_SHOT =
+"client172612006_kept_point"</code> (a Firecracker's swing that lost its target keeps going when another unit takes the
+target's slot, and shoots and recoils from the point the target held) and <code>combat.STRAIGHT_SHOT_RANGE_END =
+"client172612006_spark_aim_tested"</code> (her spark tests the step that reaches its aim point). Its other mechanics are the
+ledger's. <code>client_arms("17.456-20261207")</code> does the same with the table of that client's Season 90 content (2026-12-07).
+The name is exact: <code>"17.456.&lt;build&gt;"</code> still means the <code>"17.456"</code> setup.</p>
 <h2 id="module-level-helpers">Module-level helpers<a class="headerlink" href="#module-level-helpers" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3622,7 +3641,7 @@ exact: <code>"17.456.&lt;build&gt;"</code> still means the <code>"17.456"</code>
 </tr>
 <tr>
 <td><code>royalesim.client_arms(client)</code></td>
-<td>The <code>calibration_overrides</code> that run one client's setup: <code>"16.635"</code> (<code>{}</code>), <code>"17.456"</code> (its card table and <code>per_pulse</code>), <code>"17.456-20261207"</code> (the table of its Season 90 content (2026-12-07) and <code>per_pulse</code>).</td>
+<td>The <code>calibration_overrides</code> that run one client's setup: <code>"16.635"</code> (<code>{}</code>), <code>"17.456"</code> (its card table, <code>per_pulse</code> and the two arms measured on that client), <code>"17.456-20261207"</code> (the table of its Season 90 content (2026-12-07), <code>per_pulse</code> and the same two arms).</td>
 </tr>
 <tr>
 <td><code>Battle.provenance()</code></td>
