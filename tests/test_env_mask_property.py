@@ -290,17 +290,24 @@ def vacuity_problems(reports: list[Report], min_informative_pct: int, min_legal:
 # MockEngine's catalogue gained GoblinBarrel (16 cards, so the deck permutations moved
 # every example): tile 43/60 (84 840), half-tile 11/25 (84 415) -- under the floor, so
 # the half-tile run uses 40 examples: 24/40 (221 479 legal), 1.2 s.
+# The examples also move with the machine: Hypothesis mines literals from every module it takes
+# for local (not under site-packages, not a test file), and which modules those are depends on
+# how the packages are installed. On 2026-12-11 CI's half-tile run (Hypothesis 6.170.42,
+# RoyaleSim 0.1.69 built in place) checked 49 991 legal actions, under the floor, where a
+# Windows checkout with the same versions checked 186 973. Both runs now take 80 examples:
+# tile 62/80 (112 195 legal), half-tile 62/80 (460 718), 2 s and 4 s, so a run whose examples
+# are four times thinner than these still clears the floor.
 MIN_INFORMATIVE_PCT = 50
 MIN_LEGAL_CHECKED = 50_000
 
 
 def test_tile_mask_agrees_with_check_deploy_on_generated_battles():
-    reports = run_property("tile", 60)
+    reports = run_property("tile", 80)
     assert vacuity_problems(reports, MIN_INFORMATIVE_PCT, MIN_LEGAL_CHECKED) == []
 
 
 def test_half_tile_mask_agrees_with_check_deploy_on_generated_battles():
-    reports = run_property("half", 40)
+    reports = run_property("half", 80)
     assert vacuity_problems(reports, MIN_INFORMATIVE_PCT, MIN_LEGAL_CHECKED) == []
 
 
