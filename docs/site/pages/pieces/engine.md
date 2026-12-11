@@ -228,7 +228,7 @@ Witch, which a random deck leaves out. The older 15.535 table (`cards.CARD_TABLE
 "client15535"`) loads 145: the same 143 with the same ids, then the Super Hog Rider and Global
 Lightning. A card that becomes loadable is appended, so no card's id moves: the Minion Giant,
 the Little Prince, Goblinstein and the Boss Bandit, then the event versions, come last.
-Counted on RoyaleSim 0.1.68 on 2026-12-07.
+Counted on RoyaleSim 0.1.69 on 2026-12-10.
 
 **Speed.** On a 4-core laptop with 8 GB of RAM, with other programs running, the engine did
 18,000 ticks in 0.35 to 0.42 seconds on one core. That is 43,000 to 51,000 ticks a second.
