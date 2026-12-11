@@ -1140,6 +1140,53 @@ def _old_package(tmp: Path) -> Path | None:
     return out
 
 
+def _saved_like_0136(battle: Any, mode: str) -> dict[str, Any]:
+    """What royalegym 0.1.36 saves in ``battle``'s scene (``_OLD_BATTLE``), made with this code
+    where the v0.1.36 tag is not in the checkout (a shallow clone): this count's memory of the
+    same battle, under the same laws, with what that version saved otherwise: its income law as
+    its two fields, as msgpack gives them back; a stun's last tick one earlier, and kept after the
+    stun ends where this count clears it; and, mid-stun, the timer a step higher, since it held
+    a stunned timer from a tick early (and let it go a tick early, making that up). Checked
+    byte for byte against the released code's own save, in both scenes."""
+    from royalegym.obs import _pack, _unpack
+
+    e, ids = battle.battle()
+    start = e.state().tick
+    builder = SpatialObsBuilder(
+        elixir_income=True,
+        calibration=with_spawn_speed("tick_ms" if battle.overrides() else None),
+    )
+    builder.bind(e, parser_for(e))
+    builder.reset(e.state())
+    stun_end: dict[int, int] = {}  # each producer's last stun's end, as this count records it
+    while True:
+        battle.step(e, ids, start)
+        s = e.state()
+        for team in TEAMS:
+            builder.memory[team].observe(s, team)
+            stun_end.update({r[0]: r[5] for r in builder.memory[team].producers if r[5] > 0})
+        coll = [x for x in s.entities if x.team == BLUE and x.card_id == ids["Elixir Collector"]]
+        if mode == "stunned" and coll and coll[0].stun_ticks >= 3:
+            break
+        if mode == "settled" and s.tick >= start + 200:
+            break
+        assert s.tick <= start + 400, "the Zap never stunned the Collector"
+    saved = msgspec.msgpack.decode(builder.save_memory())
+    saved["laws"]["income_law"] = saved["laws"]["income_law"][:2]
+    law = builder.memory[RED].law
+    assert law.rate_at(s.tick, s.regular_ticks, s.overtime) == 1
+    step = builder.memory[RED].income_law.step_ms[0]
+    parts = _unpack(saved["parts"])
+    for attrs in parts["memory"].values():
+        for record in attrs.get("producers") or ():
+            if record[5] > s.tick:
+                record[4] += step
+            if record[0] in stun_end:
+                record[5] = stun_end[record[0]] - 1
+    saved["parts"] = _pack(parts)
+    return {"tick": s.tick, "memory": msgspec.msgpack.encode(saved).hex()}
+
+
 @needs_core
 @pytest.mark.parametrize("mode", ["settled", "stunned"])
 def test_a_memory_saved_by_royalegym_0136(tmp_path: Path, mode: str) -> None:
@@ -1147,33 +1194,38 @@ def test_a_memory_saved_by_royalegym_0136(tmp_path: Path, mode: str) -> None:
     runs, loaded here into the same battle. Where it was saved with no stun pending it loads,
     and both seats' counts and timers stay the engine's. Where a stun with two ticks or more to
     run held the Collector it is refused, by name: that version held a stunned timer from a
-    tick early and let it go a tick early, and this count would not make up the early tick."""
+    tick early and let it go a tick early, and this count would not make up the early tick.
+    The memory comes from the released code itself (the v0.1.36 tag, run in a subprocess) and,
+    alongside it or in a checkout without the tag, from ``_saved_like_0136``; where both are
+    made they are the same bytes."""
     import royalesim
 
-    old = _old_package(tmp_path)
-    if old is None:
-        pytest.skip("SKIPPED, NOT PASSED: the v0.1.36 tag is not in this checkout")
     script = tmp_path / "old_battle.py"
     script.write_text(_OLD_BATTLE, encoding="utf-8")
-    env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join(
-        [str(old), str(Path(royalesim.__file__).resolve().parents[1])]
-        + [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
-    )
-    out = tmp_path / "saved.json"
-    run = subprocess.run(
-        [sys.executable, str(script), mode, str(out)], env=env, cwd=tmp_path,
-        capture_output=True, text=True, check=False,
-    )
-    assert run.returncode == 0, run.stderr[-2000:]
-    saved = json.loads(out.read_text())
-    assert Path(saved["package"]).resolve().is_relative_to(old.resolve()), saved["package"]
-
     spec = importlib.util.spec_from_file_location("old_battle", script)
     assert spec is not None
     assert spec.loader is not None
     battle = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(battle)
+    saved = _saved_like_0136(battle, mode)
+    old = _old_package(tmp_path)
+    if old is not None:
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(
+            [str(old), str(Path(royalesim.__file__).resolve().parents[1])]
+            + [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
+        )
+        out = tmp_path / "saved.json"
+        run = subprocess.run(
+            [sys.executable, str(script), mode, str(out)], env=env, cwd=tmp_path,
+            capture_output=True, text=True, check=False,
+        )
+        assert run.returncode == 0, run.stderr[-2000:]
+        real = json.loads(out.read_text())
+        assert Path(real["package"]).resolve().is_relative_to(old.resolve()), real["package"]
+        assert (real["tick"], real["memory"]) == (saved["tick"], saved["memory"]), (
+            "this code's stand-in for a 0.1.36 save is not what 0.1.36 saves"
+        )
     e, ids = battle.battle()
     start = e.state().tick
     while e.state().tick < saved["tick"]:
