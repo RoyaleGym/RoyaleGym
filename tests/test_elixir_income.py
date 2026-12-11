@@ -281,8 +281,17 @@ def test_payouts_due_at_the_cap_are_held_and_counted() -> None:
 @needs_core
 @pytest.mark.parametrize("pauses", [True, False])
 def test_a_zap_on_the_collector_holds_its_timer_and_the_count_follows(pauses: bool) -> None:
-    kw = {} if pauses else {"calibration_overrides": {"economy.STUN_PAUSES_PRODUCTION": False}}
-    e = engine(**kw)
+    """A Zap stuns the Collector; with economy.STUN_PAUSES_PRODUCTION its payout timer holds
+    through the stun, without it the timer runs on, and either way the count follows. From
+    royalesim 0.1.69 the Zap's row also holds the timer under economy.PRODUCTION_SPAWN_SPEED =
+    buffed (it carries SpawnSpeed -100), so the running-timer case runs that key's tick_ms arm
+    too, where the ledger has the key."""
+    overrides: dict[str, object] = {}
+    if not pauses:
+        overrides["economy.STUN_PAUSES_PRODUCTION"] = False
+        if "PRODUCTION_SPAWN_SPEED" in default_calibration().raw.get("economy", {}):
+            overrides["economy.PRODUCTION_SPAWN_SPEED"] = "tick_ms"
+    e = engine(**({"calibration_overrides": overrides} if overrides else {}))
     run = play_out(e, collector_script(zap_after=100), 1500)
     assert run.stunned >= 1, "the Zap never stunned the Collector"
     assert run.jumps[BLUE] >= 2
