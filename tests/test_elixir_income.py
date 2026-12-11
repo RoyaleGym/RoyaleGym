@@ -942,7 +942,7 @@ def with_spawn_speed(arm: str | None) -> Calibration:
 def test_a_buff_the_card_table_does_not_give_turns_exact_false_at_once() -> None:
     """A producer carrying a buff whose SpawnSpeedMultiplier the count does not know is not
     followed: ``exact`` goes False on the first tick it acts, before any bar can disagree, rather
-    than certifying a timer it guessed at. Here the Rage's column is withheld."""
+    than certifying a timer it guessed at. Here the Rage's column is left out."""
     def unknown_rage(law: IncomeLaw) -> IncomeLaw:
         columns = engine().buff_spawn_speeds() or {}
         return law._replace(spawn_speed=tuple(
