@@ -7,6 +7,18 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Changed
+- On royalesim 0.1.70's 17.456 tables (`client="17.456"` and `"17.456-20261207"`, the client's
+  17.456.261210 balance), `RustEngine.buff_kinds()` gains `BarbarianKing_Stun_special_no_reset`,
+  the row the Barbarian King's pull hangs on a Sparky or an Evo Inferno Dragon, and loses
+  `IceWizardHero_SlowBuff`: the Hero Ice Wizard's cube leaves no slow there. With no `buff_names`
+  pin, the 40 buff names from `Barbarian_EVO_Rage` to `IceWizardHero_FreezeBuff_dummy` take an id
+  one higher; the `entity_buffs` box's upper bound does not change. A pin taken on royalesim
+  0.1.69's 17.456 tables is refused there, by name, until it appends the new name; appended, no
+  pinned id moves. The 16.635, 16.402 and 15.535 tables keep their buff names, and
+  `SLOW_BUFFS` keeps `IceWizardHero_SlowBuff`, which the 16.635 and 16.402 tables still hang.
+  No unit type changes.
+
 ### Fixed
 - `SpatialObsBuilder(elixir_income=True)` follows royalesim 0.1.69's
   `economy.PRODUCTION_SPAWN_SPEED = buffed`: an Elixir Collector's payout timer runs at its buffs'
