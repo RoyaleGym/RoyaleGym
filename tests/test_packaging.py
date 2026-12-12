@@ -49,7 +49,7 @@ def test_every_piece_names_a_minimum_so_an_upgrade_moves_it():
             if _names([req]) & set(PIECES.values()):
                 assert ">=" in req, f"[{extra}] names {req!r} with no minimum version"
     floors = sorted(r for r in extras["all"] if _names([r]) & {"royalesim", "royaleviser"})
-    assert floors == ["royalesim>=0.1.68", "royaleviser[media]>=0.1.2"], floors
+    assert floors == ["royalesim>=0.1.70", "royaleviser[media]>=0.1.2"], floors
 
 
 def test_the_learner_extras_require_a_royalelearn_that_has_the_learner():
@@ -73,12 +73,13 @@ def test_the_learner_extras_require_a_royalelearn_that_has_the_learner():
     fraction rounded into a ``uint8`` plane (``health/obs_codec_rounded``) and keeps a plane's
     fractions with ``rollout.codec_float16_planes``, and 0.5.21 to 0.5.26 add CUDA-graph rollouts
     (``rollout.cuda_graphs``), opponent affinity, a ladder that rolls back to its champion, and
-    evaluation on the GPU and in lockstep, each off by default, and 0.5.27 trains one update on
-    several GPUs of one machine (``rollout.learner_gpus``), off by default."""
+    evaluation on the GPU and in lockstep, each off by default, 0.5.27 trains one update on
+    several GPUs of one machine (``rollout.learner_gpus``), off by default, and 0.5.28 trains on a
+    Mac's GPU (MPS) and can step a run's battles in worker processes."""
     extras = _extras()
     for extra in ("learn", "all"):
         pins = [r for r in extras[extra] if r.startswith("royalelearn")]
-        assert pins == ["royalelearn[torch]>=0.5.27"], f"[{extra}]: {pins}"
+        assert pins == ["royalelearn[torch]>=0.5.28"], f"[{extra}]: {pins}"
 
 
 def test_the_engine_data_comes_from_the_installed_engine(monkeypatch, tmp_path):

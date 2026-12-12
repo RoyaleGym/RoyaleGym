@@ -7,6 +7,8 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+## 0.1.37 (2026-12-12)
+
 ### Added
 - `EntityState.spawn_speed_pct` (royalesim 0.1.71 on): the percent a unit's buffs make the step of
   its spawn and payout clocks, as `hit_speed_pct` is for its attack clock: 130 under a Rage, 70
@@ -19,6 +21,9 @@ change the observation's shape; each such change is listed here.
   `elixir_income` reads from the card table (`RustEngine.buff_spawn_speeds`).
 
 ### Changed
+- `royalegym[sim]` and `[all]` need royalesim 0.1.70. royalesim 0.1.71 runs too, and with it the
+  refund credit and `EntityState.spawn_speed_pct` below. `[learn]` and `[all]` need royalelearn
+  0.5.28.
 - On royalesim 0.1.70's 17.456 tables (`client="17.456"` and `"17.456-20261207"`, the client's
   17.456.261210 balance), `RustEngine.buff_kinds()` gains `BarbarianKing_Stun_special_no_reset`,
   the row the Barbarian King's pull hangs on a Sparky or an Evo Inferno Dragon, and loses
