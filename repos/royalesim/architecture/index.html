@@ -3809,7 +3809,8 @@ The crate itself has no Python dependency and builds alone.</p>
   <code>IgnoreBuff</code> list tells apart (it names one and not the other) are never merged.
   <code>state_json(extra=True)</code> appends <code>ENTITY_EXTRA_FIELDS</code> to every entity row (state.rs
   <code>BattleState::entity_extras</code>, a read): a spawner's clock and wave, the dash state and the ticks to
-  the dash or the Mega Knight's blow, the buff speed percents and the river leap. It also gives
+  the dash or the Mega Knight's blow, the buff speed percents, the river leap and the spawn clock's
+  buff percent (appended last in 0.1.71: the list only grows at its end). It also gives
   each player its draw queue (<code>queue</code>), each ability button's carrier (<code>ability_uids</code>) and what
   each hand slot would play (<code>hand_plays</code>). Opt-in, so a reader that pins <code>ENTITY_FIELDS</code>' length
   is untouched.

@@ -2225,10 +2225,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0170-unreleased" class="md-nav__link">
+  <a href="#0171-unreleased" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0.1.70 (unreleased)
+        0.1.71 (unreleased)
       
     </span>
   </a>
@@ -2236,10 +2236,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#0169-unreleased" class="md-nav__link">
+  <a href="#0170-2026-12-11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0.1.69 (unreleased)
+        0.1.70 (2026-12-11)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0169-2026-12-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.69 (2026-12-10)
       
     </span>
   </a>
@@ -4096,10 +4107,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0170-unreleased" class="md-nav__link">
+  <a href="#0171-unreleased" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0.1.70 (unreleased)
+        0.1.71 (unreleased)
       
     </span>
   </a>
@@ -4107,10 +4118,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#0169-unreleased" class="md-nav__link">
+  <a href="#0170-2026-12-11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0.1.69 (unreleased)
+        0.1.70 (2026-12-11)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0169-2026-12-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.69 (2026-12-10)
       
     </span>
   </a>
@@ -4904,7 +4926,63 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The battle logic changes often, as it is measured against the real game. This file lists changes to how you install
 and call the engine. Logic changes are listed by release in the <a href="https://github.com/RoyaleGym/RoyaleSim/releases">GitHub Releases</a>.</p>
-<h2 id="0170-unreleased">0.1.70 (unreleased)<a class="headerlink" href="#0170-unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="0171-unreleased">0.1.71 (unreleased)<a class="headerlink" href="#0171-unreleased" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>royalesim.client_arms("17.456")</code> and <code>client_arms("17.456-20261207")</code> run seven more arms measured on recorded
+  17.456 battles, nine in all, on both 17.456 tables. Each is a candidate of its ledger key; the shipped values, the
+  16.635 client's, do not move, so the 16.635 default table, the 16.402 one and the 15.535.29 one play exactly as in
+  0.1.70:</li>
+<li><code>spells.BARRAGE_LANDING_PHASE</code> = <code>client172612006_newborn_unseen</code>: an Evo Cannon's bomb does not reach a unit that
+    appears on the tick it lands;</li>
+<li><code>spawner.SCHEDULED_UNIT_FIRST_UPDATE</code> = <code>client172612006_start_of_tick</code>: a Graveyard Skeleton's first update, on
+    the tick it appears, meets the other units where they stood at the start of that tick;</li>
+<li><code>combat.RETARGET_WAIT_WHILE_HELD</code> = <code>client172612006_hold_first_at_loss</code>: a unit stunned on the tick its target
+    dies waits out its post-kill wait one tick longer after the stun;</li>
+<li><code>actions.SUB_TICK_DELAY_ROUNDING</code> = <code>client172612006_made_next_tick</code>: an object made during a tick counts its
+    delayed actions from the next tick, so a Suspicious Bush's goblins, a Little Prince's guard, an Evo Elite
+    Barbarians spear's trail and a Hero Dark Prince's mount blow come on the ticks client 16.635 gave;</li>
+<li><code>status.LEVEL_SET_HEAL_ORDER</code> = <code>client172612006_rescale_then_heal</code>: a Hero Mini P.E.K.K.A.'s level-up rescales
+    its hitpoints to the new level first and then heals 30 % of what it was missing at the old level;</li>
+<li><code>targeting.PROJECTILE_HOLD_SCOPE</code> = <code>client172612006_hit_started</code>: a ranged troop whose target slips just out of
+    its reach right after a shot lets it go and picks again, its attack running on;</li>
+<li><code>spawner.SPAWNED_FIRST_STEP</code> = <code>client172612006_births_unseen</code>: a unit made during a tick (a Tombstone's
+    Skeletons, an Evo Skeletons copy) is not pushed on its first frame by another unit made on the same tick.</li>
+</ul>
+<p>A battle built from either 17.456 setup plays differently wherever these come up. The four that read the table
+  (the delays, the level-up, the hold and the newborns) act only on the two 17.456 tables, even when forced on another
+  table by <code>calibration_overrides</code>.
+- New ledger key <code>status.LEVEL_SET_HEAL_ORDER</code>: <code>heal_then_rescale</code> (shipped, the engine's order until now) or
+  <code>client172612006_rescale_then_heal</code>. It is the order of a hero's level-up rescale and heal; the level-up's phase stays
+  <code>status.LEVEL_SET_PHASE</code>'s. A save made by 0.1.70 loads and plays on as it did (the key reads <code>heal_then_rescale</code>).
+- The other six arms are new candidates of existing keys, so <code>calibration_overrides</code> now accepts them on any table.
+- <code>spells.BARRAGE_DROP_LAG</code> ships <code>one_update</code> (0.1.70 ran <code>none</code>, its one arm): on both 17.456 tables an Evo Cannon
+  bomb that drops its shot through a flight area lands one tick later, 45, 41 and 43 ticks after the cannon's first
+  frame for its slow, fast and JULIO areas (44, 40 and 42 under <code>none</code>), as recorded 17.456.261210 battles show,
+  whatever client arms a battle runs; <code>client_arms</code> does not list the key. Only those two tables' 17.456.261210
+  content has such a bomb, so every other table plays exactly as in 0.1.70. <code>calibration_overrides</code> accepts <code>none</code>
+  for the old landing. A save made by 0.1.70 loads and plays on as it did (the key reads <code>none</code>).
+- <code>Battle.tower_troops()</code> and <code>Battle.king_levels()</code> read back what <code>reset</code>'s <code>tower_troops</code> and <code>king_levels</code> keywords
+  (0.1.61) gave the running battle, <code>[blue, red]</code> in the shape the keywords take: <code>["ChefTower", None]</code> and
+  <code>[13, None]</code>, or <code>[None, None]</code> for a battle reset without them. A battle restored by <code>load</code> reads what was saved.
+  Both raise RuntimeError before <code>reset</code>.
+- <code>Battle.step_refunds()</code> lists every press the last <code>step</code> gave back, as <code>(tick, team, card_id, cost)</code>: a hero or
+  champion that died after its button was pressed and before the press took effect, credited <code>cost</code> elixir on <code>tick</code>,
+  numbered as <code>step_commands_run()</code> numbers a command. Within the tick the refund comes after the elixir regeneration
+  and before an Elixir Collector's payout, and it is capped at the bar's maximum. A save made by 0.1.71 with such a
+  press pending records the card whose button it was; a save made by 0.1.70 loads and plays on as it did.
+- <code>ENTITY_EXTRA_FIELDS</code> gains <code>spawn_speed_pct</code>, appended after <code>jumping</code>, so <code>state_json(extra=True)</code> rows have eight
+  extra columns where they had seven. The seven before it keep their places and meanings. It is the percent the unit's
+  buffs make the step of its spawner's clock or its elixir payout clock (130 under a Rage, 70 under an Ice Wizard's
+  slow, 0 under a Freeze, 100 with none, and 100 whatever the buffs when the calibration has that clock ignore them).
+  RoyaleGym 0.1.30 to 0.1.36 check every column the engine names when a <code>RustEngine</code> is built, with the extra columns
+  on or off, and refuse an engine with a column they do not know: they refuse 0.1.71. A RoyaleGym release that lists
+  <code>spawn_speed_pct</code> is needed with this engine.
+- The card table loader keeps the engine's own buff rows (a hero's hold, a decoy's stay, the Hero Mega Minion's strike,
+  the Evo Cannon's bomb mark, the Hero Ice Wizard's marks) apart from every row of the card data both ways: no row read
+  later with the same columns shares one's index. It refuses a record whose engine-made row would carry the name of one
+  of the card table's buff rows, since anything that looks a buff name up in the table would take that row's values for
+  it. No shipped table has either case, so every table's buffs, <code>buff_kinds_json()</code> and card fingerprint are unchanged.</p>
+<h2 id="0170-2026-12-11">0.1.70 (2026-12-11)<a class="headerlink" href="#0170-2026-12-11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Both 17.456 card tables carry the client's 2026-12-10 content update (17.456.261210) and move to
   <code>"cards-172612006.5"</code> (<code>client_arms("17.456")</code>) and <code>"cards-172612006-20261207.3"</code> (the Season 90 table,
@@ -4957,7 +5035,7 @@ and call the engine. Logic changes are listed by release in the <a href="https:/
     first landed hit moves it to its follow-up entry once that hit is dealt, so its first charged hit deals its
     DamageSpecial. No ram of the 16.635 or 15.535.29 tables carries a follow-up, so neither plays otherwise.</li>
 </ul>
-<h2 id="0169-unreleased">0.1.69 (unreleased)<a class="headerlink" href="#0169-unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="0169-2026-12-10">0.1.69 (2026-12-10)<a class="headerlink" href="#0169-2026-12-10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>One new setting, <code>economy.PRODUCTION_SPAWN_SPEED</code> (default <code>"buffed"</code>, also <code>"tick_ms"</code>): whether an elixir
   producer's payout timer runs at its composed SpawnSpeed, as a periodic spawner's clock does, so a Rage on an Elixir

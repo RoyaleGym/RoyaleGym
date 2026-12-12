@@ -4979,6 +4979,9 @@ The engine keeps at most 4 buffs on a unit; past 6, the least time left is dropp
 <code>buffs_dropped[team]</code>.</p>
 <p><code>unit_extras</code> asks the engine for its extra unit values when the builder binds
 (<code>RustEngine.set_entity_extras</code>, <code>EntityState.spawn_ms</code> ... <code>jumping</code>, royalesim 0.1.53 on).
+royalesim 0.1.71 also sends <code>EntityState.spawn_speed_pct</code>, the percent a unit's buffs make the
+step of its spawn and payout clocks. No column reads it, since the buffs that set it are in
+<code>unit_buffs</code>, so the columns are the same on any engine from 0.1.53.
 <code>unit_stats</code>, <code>unit_status</code>, <code>unit_actions</code>, <code>unit_buffs</code> and <code>unit_extras</code> read values MockEngine
 does not report and refuse an engine that says none. <code>unit_motion</code> keeps one track per seat (as the velocity planes
 do), saved with a snapshot. The sort key takes every appended value, so twins differing only

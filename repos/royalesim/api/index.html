@@ -3487,7 +3487,9 @@ position in that list. <code>catalogue_json()</code> lists each card with its co
 own, pass <code>levels=[blue, red]</code> to <code>reset</code>, each a list with one level per deck card (or empty), and
 <code>tower_levels=[blue, red]</code>. The keyword-only <code>tower_troops=["ChefTower", None]</code> equips different tower troops.
 Each side accepts <code>None</code> for the Princess, or <code>"ChefTower"</code>, <code>"Cannoneer"</code> or <code>"DaggerDuchess"</code>. The keyword-only
-<code>king_levels=[13, None]</code> sets the blue king's own level and uses the red side's tower level for its king.</p>
+<code>king_levels=[13, None]</code> sets the blue king's own level and uses the red side's tower level for its king.
+<code>tower_troops()</code> and <code>king_levels()</code> read back what the running battle was given, <code>[blue, red]</code> in the same shape, with
+<code>None</code> where a side has none. A battle restored by <code>load</code> reads what was saved.</p>
 <p><strong>Mirror.</strong> A Mirror's copy is one level above the Mirror on the shipped tables, with no cap (the table's
 <code>MIRROR_CAP_TO_MAX_LEVEL</code> is false): a level-17 deck's Mirror puts its copy down at 18. The calibration key
 <code>match.MIRROR_LEVEL_BEYOND_MAX</code> keeps the earlier reading as its <code>refuse_play</code> arm, which refuses that play and prices
@@ -3567,7 +3569,14 @@ Without it the rows are exactly as before. They are:
   ticks from now; while a Mega Knight dashes, his blow lands that many ticks from now. 0 otherwise.
 - <code>speed_pct</code> and <code>hit_speed_pct</code>: how its buffs change the unit's walking speed and attack speed, in percent (100
   with no buff, 0 frozen). A charge is not a buff and is in <code>charge</code>.
-- <code>jumping</code>: 1 while the unit leaps over the river.</p>
+- <code>jumping</code>: 1 while the unit leaps over the river.
+- <code>spawn_speed_pct</code>: how its buffs change the step of its spawner's clock or its elixir payout clock, in percent: 130
+  under a Rage, 70 under an Ice Wizard's slow, 0 under a Freeze, 100 with no buff. It is 100 whatever the buffs when the
+  calibration has that clock ignore them.</p>
+<p>New columns only ever go on the end. <code>spawn_speed_pct</code> (RoyaleSim 0.1.71) comes after <code>jumping</code>, and no column before
+it moved or changed its meaning. RoyaleGym 0.1.30 to 0.1.36 check every column the engine names when a <code>RustEngine</code> is
+built, with the extra columns on or off, so they refuse RoyaleSim 0.1.71; a RoyaleGym release that lists
+<code>spawn_speed_pct</code> runs on it.</p>
 <p><strong>Progress.</strong> <code>progress_json()</code> returns JSON text with the progress of what is under way: <code>projectiles</code>, <code>spells</code> and
 <code>entities</code>, each in <code>state_json()</code>'s order for that key, so row k of one is row k of the other, and <code>areas</code>. Every shot
 and spell object has a stable <code>uid</code>. A shot gives its firer's <code>firer_uid</code> (kept when the firer dies on the tick it
@@ -3592,7 +3601,13 @@ or older with no table chosen ran the 15.535.29 table, so it loads in a Battle b
 <code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>. When the save's own table refuses it too (a save from an
 older release whose card data has changed since), the error gives that table's reason and names no override.</p>
 <p><strong>Play delay.</strong> <code>set_command_delay_ticks(blue, red)</code> makes a play land that many ticks after it is sent, like the
-real client. <code>pending_commands()</code> lists what is waiting.</p>
+real client. <code>pending_commands()</code> lists what is waiting, and <code>step_commands_run()</code> lists what ran during the last
+<code>step</code>, each <code>(tick, team, kind, what, reason)</code>.</p>
+<p><strong>Refunds.</strong> A hero or champion that dies after its button is pressed, and before the press takes effect, gets the
+press's elixir back on the tick after its death. <code>step_refunds()</code> lists the refunds of the last <code>step</code> as
+<code>(tick, team, card_id, cost)</code>. <code>tick</code> is numbered the same way <code>step_commands_run()</code> numbers a delayed command,
+<code>card_id</code> is the card whose button it was, and <code>cost</code> is what the press paid. Within its tick a refund comes after the
+tick's elixir regeneration and before an Elixir Collector's payout, and it is capped at the bar's maximum like any gain.</p>
 <p><strong>Card table.</strong> A Battle runs the current client's card table (16.635, from its game update of 2026-11-03) unless you
 pass <code>calibration_overrides={"cards.CARD_TABLE": '"client15535"'}</code>, which runs the 15.535.29 client's table instead, the
 default before RoyaleSim 0.1.65. The engine does not load two event cards from the 16.635 table, the Super Hog Rider and
@@ -3618,12 +3633,33 @@ ValueError naming <code>EVO_CHAMPION_SLOT_TRANSFORM_ENABLED</code>.</p>
 RoyaleSim 0.1.62: <code>client_arms("15.535.29")</code> and <code>client_arms("16.402")</code> raise ValueError, and so does an override
 that names a removed value whose engine branch is gone (the error names the value that remains).
 <code>client_arms("16.635")</code> is <code>{}</code>. <code>client_arms("17.456")</code> selects the 17.456 client's table, the pulse arm its
-per-hit buffs need and the two arms measured on that client's battles: <code>combat.LOST_TARGET_SHOT =
-"client172612006_kept_point"</code> (a Firecracker's swing that lost its target keeps going when another unit takes the
-target's slot, and shoots and recoils from the point the target held) and <code>combat.STRAIGHT_SHOT_RANGE_END =
-"client172612006_spark_aim_tested"</code> (her spark tests the step that reaches its aim point). Its other mechanics are the
-ledger's. <code>client_arms("17.456-20261207")</code> does the same with the table of that client's Season 90 content (2026-12-07).
+per-hit buffs need and the nine arms measured on that client's battles:</p>
+<ul>
+<li><code>combat.LOST_TARGET_SHOT = "client172612006_kept_point"</code>: a Firecracker's swing that lost its target keeps going
+  when another unit takes the target's slot, and shoots and recoils from the point the target held;</li>
+<li><code>combat.STRAIGHT_SHOT_RANGE_END = "client172612006_spark_aim_tested"</code>: her spark tests the step that reaches its aim
+  point;</li>
+<li><code>spells.BARRAGE_LANDING_PHASE = "client172612006_newborn_unseen"</code>: an Evo Cannon's bomb does not reach a unit that
+  appears on the tick it lands;</li>
+<li><code>spawner.SCHEDULED_UNIT_FIRST_UPDATE = "client172612006_start_of_tick"</code>: a Graveyard Skeleton's first update meets
+  the other units where they stood at the start of its tick;</li>
+<li><code>combat.RETARGET_WAIT_WHILE_HELD = "client172612006_hold_first_at_loss"</code>: a unit stunned on the tick its target dies
+  waits one tick longer after the stun;</li>
+<li><code>actions.SUB_TICK_DELAY_ROUNDING = "client172612006_made_next_tick"</code>: an object made during a tick counts its delayed
+  actions from the next tick;</li>
+<li><code>status.LEVEL_SET_HEAL_ORDER = "client172612006_rescale_then_heal"</code>: a Hero Mini P.E.K.K.A.'s level-up rescales its
+  hitpoints first, then heals;</li>
+<li><code>targeting.PROJECTILE_HOLD_SCOPE = "client172612006_hit_started"</code>: a ranged troop holds a target just past its reach
+  only once its hit has started;</li>
+<li><code>spawner.SPAWNED_FIRST_STEP = "client172612006_births_unseen"</code>: a unit made during a tick is not pushed on its first
+  frame by another unit made on the same tick.</li>
+</ul>
+<p>The first two came in RoyaleSim 0.1.69, the other seven in 0.1.71. Its other mechanics are the ledger's. <code>client_arms("17.456-20261207")</code> does the same with the table of that client's Season 90 content (2026-12-07).
 The name is exact: <code>"17.456.&lt;build&gt;"</code> still means the <code>"17.456"</code> setup.</p>
+<p><code>spells.BARRAGE_DROP_LAG</code>, measured on the same client, is not among the arms: since 0.1.71 the ledger ships its
+<code>"one_update"</code>, as only the 17.456.261210 content has a bomb that reads it. So on both 17.456 tables, with or without
+the client's arms, an Evo Cannon bomb that drops its shot through a flight area lands 45, 41 and 43 ticks after the
+cannon's first frame for its slow, fast and JULIO areas (44, 40 and 42 under <code>"none"</code>).</p>
 <h2 id="module-level-helpers">Module-level helpers<a class="headerlink" href="#module-level-helpers" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3643,7 +3679,7 @@ The name is exact: <code>"17.456.&lt;build&gt;"</code> still means the <code>"17
 </tr>
 <tr>
 <td><code>royalesim.client_arms(client)</code></td>
-<td>The <code>calibration_overrides</code> that run one client's setup: <code>"16.635"</code> (<code>{}</code>), <code>"17.456"</code> (its card table, <code>per_pulse</code> and the two arms measured on that client), <code>"17.456-20261207"</code> (the table of its Season 90 content (2026-12-07), <code>per_pulse</code> and the same two arms).</td>
+<td>The <code>calibration_overrides</code> that run one client's setup: <code>"16.635"</code> (<code>{}</code>), <code>"17.456"</code> (its card table, <code>per_pulse</code> and the nine arms measured on that client), <code>"17.456-20261207"</code> (the table of its Season 90 content (2026-12-07), <code>per_pulse</code> and the same nine arms).</td>
 </tr>
 <tr>
 <td><code>Battle.provenance()</code></td>

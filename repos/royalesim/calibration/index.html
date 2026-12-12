@@ -3629,7 +3629,7 @@ it on 2026-09-25, and the ruling is kept in that entry's <code>supersedes</code>
 equally well checked.</p>
 <p>A re-read on 2026-09-22 went through 24 entries against the corpus, of the 148 the ledger held
 that day. The ledger has grown since. Counted against it today, the re-read
-went through 24 of the 767 entries. It moved no status and no value. What it turned up was in
+went through 24 of the 768 entries. It moved no status and no value. What it turned up was in
 the evidence the statuses rest on: 42 places where a cited number, recording name or piece of
 arithmetic does not hold. Take that as a reason to re-derive, not as 42 established defects.
 Only a handful of the 42 have since been recomputed by hand, and one of those did not survive
@@ -3640,21 +3640,21 @@ where the entry said 31000. It has been rewritten. What is true of that key now:
 pinned by 34 members over 17 clean groups, the two seats' back-edge bounds are a full row apart
 rather than half a row, side 1's river bound is one native unit looser than the rotation rather
 than tighter, and side 0's range is pinned by nothing at all, which the entry now says.</p>
-<p>743 entries have not been re-read. So, concretely (every count on this page comes from
+<p>744 entries have not been re-read. So, concretely (every count on this page comes from
 <code>python tools/ledger_census.py</code>, and <code>tests/test_ledger_census.py</code> fails when the page and the
 ledger disagree, because these figures went stale twice in one afternoon before that gate existed):</p>
 <ul>
 <li><strong>The status on a key is worth trusting.</strong> No status moved in the re-read.</li>
 <li><strong>The shape of an entry is worth trusting where a judgement was made, but it is not
-  universal, so check rather than assume.</strong> All 767 carry a status. That 767 counts TOP-LEVEL
+  universal, so check rather than assume.</strong> All 768 carry a status. That 768 counts TOP-LEVEL
   entries; one further entry, <code>pathfinding.PATHFINDING_COSTS.application</code>, is nested inside
-  another and carries its own <code>measured</code> status, so counting every status in the file gives 768
-  and 630 measured. The tools agree on 767 by convention, and the convention undercounts by one. 708 name the rivals the
-  value was chosen against and 514 state what would move it, and 493 do both. The gap is mostly
+  another and carries its own <code>measured</code> status, so counting every status in the file gives 769
+  and 632 measured. The tools agree on 768 by convention, and the convention undercounts by one. 709 name the rivals the
+  value was chosen against and 515 state what would move it, and 494 do both. The gap is mostly
   the 30 <code>datamined</code> keys, where the number was read out of a shipped table and no choice was
   made, so a candidate list would be a category error; those carry a vintage and an engine
   contract instead, which is the right shape for them. But the gap is not only those. 26 of
-  the 629 <code>measured</code> entries name no rival at all, and 13 of those state no promotion criterion
+  the 631 <code>measured</code> entries name no rival at all, and 13 of those state no promotion criterion
   either. This file's rule is that evidence is discrimination and never origin. A measured key
   with no candidate list has therefore recorded nothing that it was discriminated against. Some
   are harmless (<code>time.TICK_MS</code> has no plausible rival). <code>pathfinding.PATH_GOAL_RULE</code> and
@@ -3720,9 +3720,23 @@ battles. Both 17.456 setups (<code>"17.456"</code> and <code>"17.456-20261207"</
 client172612006_kept_point</code> and <code>combat.STRAIGHT_SHOT_RANGE_END = client172612006_spark_aim_tested</code>
 since RoyaleSim 0.1.69. The pair was scored together on six recorded 17.456 battles: unit-ticks
 within 250 native units of the recording went from 0.9523 to 0.9541 and hit points exact from 0.9690
-to 0.9721, with the first divergence later in two battles and earlier in none. Both keys still ship
-the 16.635 client's value, so no 16.635 battle moves, and each entry's <code>meaning</code> records the 17.456
-arm.</p>
+to 0.9721, with the first divergence later in two battles and earlier in none. Since RoyaleSim 0.1.71
+they also run seven more arms measured on that client (<code>client_arms.rs</code> <code>CLIENT_17456_MEASURED</code>):
+<code>spells.BARRAGE_LANDING_PHASE</code>, <code>spawner.SCHEDULED_UNIT_FIRST_UPDATE</code>, <code>combat.RETARGET_WAIT_WHILE_HELD</code>,
+<code>actions.SUB_TICK_DELAY_ROUNDING</code>, <code>status.LEVEL_SET_HEAL_ORDER</code>, <code>targeting.PROJECTILE_HOLD_SCOPE</code> and
+<code>spawner.SPAWNED_FIRST_STEP</code>, each at its <code>client172612006_*</code> candidate. With all nine on, the six
+battles read 0.9709 within 250 and 0.9821 hit points exact, the first divergence later in three and
+earlier in none; on 42 recorded 17.456 battles the last four of them took the pool from 0.9159 / 0.9552
+(the first five arms) to 0.9363 / 0.9665, no first divergence earlier. The four that read the table
+act only on the two 17.456 tables (<code>CardTable::is_client_17456</code>). Every one of these nine keys still
+ships the 16.635 client's value, so no 16.635 battle moves, and each entry's <code>meaning</code> records the
+17.456 arm. A key that acts only on the 17.456.261210 content ships its 17.456 reading instead, and
+the client arms leave it out: since RoyaleSim 0.1.71 <code>spells.BARRAGE_DROP_LAG</code> ships <code>one_update</code>, so
+an Evo Cannon bomb that drops its shot through a flight area lands one tick later than under <code>none</code>
+(shipped through 0.1.70), 45, 41 and 43 ticks after the cannon's first frame. In recorded
+17.456.261210 battles the 38 Evo Cannons whose bombs struck a unit all struck one tick after
+<code>none</code>'s tick, and a scripted barrage's fast and JULIO bombs struck on the cannon's first frame + 41
+and + 43. Only that content has such a bomb, so the older tables play alike under either arm.</p>
 <p><code>tools/oracle_diff.py</code> diffs the engine against a trace tick by tick;
 <code>crates/royalesim/tests/oracle2026.rs</code> gates the recorded first paths.</p>
 <h2 id="open-keys-and-what-would-settle-them">Open keys and what would settle them<a class="headerlink" href="#open-keys-and-what-would-settle-them" title="Permanent link">&para;</a></h2>
@@ -3730,7 +3744,7 @@ arm.</p>
 engine runs on a placeholder for these, so the behaviour it produces is not evidence about the
 real game. Each row names what a recording would have to show. The ledger is the authority; this
 table is a reading guide over it, and a key's own <code>status</code> and <code>promotion_rules</code> win where the two
-disagree. Of the 767 top-level keys with a status, 629 are <code>measured</code>; one more entry, nested inside another, is measured too (768 in all).</p>
+disagree. Of the 768 top-level keys with a status, 631 are <code>measured</code>; one more entry, nested inside another, is measured too (769 in all).</p>
 <table>
 <thead>
 <tr>
@@ -3872,12 +3886,6 @@ disagree. Of the 767 top-level keys with a status, 629 are <code>measured</code>
 <td><code>client17456_kill_from_creation_drain_from_deploy_end</code>: the Hero Ice Wizard's cube is killed 4500 ms after its creation (its interval's ActionKill) and drains its 32 hitpoints over its row's 3450 ms LifeTime from the end of its deploy; both take it 90 ticks after its creation on the engine's clock, and its freeze leaves no slow. Its rival <code>one_clock_row_lifetime</code> (the kill on the LifeTime too) is listed</td>
 <td>hypothesis, LOW</td>
 <td>a 17.456.261210 capture of a cube left alone: its hitpoints on each tick and the tick it is gone, and its victims' first steps</td>
-</tr>
-<tr>
-<td><code>spells.BARRAGE_DROP_LAG</code> (the 17.456.261210 content on)</td>
-<td><code>none</code>: an Evo Cannon bomb whose area now drops its shot 750 ms into its life through a flight area of its own (1300, 1100 or 1200 ms) lands the drop's 15 ticks plus the flight's whole ticks plus 3 after the cannon's first frame, 44, 40 and 42 ticks for its 2050, 1850 and 1950 ms areas, 15 later than before, as the reference engine's action scheduler runs the drop. Its rival <code>one_update</code> (the flight area's start one update later) is listed</td>
-<td>hypothesis, LOW</td>
-<td>a 17.456.261210 capture of an Evo Cannon's barrage: the cannon's first frame and the tick each bomb's damage lands</td>
 </tr>
 <tr>
 <td><code>charge.RAM_FOLLOW_UP_MOMENT</code> (the 17.456.261210 content on)</td>
