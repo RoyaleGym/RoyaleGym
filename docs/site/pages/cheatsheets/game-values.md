@@ -132,7 +132,7 @@ evolution, hero or champion.
 
 ## Cards
 
-The engine's card list on engine build `aa3fd1ab28c715fa` (RoyaleSim 0.1.70), on its default
+The engine's card list on engine build `3937975f47daf275` (RoyaleSim 0.1.71), on its default
 (16.635) card table, by the names RoyaleGym uses. Hitpoints are for one unit at level 11. A
 few names in the list are special versions used in game events. The 15.535 table adds the
 `SuperHogRider` and `GlobalLightning` after the last of these, and a few values differ. To get
