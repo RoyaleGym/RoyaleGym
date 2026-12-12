@@ -1197,7 +1197,8 @@ class RustEngine:
     def set_entity_extras(self, on: bool = True) -> None:
         """Ask for the engine's extra unit values in every ``state()`` from now on, or stop:
         ``EntityState`` spawn_ms .. jumping (``protocol.ENTITY_EXTRA_FIELDS``, royalesim 0.1.53
-        on). Off by default, when they read -1, "not said". ``EntityListObsBuilder(
+        on) and spawn_speed_pct (0.1.71 on; -1 from an older engine). Off by default, when they
+        read -1, "not said". ``EntityListObsBuilder(
         unit_extras=True)`` turns it on when it binds. Refuses an engine that has none."""
         if on and getattr(_core, "ENTITY_EXTRA_FIELDS", None) is None:
             raise ValueError(

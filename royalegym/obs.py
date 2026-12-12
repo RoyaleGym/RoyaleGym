@@ -4487,6 +4487,7 @@ ENTITY_EXTRA_COLUMNS: dict[str, tuple[tuple[str, float, float], ...]] = {
     # units its wave still has to put down / 8; the dash state one-hot (standing, dashing) and
     # its ticks / 20; (speed % - 100) / 100 and (hit speed % - 100) / 100 from buffs, so 0 is
     # unbuffed and -1 frozen (clipped); 1 while leaping the river.
+    # spawn_speed_pct (royalesim 0.1.71 on) has no column: ``UNIT_EXTRAS_FIELDS``.
     "unit_extras": (
         ("spawn_clock", 0.0, 1.0),
         ("spawn_wave_left", 0.0, 1.0),
@@ -4498,6 +4499,12 @@ ENTITY_EXTRA_COLUMNS: dict[str, tuple[tuple[str, float, float], ...]] = {
         ("jumping", 0.0, 1.0),
     ),
 }
+#: The engine's extra unit values the ``unit_extras`` columns read: ``ENTITY_EXTRA_FIELDS`` up to
+#: ``jumping``, which every engine that sends extras sends (royalesim 0.1.53 on).
+#: ``EntityState.spawn_speed_pct`` (0.1.71 on) is decoded but no column reads it: the buffs that
+#: set it are in ``unit_buffs``, and an older engine does not send it, so the columns, and the
+#: rows' order, are the same on every engine that sends the rest.
+UNIT_EXTRAS_FIELDS = ENTITY_EXTRA_FIELDS[: ENTITY_EXTRA_FIELDS.index("jumping") + 1]
 TARGET_OFFSET_TILES = 10  # target_dx / target_dy saturate here
 DEST_OFFSET_TILES = 20  # dest_dx / dest_dy saturate here
 
@@ -4837,11 +4844,11 @@ class EntityListObsBuilder(ObsBuilder):
                 slots = slots[:BUFF_SLOTS] + [(0, 0)] * (BUFF_SLOTS - len(slots))
                 v += [kind for _, kind in slots] + [-neg for neg, _ in slots]
             if flags["unit_extras"]:
-                extra = [getattr(e, f) for f in ENTITY_EXTRA_FIELDS]
+                extra = [getattr(e, f) for f in UNIT_EXTRAS_FIELDS]
                 if min(extra) < 0:
                     raise ValueError(
                         f"unit_extras reads the engine's extra unit values, and entity uid "
-                        f"{e.uid} has none ({dict(zip(ENTITY_EXTRA_FIELDS, extra, strict=True))})"
+                        f"{e.uid} has none ({dict(zip(UNIT_EXTRAS_FIELDS, extra, strict=True))})"
                         ". The engine was not asked for them, or does not send them."
                     )
                 if e.dash_state not in (0, 1, 2):

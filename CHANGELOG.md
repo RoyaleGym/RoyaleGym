@@ -7,6 +7,17 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Added
+- `EntityState.spawn_speed_pct` (royalesim 0.1.71 on): the percent a unit's buffs make the step of
+  its spawn and payout clocks, as `hit_speed_pct` is for its attack clock: 130 under a Rage, 70
+  under an Ice Wizard's slow, 0 under a -100 row, and 100 whatever its buffs where the
+  calibration's arm for that clock reads none. It comes with the other extra unit values
+  (`RustEngine.set_entity_extras`) and reads -1 from an older engine. No `unit_extras` column
+  reads it, since the buffs that set it are in `unit_buffs`, so the observation does not change.
+  royalegym 0.1.36 and older refuse royalesim 0.1.71 at `RustEngine()`, since they do not know
+  this value. A test holds it to the composition of the unit's buffs' columns that
+  `elixir_income` reads from the card table (`RustEngine.buff_spawn_speeds`).
+
 ### Changed
 - On royalesim 0.1.70's 17.456 tables (`client="17.456"` and `"17.456-20261207"`, the client's
   17.456.261210 balance), `RustEngine.buff_kinds()` gains `BarbarianKing_Stun_special_no_reset`,
@@ -54,8 +65,8 @@ change the observation's shape; each such change is listed here.
   it anyway: the opponent's count of that bar read low (the whole cost until the bar filled,
   then less until the count filled too), and both seats' memories had `exact` False for the
   rest of the match. The env now hands its memories the refunds the engine
-  reports (`RustEngine.step_refunds`), and each is credited on its tick. This needs a royalesim
-  that reports them; on one that does not, nothing changes.
+  reports (`RustEngine.step_refunds`), and each is credited on its tick. royalesim 0.1.71 reports
+  them; on an older one nothing changes.
 
 ## 0.1.36 (2026-12-07)
 

@@ -592,7 +592,12 @@ class EntityState(msgspec.Struct, frozen=True, array_like=True):
     # the ticks until the dash starts; dashing with a fixed dash time (the Mega Knight's
     # jump), the ticks until its blow lands. speed_pct / hit_speed_pct: the percent the unit's
     # buffs make its walking speed and its attack clock (a charge is not a buff). jumping: 1
-    # while the unit leaps the river.
+    # while the unit leaps the river. spawn_speed_pct (royalesim 0.1.71 on, -1 from an older
+    # engine even when asked): the percent the unit's buffs make the step of its spawn and
+    # payout clocks, as hit_speed_pct is for its attack clock: 130 under a Rage, 70 under an Ice
+    # Wizard's slow, 0 under a -100 row; 100 whatever its buffs where the calibration's arm for
+    # that clock reads none (economy.PRODUCTION_SPAWN_SPEED = tick_ms on an Elixir Collector).
+    # The buffs alone: a stun that pauses the clock outright is ``stun_ticks``.
     spawn_ms: int = -1
     spawn_wave_left: int = -1
     dash_state: int = -1
@@ -600,13 +605,16 @@ class EntityState(msgspec.Struct, frozen=True, array_like=True):
     speed_pct: int = -1
     hit_speed_pct: int = -1
     jumping: int = -1
+    spawn_speed_pct: int = -1
 
 
 #: The engine's extra unit values, in the order they trail ``EntityState.unit_type``
-#: (``royalesim.ENTITY_EXTRA_FIELDS``, 0.1.53 on). Off unless asked for.
+#: (``royalesim.ENTITY_EXTRA_FIELDS``, 0.1.53 on; ``spawn_speed_pct`` appended in 0.1.71). Off
+#: unless asked for. An engine that sends fewer sends the first ones, in this order
+#: (``rust_engine.check_field_order``), and the rest read -1.
 ENTITY_EXTRA_FIELDS = (
     "spawn_ms", "spawn_wave_left", "dash_state", "dash_ticks", "speed_pct", "hit_speed_pct",
-    "jumping",
+    "jumping", "spawn_speed_pct",
 )
 
 

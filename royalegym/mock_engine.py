@@ -185,6 +185,7 @@ UNREPORTED_ENTITY_FIELDS: tuple[str, ...] = (
     "speed_pct",
     "hit_speed_pct",
     "jumping",
+    "spawn_speed_pct",
 )
 
 # CardInfo fields this engine never states: they stay None, "not said". It models no

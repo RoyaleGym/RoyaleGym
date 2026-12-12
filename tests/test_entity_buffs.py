@@ -33,7 +33,13 @@ import pytest
 from royalegym.action import TileActionParser
 from royalegym.env import ClashParallelEnv
 from royalegym.mock_engine import MockEngine
-from royalegym.obs import BUFF_SLOTS, ENTITY_EXTRA_COLUMNS, EntityListObsBuilder
+from royalegym.obs import (
+    BUFF_SLOTS,
+    ENTITY_EXTRA_COLUMNS,
+    UNIT_EXTRAS_FIELDS,
+    EntityListObsBuilder,
+    spawn_speed_pct,
+)
 from royalegym.protocol import (
     BLUE,
     ENTITY_EXTRA_FIELDS,
@@ -52,7 +58,7 @@ MEMBERS = ["Freeze", "IceWizardSlowDown", "Poison", "Rage", "ZapFreeze"]
 ID = {name: 1 + i for i, name in enumerate(MEMBERS)}
 NOT_SAID = dict.fromkeys(ENTITY_EXTRA_FIELDS, -1)
 NONE_EXTRA = dict(spawn_ms=0, spawn_wave_left=0, dash_state=0, dash_ticks=0, speed_pct=100,
-                  hit_speed_pct=100, jumping=0)
+                  hit_speed_pct=100, jumping=0, spawn_speed_pct=100)
 
 
 class BuffEngine(MockEngine):
@@ -297,20 +303,46 @@ def test_extras_not_said_or_an_unknown_dash_state_are_refused():
             _build(b, parser, msgspec.structs.replace(s, entities=[*towers, bad]))
 
 
+def test_spawn_speed_pct_has_no_column_so_an_engine_that_does_not_send_it_builds_the_same():
+    """royalesim 0.1.71 appends spawn_speed_pct to the extra unit values. No ``unit_extras``
+    column reads it (``UNIT_EXTRAS_FIELDS``: the buffs that set it are in ``unit_buffs``), so a
+    row from an engine before 0.1.71, where it reads -1, is not refused, and every value it can
+    hold builds the same observation."""
+    assert ENTITY_EXTRA_FIELDS.index("spawn_speed_pct") == len(ENTITY_EXTRA_FIELDS) - 1
+    assert ENTITY_EXTRA_FIELDS[:-1] == UNIT_EXTRAS_FIELDS
+    assert len(ENTITY_EXTRA_COLUMNS["unit_extras"]) == 8
+    b, eng, parser = _bound(unit_buffs=True, unit_extras=True)
+    s, towers = _state(eng)
+    t = eng.arena().subtile
+    outs = []
+    for pct in (-1, 100, 130, 0):
+        units = [_unit(2, BLUE, 5 * t, 10 * t, spawn_speed_pct=pct, buffs=(("Rage", 300),),
+                       spawn_ms=4000, speed_pct=135, hit_speed_pct=135),
+                 _unit(4, RED, 9 * t, 20 * t, spawn_speed_pct=pct)]
+        outs.append(_build(b, parser, msgspec.structs.replace(s, entities=[*towers, *units])))
+    assert len(_troops(b, outs[0])) == 2
+    for out in outs[1:]:
+        for key in ("entities", "entity_buffs"):
+            assert np.array_equal(out[key], outs[0][key]), key
+
+
 def test_the_extra_fields_trail_unit_type_and_read_as_not_said_when_absent():
     fields = list(EntityState.__struct_fields__)
     at = fields.index("unit_type") + 1
     assert tuple(fields[at:]) == ENTITY_EXTRA_FIELDS == (
         "spawn_ms", "spawn_wave_left", "dash_state", "dash_ticks", "speed_pct", "hit_speed_pct",
-        "jumping",
+        "jumping", "spawn_speed_pct",
     )
     eng = MockEngine()
     eng.reset(1, MatchSetup(decks=[list(range(8)), list(range(8))]))
     row = msgspec.to_builtins(eng.state().entities[0])
     old = msgspec.convert(row[:at], EntityState)
     assert all(getattr(old, f) == -1 for f in ENTITY_EXTRA_FIELDS)
-    new = msgspec.convert([*row[:at], 1, 2, 3, 4, 5, 6, 7], EntityState)
-    assert [getattr(new, f) for f in ENTITY_EXTRA_FIELDS] == [1, 2, 3, 4, 5, 6, 7]
+    new = msgspec.convert([*row[:at], 1, 2, 3, 4, 5, 6, 7, 8], EntityState)
+    assert [getattr(new, f) for f in ENTITY_EXTRA_FIELDS] == [1, 2, 3, 4, 5, 6, 7, 8]
+    # royalesim 0.1.53 to 0.1.70 send the first seven: the last reads "not said".
+    mid = msgspec.convert([*row[:at], 1, 2, 3, 4, 5, 6, 7], EntityState)
+    assert [getattr(mid, f) for f in ENTITY_EXTRA_FIELDS] == [1, 2, 3, 4, 5, 6, 7, -1]
 
 
 def test_the_field_order_check_holds_the_extras_after_the_engines_row():
@@ -330,6 +362,14 @@ def test_the_field_order_check_holds_the_extras_after_the_engines_row():
                                   ENTITY_EXTRA_FIELDS=list(ENTITY_EXTRA_FIELDS))
     with pytest.raises(RuntimeError, match="something_later"):
         check_field_order(grown)
+    # royalesim 0.1.53 to 0.1.70 send the extras up to jumping; a later one appends a value
+    # this package does not know, which it refuses rather than drop.
+    older = types.SimpleNamespace(ENTITY_FIELDS=base, ENTITY_EXTRA_FIELDS=list(UNIT_EXTRAS_FIELDS))
+    assert check_field_order(older)["ENTITY_EXTRA_FIELDS"] is True
+    newer = types.SimpleNamespace(ENTITY_FIELDS=base,
+                                  ENTITY_EXTRA_FIELDS=[*ENTITY_EXTRA_FIELDS, "next_one"])
+    with pytest.raises(RuntimeError, match="next_one"):
+        check_field_order(newer)
 
 
 # --- the engine -------------------------------------------------------------------------------
@@ -367,7 +407,10 @@ def test_the_engine_says_its_buff_kinds_and_its_extras_match_its_own_rows():
 
     eng = _engine()
     assert eng.field_order_checked["ENTITY_EXTRA_FIELDS"] is True
-    assert list(royalesim.ENTITY_EXTRA_FIELDS) == list(ENTITY_EXTRA_FIELDS)
+    theirs = list(royalesim.ENTITY_EXTRA_FIELDS)
+    # Every royalesim from 0.1.53 sends the ones up to jumping; 0.1.71 on, spawn_speed_pct too.
+    assert theirs == list(ENTITY_EXTRA_FIELDS[: len(theirs)])
+    assert len(theirs) >= len(UNIT_EXTRAS_FIELDS)
     kinds = eng.buff_kinds()
     assert kinds == json.loads(eng._battle.buff_kinds_json())
     assert any("|" in k for k in kinds), "vacuous: no group to split"
@@ -379,16 +422,18 @@ def test_the_engine_says_its_buff_kinds_and_its_extras_match_its_own_rows():
     assert all(getattr(e, f) == -1 for e in plain.entities for f in ENTITY_EXTRA_FIELDS)
     eng.set_entity_extras(True)
     raw = json.loads(eng._battle.state_json(extra=True))["entities"]
-    got = [[getattr(e, f) for f in ENTITY_EXTRA_FIELDS] for e in eng.state().entities]
-    assert got == [r[-len(ENTITY_EXTRA_FIELDS):] for r in raw]
+    told = eng.state().entities
+    got = [[getattr(e, f) for f in theirs] for e in told]
+    assert got == [r[-len(theirs):] for r in raw]
+    assert all(getattr(e, f) == -1 for e in told for f in ENTITY_EXTRA_FIELDS[len(theirs):])
     eng.set_entity_extras(False)
     assert eng.state() == plain
 
 
-def _played(n=700, seed=7, **flags):
+def _played(n=700, seed=7, engine=None, **flags):
     from royalegym import make_env
 
-    env = make_env(deck=DECKS, engine=_engine(),
+    env = make_env(deck=DECKS, engine=engine or _engine(),
                    obs_builder=EntityListObsBuilder(unit_buffs=True, unit_extras=True, **flags))
     rng = np.random.default_rng(seed)
     obs, _ = env.reset(seed=seed)
@@ -424,6 +469,58 @@ def test_a_played_battle_shows_buffs_and_extras_inside_their_bounds():
                     seen[k] += int(cols[k] > 0)
                 seen["speed"] += int(cols["speed"] != 0)
     assert all(v > 0 for v in seen.values()), f"vacuous: {seen}"
+
+
+#: The calibration keys whose arms make every clock read its buffs, so that spawn_speed_pct
+#: reads them on every unit: a producer's payout clock, a Spawn* spawner's, an interval
+#: spawner's or a Goblin Hut's controller's (royalesim 0.1.71's defaults).
+BUFFED_CLOCKS = {
+    "economy.PRODUCTION_SPAWN_SPEED": "buffed",
+    "spawner.SPAWN_SPAWNER_SPAWN_SPEED": "buffed",
+    "spawner.ACTION_SPAWNER_SPAWN_SPEED": "buffed",
+}
+
+
+@needs_053
+def test_the_engines_spawn_speed_pct_is_what_the_card_tables_columns_compose_to():
+    """royalesim 0.1.71's ``spawn_speed_pct``, the percent a unit's buffs make the step of its
+    spawn and payout clocks, is on every unit of a played battle what ``elixir_income`` reads
+    for it: the composition (``obs.spawn_speed_pct``) of its buffs' SpawnSpeedMultiplier
+    columns, which ``RustEngine.buff_spawn_speeds`` reads from the card table the engine runs.
+    A unit carrying a buff the table gives no single column for is left out, and counted. An
+    engine before 0.1.71 does not send it: there it reads -1 on every unit, extras asked for."""
+    import royalesim
+
+    if "spawn_speed_pct" not in list(royalesim.ENTITY_EXTRA_FIELDS):
+        _, states, _ = _played(n=60)
+        units = [e for s in states for e in s.entities]
+        assert units
+        assert all(e.spawn_speed_pct == -1 for e in units)
+        assert any(e.jumping >= 0 for e in units), "the extras were not asked for"
+        return
+    from royalegym.rust_engine import RustEngine
+
+    wrong, unread, seen = [], 0, {"raged": 0, "slowed": 0, "stopped": 0, "none": 0}
+    for seed in (2, 6):  # each rages, slows and stops units
+        eng = RustEngine(calibration_overrides={"cards.CARD_TABLE": TABLE, **BUFFED_CLOCKS})
+        _, states, _ = _played(seed=seed, engine=eng)
+        columns = eng.buff_spawn_speeds()
+        assert columns is not None
+        for s in states:
+            for e in s.entities:
+                cols = [columns.get(name) for name, _ in e.buffs]
+                if None in cols:
+                    unread += 1
+                    continue
+                want = spawn_speed_pct(cols)
+                if e.spawn_speed_pct != want:
+                    wrong.append((seed, s.tick, e.uid, e.buffs, e.spawn_speed_pct, want))
+                key = ("none" if want == 100 else "raged" if want > 100 else
+                       "stopped" if want == 0 else "slowed")
+                seen[key] += 1
+    assert wrong == [], wrong[:5]
+    assert all(seen.values()), f"vacuous: {seen}"
+    assert unread < seen["raged"] + seen["slowed"] + seen["stopped"], (unread, seen)
 
 
 @needs_053

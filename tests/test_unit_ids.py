@@ -732,13 +732,23 @@ TABLE_SINCE = {"client172612006": (0, 1, 65), "client172612006_20261207": (0, 1,
 #: table's buffs give their values per hit, which only status.BUFF_PULSE_AMOUNT per_pulse reads.
 TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456-20261207"}
 #: The arms of a client's ``client_overrides`` that hold no value table. royalesim 0.1.69 adds two
-#: combat arms to both 17.456 clients (a shot at a lost target, a straight shot's range end): no
-#: unit's stats move with them, so no alias pair can split on them.
+#: combat arms to both 17.456 clients (a shot at a lost target, a straight shot's range end), and
+#: 0.1.71 seven more: when a sub-tick delay rounds, a held unit's retarget wait, a scheduled or
+#: spawned unit's first update, a barrage's landing phase, the order of a level set's heal and
+#: rescale, and how long a projectile holds. Each names a rule; no unit's stats move with them,
+#: so no alias pair can split on them.
 CLIENT_ARMS_WITHOUT_VALUES = {
     "cards.CARD_TABLE",
     "status.BUFF_PULSE_AMOUNT",
     "combat.LOST_TARGET_SHOT",
     "combat.STRAIGHT_SHOT_RANGE_END",
+    "actions.SUB_TICK_DELAY_ROUNDING",
+    "combat.RETARGET_WAIT_WHILE_HELD",
+    "spawner.SCHEDULED_UNIT_FIRST_UPDATE",
+    "spawner.SPAWNED_FIRST_STEP",
+    "spells.BARRAGE_LANDING_PHASE",
+    "status.LEVEL_SET_HEAL_ORDER",
+    "targeting.PROJECTILE_HOLD_SCOPE",
 }
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the

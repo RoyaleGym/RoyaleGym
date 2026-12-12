@@ -1097,6 +1097,13 @@ def step(e, ids, start):
 
 if __name__ == "__main__":
     mode, out = sys.argv[1], sys.argv[2]
+    # royalegym 0.1.36 refuses an engine that sends an extra unit value it does not know, such
+    # as royalesim 0.1.71's spawn_speed_pct, appended after the seven it knows. This battle
+    # never asks for them, so the engine is shown those seven.
+    import royalesim
+    known = getattr(royalesim, "ENTITY_EXTRA_FIELDS", None)
+    if known is not None:
+        royalesim.ENTITY_EXTRA_FIELDS = list(known)[:7]
     e, ids = battle()
     start = e.state().tick
     builder = SpatialObsBuilder(elixir_income=True)
