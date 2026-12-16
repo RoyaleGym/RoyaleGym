@@ -96,6 +96,7 @@ from .protocol import (
     ENTITY_EXTRA_FIELDS,
     HAND_SIZE,
     INSTALL_PAGE,
+    NO_DEPLOY_REFUSED,
     RED,
     TEAMS,
     Arena,
@@ -219,7 +220,8 @@ OVERRIDE_FOLLOWED = frozenset(
         # (tests/test_building_territory.py).
         "placement.BUILDING_TERRITORY",
         # Both arms: the cell rule and the spell clamp's zone verdict for a ROLLING card
-        # (tests/test_spell_no_deploy_cells.py).
+        # (tests/test_spell_no_deploy_cells.py), on the card tables the core plays it on
+        # (``rolling_spells_refused_no_deploy``).
         "placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS",
         # placement.TAP_REFUSAL is read and NOT followed: the mask implements touched_cells only,
         # so an override to another arm is refused (tests/test_tap_refusal_guard.py).
@@ -1080,6 +1082,17 @@ class RustEngine:
                 msgspec.structs.replace(c, placement=int(Placement.TROOP)) if c.name in ruled else c
                 for c in self._cards
             ]
+        # NO-DEPLOY GROUND AND THE CARD TABLE. From royalesim 0.1.72 the ledger ships
+        # placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS open and the core plays it on the tables of
+        # client 16.635 and newer only; before, an override opened it on every table. The ledger
+        # says neither, so the core is asked (``rolling_spells_refused_no_deploy``), and where it
+        # refuses, the rules say refuse: the arm the core runs.
+        if self._rules.rolling_skips_no_deploy and rolling_spells_refused_no_deploy(
+            self, battle_args, overrides
+        ):
+            self._rules = msgspec.structs.replace(
+                self._rules, spell_as_deploy_no_deploy_cells=NO_DEPLOY_REFUSED
+            )
         # A CARD THAT TRAVELS UNDER GROUND (the Miner, the Goblin Drill) goes down anywhere
         # on land, and RoyaleSim up to 244c893 reports it under its kind's code, 0 or 1,
         # which would mask it into a troop's or a building's territory. Asked of the core,
@@ -1845,6 +1858,52 @@ def troop_ruled_spells(engine: RustEngine, battle_args: tuple, overrides: dict) 
     )
     _TROOP_RULED_CACHE[key] = ruled
     return ruled
+
+
+_NO_DEPLOY_REFUSED_CACHE: dict[tuple[Any, ...], bool] = {}
+
+
+def rolling_spells_refused_no_deploy(
+    engine: RustEngine, battle_args: tuple, overrides: dict
+) -> bool:
+    """Whether the core refuses NO_DEPLOY every ROLLING spell of the catalogue (the Log, the
+    Barbarian Barrel, the Royal Delivery) tapped on its own king's block, both seats, although
+    the calibration opens that ground to them (placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS =
+    client16635_can_place_on_buildings). royalesim 0.1.72 does on a card table older than client
+    16.635's. Measured on a probe battle built exactly as ``engine``'s, and cached per build,
+    card table, catalogue and constructor arguments. One spell taken there, from either seat,
+    and the arm stays open: the mask gates then name any spell that is not.
+    """
+    probes = [c for c in engine._cards if c.placement == Placement.ROLLING and card_is_spell(c)]
+    blocks = engine._arena.king_blocks
+    if not probes or len(blocks) != len(TEAMS):
+        return False
+    key = (
+        build_digest(),
+        repr(sorted(engine._card_table.items())) if isinstance(engine._card_table, dict)
+        else repr(engine._card_table),
+        tuple(c.name for c in engine._cards),
+        repr(battle_args[2:]),
+        repr(sorted(overrides.items())),
+    )
+    if key in _NO_DEPLOY_REFUSED_CACHE:
+        return _NO_DEPLOY_REFUSED_CACHE[key]
+    battle = _core.Battle(*battle_args, **overrides)
+    full = 1000 * engine.calibration.int("match.MAX_MANA")
+    others = [c.card_id for c in engine._cards if c not in probes]
+    verdicts: set[int] = set()
+    for group, deck in _probe_decks(engine, [c.card_id for c in probes], others):
+        battle.reset(1, [deck, deck], 0, engine._rules.deploy_lockout_ticks, [full, full], None, [])
+        state = engine._decode_state.decode(battle.state_json())
+        for team in TEAMS:
+            x0, y0, x1, y1 = blocks[team]
+            for slot, cid in enumerate(state.players[team].hand):
+                if cid in group:
+                    tap = DeployCommand(team, slot, (x0 + x1) // 2, (y0 + y1) // 2)
+                    verdicts.add(int(engine._status(battle.check_deploy(*engine._wire(tap)))))
+    refused = verdicts == {int(DeployStatus.NO_DEPLOY)}
+    _NO_DEPLOY_REFUSED_CACHE[key] = refused
+    return refused
 
 
 _TUNNEL_CACHE: dict[tuple[Any, ...], frozenset[str]] = {}

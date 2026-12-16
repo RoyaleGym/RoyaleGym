@@ -7,6 +7,22 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Changed
+- With royalesim 0.1.72 the action mask offers the Log, the Barbarian Barrel and the Royal Delivery
+  on their own side's no-deploy ground (the king's block, the back-row strips, the cells at the
+  river's ends) on the default table and both 17.456 tables. That is the engine's new default,
+  `placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = client16635_can_place_on_buildings`, which the mask
+  already followed; the action space keeps its size. The spell clamp, which refused such a tap on
+  the enemy king's block, now moves it to the column's first legal tile.
+
+### Fixed
+- The mask no longer offers those taps on a card table where the engine refuses them. royalesim
+  0.1.72 plays that arm on the tables of client 16.635 and newer only, and refuses the ground on
+  `client15535` and `client160402017`, where the mask, which read the setting alone, offered it.
+  `RustEngine` now asks the engine, and `rules()` states the arm it plays on its table. Under
+  royalesim 0.1.71 and older, where an override of the setting opens every table, the mask still
+  follows it.
+
 ## 0.1.37 (2026-12-12)
 
 ### Added

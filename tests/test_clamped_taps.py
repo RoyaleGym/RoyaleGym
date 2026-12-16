@@ -265,7 +265,9 @@ def _verdicts_agree(engine, parser, team):
             continue
         slots.add(cmd.hand_slot)
         point = np.asarray([cmd.x]), np.asarray([cmd.y])
-        said = int(oracle.zone_verdict(state, team, *point, troop_laws=laws)[0])
+        said = int(oracle.zone_verdict(
+            state, team, *point, troop_laws=laws,
+            no_deploy=oracle._no_deploy_rule(card.placement))[0])
         status = int(engine.check_deploy(cmd))
         if said != (status if status in ZONE else DeployStatus.OK):
             wrong.append((action, card.name, cmd.x, cmd.y, status, said))

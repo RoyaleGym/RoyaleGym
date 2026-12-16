@@ -10,7 +10,9 @@ towers' rects) still refuse it. A spell with a troop's placement (the Heal) and 
 The mask follows the arm in its cell rule (``PlacementOracle.cell_grid``) and in the zone verdict
 the spell clamp reads (``zone_verdict``, ``clamped_tap``); RustEngine follows an override of it
 (``OVERRIDE_FOLLOWED``). MockEngine keeps the test and says so; tests/_arms.py pins that arm
-wherever the two engines are compared.
+wherever the two engines are compared. royalesim 0.1.72 ships the open arm and plays it on the
+card tables of client 16.635 and newer only: RustEngine asks its core
+(``rolling_spells_refused_no_deploy``) and states the arm it plays on the table it loaded.
 
 SKIPS
     The engine tests skip without the engine, and on an engine whose ledger has no
@@ -29,6 +31,7 @@ from royalegym.action import PlacementOracle, TileActionParser, mask_disagreemen
 from royalegym.mock_engine import MockEngine
 from royalegym.protocol import (
     BLUE,
+    CARD_TABLES,
     NO_DEPLOY_REFUSED,
     RED,
     ROLLING_SKIPS_NO_DEPLOY,
@@ -207,12 +210,22 @@ needs_key = pytest.mark.skipif(
 SPELL_DECK = ["Log", "BarbLog", "RoyalDelivery", "Heal", "Knight", "Cannon", "Fireball", "Arrows"]
 
 
-def _engine(arm: str, clamps: bool):
-    from _arms import CLAMPS_OFF, pinned
-    from royalegym.rust_engine import RustEngine
+#: The client whose arms a card table needs beside ``cards.CARD_TABLE`` (its per-hit buffs).
+TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456-20261207"}
+#: The tables of clients before 16.635, where royalesim 0.1.72 plays the open arm as refuse.
+OLDER_TABLES = ("client15535", "client160402017")
 
-    over = {KEY: arm} if clamps else {KEY: arm, **CLAMPS_OFF}
-    engine = RustEngine(calibration_overrides=pinned(over))
+
+def _engine(arm: str, clamps: bool, table: str | None = None):
+    from _arms import CLAMPS_OFF, pinned
+    from royalegym.rust_engine import RustEngine, client_overrides
+
+    over = pinned({KEY: arm} if clamps else {KEY: arm, **CLAMPS_OFF})
+    if table is not None:
+        client = TABLE_CLIENT.get(table)
+        over = {**(client_overrides(client) if client else {}), "cards.CARD_TABLE": table, **over}
+        return RustEngine(calibration_overrides=over)
+    engine = RustEngine(calibration_overrides=over)
     assert engine.rules().spell_as_deploy_no_deploy_cells == arm, "the rules did not follow the arm"
     return engine
 
@@ -226,13 +239,9 @@ def _reset(rust, board):
     return rust.state()
 
 
-@needs_key
-@pytest.mark.parametrize("board", list(BOARDS))
-@pytest.mark.parametrize("arm", SPELL_AS_DEPLOY_NO_DEPLOY_CELLS)
-def test_the_mask_is_the_engines_verdict_point_by_point(arm, board):
-    """Clamps off, so ``check_deploy`` is the zone's own verdict at every tile and half-tile centre,
-    for each rolling spell and the Heal, both seats."""
-    rust = _engine(arm, clamps=False)
+def _point_by_point(rust, board):
+    """(disagreements of the mask with ``check_deploy`` at every tile and half-tile centre, the
+    points on no-deploy ground the mask gives each card), both seats."""
     st = _reset(rust, board)
     oracle = PlacementOracle(rust.arena(), rust.rules(), rust.cards())
     wrong, opened = [], {}
@@ -251,13 +260,58 @@ def test_the_mask_is_the_engines_verdict_point_by_point(arm, board):
                     if bool(m) != (status == DeployStatus.OK):
                         wrong.append((team, card.name, pitch, cx, cy, int(m),
                                       DeployStatus(status).name))
+    return wrong, opened
+
+
+ROLLING = ("Log", "BarbLog", "RoyalDelivery")
+
+
+@needs_key
+@pytest.mark.parametrize("board", list(BOARDS))
+@pytest.mark.parametrize("arm", SPELL_AS_DEPLOY_NO_DEPLOY_CELLS)
+def test_the_mask_is_the_engines_verdict_point_by_point(arm, board):
+    """Clamps off, so ``check_deploy`` is the zone's own verdict at every tile and half-tile centre,
+    for each rolling spell and the Heal, both seats."""
+    wrong, opened = _point_by_point(_engine(arm, clamps=False), board)
     assert not wrong, f"{len(wrong)} disagreements, first {wrong[:6]}"
-    rolling = ("Log", "BarbLog", "RoyalDelivery")
     if arm == ROLLING_SKIPS_NO_DEPLOY:
-        assert all(opened[n] > 0 for n in rolling), opened
+        assert all(opened[n] > 0 for n in ROLLING), opened
     else:
-        assert not any(opened[n] for n in rolling), opened
+        assert not any(opened[n] for n in ROLLING), opened
     assert opened["Heal"] == 0, "the Heal stood on no-deploy ground"
+
+
+@needs_key
+def test_under_the_open_arm_the_mask_is_the_engines_on_every_card_table():
+    """The ledger's arm is not the whole rule: royalesim 0.1.72, which ships the open arm, plays it
+    on the tables of client 16.635 and newer and refuses no-deploy ground on the older two, while
+    0.1.55 to 0.1.71, which ship refuse, play an override of it on every table. The rules state
+    what the engine does on its table, with the clamps off (point by point) and on."""
+    from _arms import shipped_placement
+    from royalegym.rust_engine import engine_card_table
+
+    ships_it = shipped_placement()["SPELL_AS_DEPLOY_NO_DEPLOY_CELLS"]["value"] != NO_DEPLOY_REFUSED
+    read = {}
+    for table in CARD_TABLES:
+        if engine_card_table(table) == (None, None):
+            continue  # this engine has no copy of the table, and refuses its arm
+        rust = _engine(ROLLING_SKIPS_NO_DEPLOY, clamps=False, table=table)
+        assert rust.card_table_arm == table
+        wrong, opened = _point_by_point(rust, "red_left_down")
+        assert not wrong, f"{table}: {len(wrong)} disagreements, first {wrong[:6]}"
+        read[table] = rust.rules().rolling_skips_no_deploy
+        assert {opened[n] > 0 for n in ROLLING} == {read[table]}, (table, opened)
+        assert opened["Heal"] == 0, table
+        clamped = _engine(ROLLING_SKIPS_NO_DEPLOY, clamps=True, table=table)
+        st = _reset(clamped, "red_left_down")
+        parser = TileActionParser()
+        parser.bind(clamped)
+        for team in (BLUE, RED):
+            assert mask_disagreements(clamped, parser, st, team) == [], (table, team)
+    # One table of each kind at least: a wheel carries no copy of the 16.402 one.
+    assert {"client160635007_20261103", "client15535"} <= set(read), read
+    want = {table: not (ships_it and table in OLDER_TABLES) for table in read}
+    assert read == want
 
 
 @needs_key

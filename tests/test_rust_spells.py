@@ -53,7 +53,7 @@ import msgspec
 import numpy as np
 import pytest
 
-from _arms import refusing
+from _arms import mock_zones, refusing
 from _lockout import lockout_ticks
 from royalegym import rust_engine as rust_engine_module
 from royalegym.action import PlacementOracle
@@ -248,9 +248,16 @@ def spell_legality(rust, mock, oracle, tower_hp):
     return dis, seen, special
 
 
+def mocks_rules() -> dict[str, str]:
+    """The ``calibration_overrides`` a RustEngine compared with MockEngine runs: no clamp, and
+    MockEngine's zones (royalesim 0.1.72 opens no-deploy ground to the Log, MockEngine does not).
+    The shipped zones are graded without MockEngine, below."""
+    return {**refusing(), **mock_zones()}
+
+
 @pytest.fixture(scope="module")
 def spell_engines():
-    rust = RustEngine(card_names=SPELL_CAT, calibration_overrides=refusing())
+    rust = RustEngine(card_names=SPELL_CAT, calibration_overrides=mocks_rules())
     mock = MockEngine(card_names=SPELL_CAT)
     # The mask is built from RustEngine's OWN catalogue -- what the env binds to.
     oracle = PlacementOracle(rust.arena(), rust.rules(), rust.cards())
@@ -292,10 +299,42 @@ def test_spell_mask_mock_and_rust_agree_on_every_half_cell(spell_engines, towers
     assert special[("GoblinBarrel", "OK on a no-deploy cell")] >= 100, dict(special)
 
 
+@pytest.mark.parametrize("towers", list(TERRITORY_STATES))
+def test_spell_mask_and_rust_agree_on_every_half_cell_on_the_shipped_zones(towers):
+    """The same points and boards on the zones a plain RustEngine runs, mask against engine: the
+    three-way test pins MockEngine's, which refuse the Log on no-deploy ground. The Log stands
+    there exactly when the rules say so."""
+    rust = RustEngine(card_names=SPELL_CAT, calibration_overrides=refusing())
+    oracle = PlacementOracle(rust.arena(), rust.rules(), rust.cards())
+    rust.reset(4, spell_setup(rust.arena(), TERRITORY_STATES[towers]))
+    st, a = rust.state(), rust.arena()
+    xs, ys = every_half_cell_point(a)
+    nodeploy = ~oracle._touches_only(~oracle.nodeploy, xs, ys)
+    wrong, on_nodeploy, checked = [], collections.Counter(), 0
+    for team in (BLUE, RED):
+        for slot, card_id in enumerate(st.players[team].hand):
+            card = rust.cards()[card_id]
+            mask = oracle.legal_points(st, team, card, xs, ys)
+            for x, y, m, nd in zip(xs.tolist(), ys.tolist(), mask.tolist(), nodeploy.tolist(),
+                                   strict=True):
+                status = rust.check_deploy(DeployCommand(team, slot, x, y))
+                checked += 1
+                on_nodeploy[card.name] += int(nd and status == DeployStatus.OK)
+                if bool(m) != (status == DeployStatus.OK):
+                    wrong.append((team, card.name, x, y, int(m), DeployStatus(status).name))
+    assert not wrong, f"{len(wrong)} disagreements, first {wrong[:6]}"
+    assert checked == 8 * xs.size
+    if rust.rules().rolling_skips_no_deploy:
+        assert on_nodeploy["Log"] >= 100, dict(on_nodeploy)
+    else:
+        assert on_nodeploy["Log"] == 0, dict(on_nodeploy)
+    assert on_nodeploy["Fireball"] >= 100, dict(on_nodeploy)
+
+
 def test_plant_adapter_maps_the_barrel_to_anywhere_is_caught(monkeypatch):
     """Regression plant: kind 4 read as SPELL -- the mask offers the river to a Goblin
     Barrel that both engines refuse as WATER, and nothing else changes."""
-    clean = RustEngine(card_names=SPELL_CAT, calibration_overrides=refusing())
+    clean = RustEngine(card_names=SPELL_CAT, calibration_overrides=mocks_rules())
     mock = MockEngine(card_names=SPELL_CAT)
     ok_dis, _, _ = spell_legality(
         clean,
@@ -305,7 +344,7 @@ def test_plant_adapter_maps_the_barrel_to_anywhere_is_caught(monkeypatch):
     )
     assert not ok_dis, "baseline must be green"
     monkeypatch.setitem(rust_engine_module._PLACEMENT_OF_KIND, 4, Placement.SPELL)
-    rust = RustEngine(card_names=SPELL_CAT, calibration_overrides=refusing())
+    rust = RustEngine(card_names=SPELL_CAT, calibration_overrides=mocks_rules())
     assert rust.cards()[BARREL].placement == Placement.SPELL, "plant did not land"
     oracle = PlacementOracle(rust.arena(), rust.rules(), rust.cards())
     dis, _, _ = spell_legality(rust, mock, oracle, TERRITORY_STATES["all_up"])

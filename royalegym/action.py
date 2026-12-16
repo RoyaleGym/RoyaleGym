@@ -13,7 +13,8 @@ WHY THIS AND NOT THE ALTERNATIVES
       the PAIR: elixir is per card, territory depends on placement type (spells go
       anywhere, a Goblin Barrel anywhere but water, a Log only where a troop may go
       but over buildings (and onto no-deploy ground only under
-      placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = client16635_can_place_on_buildings),
+      placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = client16635_can_place_on_buildings,
+      RoyaleSim 0.1.72's default),
       a building into an opened pocket only under
       placement.BUILDING_TERRITORY = enemy_tower_no_deploy_rects, a Miner anywhere on
       land but not on a building, a Mirror wherever the card it copies may go),

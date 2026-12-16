@@ -1094,7 +1094,9 @@ BUILDING_TERRITORY = (OWN_HALF_BUILDINGS, BUILDINGS_IN_TROOP_RECTS)
 #: card, placement code 3 (a spell placed as a deploy that may stand on buildings: the Log, the
 #: Barbarian Barrel, the Royal Delivery and their hero forms), skips that test; out of the arena,
 #: water and its territory (the river band, the alive enemy crown towers' rects) still refuse it.
-#: The Heal, a spell with a troop's placement, and every troop keep the test.
+#: The Heal, a spell with a troop's placement, and every troop keep the test. royalesim 0.1.72 ships
+#: the second arm and plays it on the card tables of client 16.635 and newer; on an older table it
+#: refuses, and ``RustEngine``'s rules then say "refuse" whatever the ledger does.
 NO_DEPLOY_REFUSED = "refuse"
 ROLLING_SKIPS_NO_DEPLOY = "client16635_can_place_on_buildings"
 SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = (NO_DEPLOY_REFUSED, ROLLING_SKIPS_NO_DEPLOY)
@@ -1316,7 +1318,9 @@ class DeployRules(msgspec.Struct, frozen=True):
         "refuse", no card's tap may touch a NO_DEPLOY cell; or
         "client16635_can_place_on_buildings", a ROLLING card's tap skips that test (the
         Log, the Barbarian Barrel and the Royal Delivery onto their own king's block or the
-        back-row strips), its territory and the water still judged (royalesim 0.1.55).
+        back-row strips), its territory and the water still judged (royalesim 0.1.55;
+        0.1.72's default). ``RustEngine.rules()`` states the arm the engine plays on its
+        card table, which from 0.1.72 is "refuse" on a table older than client 16.635's.
     tap_refusal
         placement.TAP_REFUSAL (``TAP_REFUSAL``): "touched_cells", a troop or building tap
         judged by every half-cell it touches and by its territory. The only arm implemented:

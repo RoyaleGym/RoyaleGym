@@ -156,8 +156,9 @@ The design rationale for each family lives with the code:
 `(tx, ty)` (one of 18 x 32), in the acting player's own frame, so one policy head plays both
 seats. Legality is a property of the *pair* (card, tile). Elixir is per card. Territory
 depends on the card's placement type (spells anywhere, a Goblin Barrel anywhere but water, a
-Log where a troop may go but over buildings, and onto no-deploy ground only under
-placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = client16635_can_place_on_buildings, a building into
+Log where a troop may go but over buildings, and onto no-deploy ground such as its own king's
+block only under placement.SPELL_AS_DEPLOY_NO_DEPLOY_CELLS = client16635_can_place_on_buildings,
+royalesim 0.1.72's default on the card tables of client 16.635 and newer, a building into
 an enemy pocket only under placement.BUILDING_TERRITORY = enemy_tower_no_deploy_rects, royalesim
 0.1.54's default).
 Footprints depend on the card's radius. A joint space is the only shape in which a mask can
