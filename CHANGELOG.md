@@ -7,7 +7,21 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Added
+- `RustEngine.set_state_extras()` (royalesim 0.1.73 on): `state()` returns everything the engine
+  says about the battle, as a `protocol.BattleExtraState`. Each unit gains its attack, spawn,
+  ability and landing clocks, its buffs by their own row names, and what holds or enchants it; each
+  projectile and spell its id, damage and time left; each player the refill clock and the ability
+  buttons' windows; and the frame the areas that are none of these. Off by default, when a state
+  holds and costs what it did. No observation builder reads it, and much of it a player could not
+  see, so a builder that should play fair has to choose.
+- `RustEngine.state_extra_codes()` names those values' codes, and `RustEngine.unit_bases()` says
+  which unit each unit type is a version of.
+
 ### Changed
+- `RustEngine()` runs on a royalesim that adds extra unit values past the ones this version knows,
+  and leaves them unread. royalegym 0.1.37 and older refuse such an engine, so **royalesim 0.1.73
+  needs royalegym 0.1.38**. Renamed or moved values are still refused.
 - With royalesim 0.1.72 the action mask offers the Log, the Barbarian Barrel and the Royal Delivery
   on their own side's no-deploy ground (the king's block, the back-row strips, the cells at the
   river's ends) on the default table and both 17.456 tables. That is the engine's new default,

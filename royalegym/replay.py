@@ -40,6 +40,7 @@ from .protocol import (
     MatchSetup,
     ProjectileState,
     SpellState,
+    plain_rows,
 )
 
 if TYPE_CHECKING:
@@ -263,16 +264,19 @@ def _another_engine(header: TraceHeader, engine: Engine) -> str | None:
 
 def _frame(engine: Engine) -> TraceFrame:
     s = engine.state()
+    # The plain row types, also after ``RustEngine.set_state_extras``, since the header names
+    # their columns and a loaded trace holds these. The eight extra values
+    # ``EntityState`` has room for are in a trace whenever either request is on, else -1.
     return TraceFrame(
         tick=s.tick,
-        entities=list(s.entities),
+        entities=plain_rows(s.entities, EntityState),
         elixir_milli=[p.elixir_milli for p in s.players],
         crowns=[p.crowns for p in s.players],
         hands=[list(p.hand) for p in s.players],
         state_hash=_hex(engine.state_hash()),
-        spells=list(s.spells),
+        spells=plain_rows(s.spells, SpellState),
         next_cards=[p.next_card for p in s.players],
-        projectiles=list(s.projectiles),
+        projectiles=plain_rows(s.projectiles, ProjectileState),
         evo=[[list(r) for r in p.evo] for p in s.players],
         abilities=[[list(r) for r in p.abilities] for p in s.players],
     )

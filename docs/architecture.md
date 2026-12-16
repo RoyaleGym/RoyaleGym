@@ -52,6 +52,10 @@ behind a Python override for people who want to experiment. Never the other way 
 - `RustEngine` (`rust_engine.py`), the adapter over the compiled `royalesim` core. A step is
   one Rust call: validate, apply, then tick N times with the GIL released. The state
   snapshot comes back as one JSON byte string, decoded straight into protocol structs.
+  After `set_state_extras()` (royalesim 0.1.73 on) that snapshot is a `BattleExtraState`: the
+  same rows, each followed by the rest of what the engine says about it. The comments in
+  `protocol.py` give every column's unit. It is the whole battle and not one player's view, so
+  what a policy may see of it is the observation builder's choice.
 
 Everything else in `royalegym` is engine-agnostic: no module other than those two knows
 which engine it is driving.

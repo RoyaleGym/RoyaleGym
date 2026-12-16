@@ -611,7 +611,8 @@ class EntityState(msgspec.Struct, frozen=True, array_like=True):
 #: The engine's extra unit values, in the order they trail ``EntityState.unit_type``
 #: (``royalesim.ENTITY_EXTRA_FIELDS``, 0.1.53 on; ``spawn_speed_pct`` appended in 0.1.71). Off
 #: unless asked for. An engine that sends fewer sends the first ones, in this order
-#: (``rust_engine.check_field_order``), and the rest read -1.
+#: (``rust_engine.check_field_order``), and the rest read -1. One that sends more (royalesim 0.1.73
+#: on) adds them after these, and only ``EntityExtraState`` reads them.
 ENTITY_EXTRA_FIELDS = (
     "spawn_ms", "spawn_wave_left", "dash_state", "dash_ticks", "speed_pct", "hit_speed_pct",
     "jumping", "spawn_speed_pct",
@@ -804,6 +805,218 @@ class BattleState(msgspec.Struct, frozen=True):
     # Projectiles in flight. Keyed rather than positional (BattleState is a JSON object),
     # so this one is safe by name. Empty from an engine that exports none.
     projectiles: list[ProjectileState] = []
+
+
+# THE FULL EXPORT (royalesim 0.1.73 on), asked for with ``RustEngine.set_state_extras``: every row
+# the engine sends, with the values it adds after its own columns. Row types of their own, so a
+# state nobody asked more of stays as small and as fast to read as before. A column's name and
+# place are the engine's (``rust_engine.check_extra_layouts``); its docs say the same in full.
+#
+# WHOSE KNOWLEDGE: none of this depends on who reads it, and a player does not see all of it of the
+# other side: its elixir, hand, draw queue, refill clock and buttons; where a tunneller will come
+# up; the counters no mark on the unit shows (souls, quests, daggers, snipes, special and enchant
+# counts, the spawn and payout clocks); an ability still waiting; the areas of a play not on the
+# board yet. royalesim's docs/api.md has the list. A builder that must be fair leaves those out.
+#
+# "NOTHING" is 0 for a count, a clock, a code or a flag; -1 for a uid, an index or a point (0 is a
+# real one); None for a name; () for a list. None in any OTHER column is "not said", which the
+# engine never sends: a row built by hand, or from a plain one. (-1 cannot say it here: a pulse
+# that heals is a negative number.)
+# A CLOCK IN TICKS counts the tick its event falls on: 1 is the next tick. A clock in ms is the
+# engine's own and falls by ``tick_ms`` on a tick that runs it, but ``next_unit_ms`` and
+# ``payout_ms`` by ``spawn_speed_pct`` percent of that; ``attack_ms`` and ``king_wake_ms`` count up.
+# A stun or a freeze stops the attack, spawn and payout clocks. The life, deploy, buff, grounded
+# and parry clocks run on through it.
+# A CODE indexes the engine's list of names: ``RustEngine.state_extra_codes``.
+# A HEIGHT (``z``) is in the game's own units, 1000 to a tile and 0 on the ground, where every other
+# length is in subtiles; ``vz`` is what it gains over the next tick. No rule of the battle reads it.
+
+
+class BuffRow(msgspec.Struct, frozen=True, array_like=True):
+    """One buff of ``EntityExtraState.buff_rows``, beside the pair at the same place in
+    ``EntityState.buffs``."""
+
+    # The name of the one buff row it is, where ``buffs`` can give a '|' group: the card table's, or
+    # the engine's own for a hold it makes itself. (The group's name in a battle loaded from a save
+    # older than royalesim 0.1.73, until the buff is applied again.)
+    row: str | None
+    ms: int  # ms left; 0 for a buff with no clock
+    pulse_ms: int  # ms to its next pulse; 0 when it does not pulse
+    pulse: int  # the hitpoints that pulse takes off a troop, negative when it heals
+
+
+class EntityExtraState(EntityState, frozen=True, array_like=True):
+    """``EntityState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
+
+    life_ms: int | None = None  # until it is gone by its own clock alone, its deploy included
+    attack_ms: int | None = None  # attack progress; a hit falls at each multiple of hit_speed_ms
+    attack_load_ms: int | None = None  # the load timer, set to load_time_ms by every hit
+    hit_speed_ms: int | None = None  # its record's HitSpeed now; buffs do not change it
+    load_time_ms: int | None = None
+    attack_step_ms: int | None = None  # what attack_ms gains on a tick it runs, buffs included
+    hit_ticks: int | None = None  # until the swing under way hits or fires
+    buff_rows: tuple[BuffRow, ...] | None = None  # one per entry of ``buffs``, in its order
+    next_unit_ms: int | None = None  # to its next unit or wave, at spawn_speed_pct of the pace
+    spawner_state: int | None = None  # code; a Goblin Hut's
+    payout_ms: int | None = None  # to its next elixir payout, at spawn_speed_pct of the pace
+    cast_ticks: int | None = None  # held by its own ability's cast (stun_ticks counts them too)
+    effect_ticks: int | None = None  # until its pressed ability takes effect
+    ability_phase: int | None = None  # code; where its ability's run is
+    ability_phase_ticks: int | None = None  # until that phase ends, where a clock ends it
+    ability_left: int | None = None  # dashes, blows, copies or units its run still has
+    stage: int | None = None  # an Inferno's damage stage, from 1
+    stage_left: int | None = None  # to the next stage: ms of attack_ms (Evo Inferno Dragon: hits)
+    hide_state: int | None = None  # code; a Tesla's, an Evo Goblin Drill's
+    hide_ms: int | None = None
+    enchant_uid: int | None = None  # the Rune Giant that enchanted it, while it lives
+    enchant_count: int | None = None  # attacks since it took the enchant
+    enchant_next: int | None = None  # attacks to its next bonus; 1 is the next attack
+    enchant_ms: int | None = None  # what the enchant has left once its giver is gone
+    snipes_left: int | None = None  # an Evo Musketeer's
+    grounded_ms: int | None = None  # a flier held on the ground, counted from the catch
+    souls: int | None = None  # a Skeleton King's
+    charges: int | None = None  # a Dagger Duchess's daggers in hand
+    recharge_ms: int | None = None  # until her next one; runs only while she does not attack
+    quest_count: int | None = None  # a Hero Mini P.E.K.K.A.'s bars, a Barbarian King's count
+    quest_ms: int | None = None
+    held_by_uid: int | None = None  # the cage, Fisherman or Barbarian King that holds it
+    held_state: int | None = None  # code
+    held_ticks: int | None = None  # until that state ends, where a clock ends it
+    speed: int | None = None  # subtiles a tick it walks now, its buffs and its charge included
+    deploy_total_ms: int | None = None  # its whole deploy time; 0 once deployed
+    land_ticks: int | None = None  # until its leap, dash, throw or pull lands
+    land_x: int | None = None  # where, engine frame; -1 where nothing fixes the point
+    land_y: int | None = None
+    taunted_by_uid: int | None = None
+    taunt_ticks: int | None = None
+    parry_ms: int | None = None  # until a Ronin's counter is ready
+    special_ms: int | None = None  # a unit's own second clock (a net, a rocket, a pulse, a hook)
+    special_count: int | None = None  # attacks to its special one; 1 is the next attack
+    untargetable_ticks: int | None = None  # until an enemy may take it as a target at all
+    z: int | None = None  # its height now: a flier's, and what a leap, throw or lift adds
+    vz: int | None = None
+
+
+class ProjectileExtraState(ProjectileState, frozen=True, array_like=True):
+    """``ProjectileState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
+
+    # Its own id, 0 before it has one. Projectiles and spells share one numbering, apart from the
+    # entities': the same number can be an entity's uid too. ``firer_uid`` and ``target_uid`` are
+    # entities', ``parent_uid`` a projectile's.
+    uid: int | None = None
+    firer_uid: int | None = None  # the entity that fired it, kept after it is gone
+    parent_uid: int | None = None  # the shot it was made from, 0 for none
+    level: int | None = None
+    kind: int | None = None  # code; the kind of flight
+    damage: int | None = None  # to the unit it flies at, before that one's shield and armour
+    unit_damage: int | None = None  # to each troop or building it hits
+    crown_damage: int | None = None  # to each crown tower it hits
+    reach: int | None = None  # a straight shot's, from its line, subtiles
+    speed: int | None = None  # subtiles a tick
+    ticks_flown: int | None = None
+    ticks_left: int | None = None  # until it lands, or until a straight shot is gone
+    exact: int | None = None  # 1: ticks_left is fixed. 0: it is to where its target stands now
+    hops_left: int | None = None
+    buff_row: str | None = None  # the buff it hangs; not said when ``buff_ms`` is None
+    buff_ms: int | None = None
+    z: int | None = None
+    vz: int | None = None
+
+
+class ArrowRow(msgspec.Struct, frozen=True, array_like=True):
+    """One arrow of a volley in the air (``SpellExtraState.arrows``), engine frame."""
+
+    x: int
+    y: int
+    aim_x: int
+    aim_y: int
+    ticks_left: int
+    z: int
+    vz: int
+
+
+class SpellExtraState(SpellState, frozen=True, array_like=True):
+    """``SpellState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
+
+    uid: int | None = None  # its own id, as ``ProjectileExtraState.uid``
+    owner_uid: int | None = None  # the entity an area rides on
+    left_ticks: int | None = None  # until the object is gone
+    effect_ticks: int | None = None  # until it next does something
+    radius: int | None = None  # its hit's, subtiles; 0 for a roll
+    half_w: int | None = None  # a roll's box
+    half_h: int | None = None
+    damage: int | None = None  # one hit, to a troop or a building
+    crown_damage: int | None = None  # one hit, to a crown tower
+    pulse: int | None = None  # one pulse of the buff it hangs, negative when it heals
+    hits_left: int | None = None  # strikes, units or arrows still to come
+    buff_row: str | None = None  # the buff it hangs; not said when ``buff_ms`` is None
+    buff_ms: int | None = None
+    arrows: tuple[ArrowRow, ...] | None = None
+    z: int | None = None
+    vz: int | None = None
+
+
+class AreaRow(msgspec.Struct, frozen=True, array_like=True):
+    """Something on the board that is no entity, spell or projectile (``BattleExtraState.areas``):
+    an area a unit runs, or what is coming down and has no body yet. Engine frame."""
+
+    kind: int  # code
+    owner_uid: int
+    team: int
+    card_id: int
+    x: int
+    y: int
+    aim_x: int  # where it goes; its own point when it stands still
+    aim_y: int
+    radius: int
+    half_w: int
+    half_h: int
+    left_ticks: int  # until it ends or lands
+    becomes: int  # what stands there then, an index into ``unit_types()``; -1 for nothing
+    count: int  # how many of them
+    z: int
+    vz: int
+
+
+class ButtonWindow(msgspec.Struct, frozen=True, array_like=True):
+    """When one ability button can be pressed (``PlayerExtraState.ability_windows``)."""
+
+    opens_ticks: int  # until a press is taken, where a clock holds the button
+    closes_ticks: int  # for which a press is still taken, where the button closes
+
+
+class PlayerExtraState(PlayerState, frozen=True):
+    """``PlayerState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
+
+    queue: list[int] | None = None  # the draw queue, catalogue ids, next first
+    ability_uids: list[int | None] | None = None  # per button, the uid of the unit behind it
+    # Per hand slot, the (record name, form) a play of it puts down, None where none resolves. The
+    # record's name and not the catalogue card's: ("Knight_hero", 2).
+    hand_plays: list[tuple[str, int] | None] | None = None
+    # ms since the king's wake was triggered, counting up and on past it; -1 before that
+    king_wake_ms: int | None = None
+    refill_ms: int | None = None  # until an empty hand slot is refilled
+    ability_windows: list[ButtonWindow] | None = None  # parallel to ``abilities``
+
+
+class BattleExtraState(BattleState, frozen=True):
+    """``BattleState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
+
+    players: list[PlayerExtraState]
+    entities: list[EntityExtraState]
+    spells: list[SpellExtraState] = []
+    projectiles: list[ProjectileExtraState] = []
+    tiebreak: int | None = None  # code; overtime has ended level
+    areas: list[AreaRow] | None = None
+
+
+def plain_rows(rows: list[Any], row_type: type) -> list[Any]:
+    """``rows`` as ``row_type`` rows, whatever an extra row type adds dropped. The list itself when
+    they already are: two structs of different types never compare equal, and a trace holds the
+    plain ones."""
+    if all(type(r) is row_type for r in rows):
+        return list(rows)
+    return msgspec.convert(msgspec.to_builtins(rows), list[row_type])  # type: ignore[valid-type]
 
 
 class SpawnSpec(msgspec.Struct, frozen=True):
@@ -1841,8 +2054,26 @@ def mirror_state(arena: Arena, s: BattleState) -> BattleState:
     (``PlayerState.pending`` kind 0; a press has no tap). Before 2026-11-11 facing, dest,
     pending and projectiles were left in the original frame, and the seat-flip gate, fed
     MockEngine states that leave them at their defaults, could not see it.
+
+    In a ``BattleExtraState`` (``RustEngine.set_state_extras``) the landing points (``land_x``,
+    ``land_y``), each arrow of a volley and the ``areas`` turn too.
     """
     w, h = arena.width, arena.height
+
+    def more(e: EntityState) -> dict[str, int]:
+        if not isinstance(e, EntityExtraState):
+            return {}
+        return {
+            k: size - v
+            for k, v, size in (("land_x", e.land_x, w), ("land_y", e.land_y, h))
+            if v is not None and v >= 0
+        }
+
+    def arrows(sp: SpellState) -> dict[str, Any]:
+        if not isinstance(sp, SpellExtraState) or sp.arrows is None:
+            return {}
+        return {"arrows": tuple(_turned_points(a, w, h) for a in sp.arrows)}
+
     ents = [
         msgspec.structs.replace(
             e,
@@ -1863,6 +2094,7 @@ def mirror_state(arena: Arena, s: BattleState) -> BattleState:
                     h - e.footprint[1],
                 )
             ),
+            **more(e),
         )
         for e in s.entities
     ]
@@ -1876,6 +2108,7 @@ def mirror_state(arena: Arena, s: BattleState) -> BattleState:
             y=arena.height - sp.y,
             aim_x=arena.width - sp.aim_x,
             aim_y=arena.height - sp.aim_y,
+            **arrows(sp),
         )
         for sp in s.spells
     ]
@@ -1896,8 +2129,21 @@ def mirror_state(arena: Arena, s: BattleState) -> BattleState:
     winner = s.winner
     if winner in (Winner.BLUE, Winner.RED):
         winner = 1 - winner
+    frame: dict[str, Any] = {}
+    if isinstance(s, BattleExtraState) and s.areas is not None:
+        frame["areas"] = [
+            msgspec.structs.replace(_turned_points(a, w, h), team=1 - a.team) for a in s.areas
+        ]
     return msgspec.structs.replace(
-        s, entities=ents, players=players, winner=winner, spells=spells, projectiles=projectiles
+        s, entities=ents, players=players, winner=winner, spells=spells, projectiles=projectiles,
+        **frame,
+    )
+
+
+def _turned_points(row: Any, w: int, h: int) -> Any:
+    """An ``ArrowRow`` or ``AreaRow`` with its place and its aim turned 180 degrees."""
+    return msgspec.structs.replace(
+        row, x=w - row.x, y=h - row.y, aim_x=w - row.aim_x, aim_y=h - row.aim_y
     )
 
 

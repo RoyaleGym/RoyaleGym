@@ -343,6 +343,9 @@ def test_the_extra_fields_trail_unit_type_and_read_as_not_said_when_absent():
     # royalesim 0.1.53 to 0.1.70 send the first seven: the last reads "not said".
     mid = msgspec.convert([*row[:at], 1, 2, 3, 4, 5, 6, 7], EntityState)
     assert [getattr(mid, f) for f in ENTITY_EXTRA_FIELDS] == [1, 2, 3, 4, 5, 6, 7, -1]
+    # royalesim 0.1.73 on sends more, some of them lists and nulls.
+    longer = msgspec.json.encode([*row[:at], 1, 2, 3, 4, 5, 6, 7, 8, 9, [["Rage", 1, 2, 3]], None])
+    assert msgspec.json.decode(longer, type=EntityState) == new
 
 
 def test_the_field_order_check_holds_the_extras_after_the_engines_row():
@@ -362,14 +365,20 @@ def test_the_field_order_check_holds_the_extras_after_the_engines_row():
                                   ENTITY_EXTRA_FIELDS=list(ENTITY_EXTRA_FIELDS))
     with pytest.raises(RuntimeError, match="something_later"):
         check_field_order(grown)
-    # royalesim 0.1.53 to 0.1.70 send the extras up to jumping; a later one appends a value
-    # this package does not know, which it refuses rather than drop.
+    # royalesim 0.1.53 to 0.1.70 send the extras up to jumping. One that appends values this
+    # package does not know runs: they end the row, and the decoder drops them.
     older = types.SimpleNamespace(ENTITY_FIELDS=base, ENTITY_EXTRA_FIELDS=list(UNIT_EXTRAS_FIELDS))
     assert check_field_order(older)["ENTITY_EXTRA_FIELDS"] is True
     newer = types.SimpleNamespace(ENTITY_FIELDS=base,
                                   ENTITY_EXTRA_FIELDS=[*ENTITY_EXTRA_FIELDS, "next_one"])
+    assert check_field_order(newer)["ENTITY_EXTRA_FIELDS"] is True
+    # A value put BEFORE one it knows does not.
+    moved = types.SimpleNamespace(
+        ENTITY_FIELDS=base,
+        ENTITY_EXTRA_FIELDS=[*ENTITY_EXTRA_FIELDS[:-1], "next_one", ENTITY_EXTRA_FIELDS[-1]],
+    )
     with pytest.raises(RuntimeError, match="next_one"):
-        check_field_order(newer)
+        check_field_order(moved)
 
 
 # --- the engine -------------------------------------------------------------------------------
@@ -409,6 +418,8 @@ def test_the_engine_says_its_buff_kinds_and_its_extras_match_its_own_rows():
     assert eng.field_order_checked["ENTITY_EXTRA_FIELDS"] is True
     theirs = list(royalesim.ENTITY_EXTRA_FIELDS)
     # Every royalesim from 0.1.53 sends the ones up to jumping; 0.1.71 on, spawn_speed_pct too.
+    # From 0.1.73 they go on past the ones this row reads (tests/test_state_extras.py).
+    sent, theirs = theirs, theirs[: len(ENTITY_EXTRA_FIELDS)]
     assert theirs == list(ENTITY_EXTRA_FIELDS[: len(theirs)])
     assert len(theirs) >= len(UNIT_EXTRAS_FIELDS)
     kinds = eng.buff_kinds()
@@ -424,7 +435,7 @@ def test_the_engine_says_its_buff_kinds_and_its_extras_match_its_own_rows():
     raw = json.loads(eng._battle.state_json(extra=True))["entities"]
     told = eng.state().entities
     got = [[getattr(e, f) for f in theirs] for e in told]
-    assert got == [r[-len(theirs):] for r in raw]
+    assert got == [r[-len(sent):][: len(theirs)] for r in raw]
     assert all(getattr(e, f) == -1 for e in told for f in ENTITY_EXTRA_FIELDS[len(theirs):])
     eng.set_entity_extras(False)
     assert eng.state() == plain

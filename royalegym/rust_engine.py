@@ -99,18 +99,26 @@ from .protocol import (
     NO_DEPLOY_REFUSED,
     RED,
     TEAMS,
+    AreaRow,
     Arena,
+    ArrowRow,
+    BattleExtraState,
     BattleState,
+    BuffRow,
+    ButtonWindow,
     Calibration,
     CardInfo,
     DeployCommand,
     DeployResult,
     DeployRules,
     DeployStatus,
+    EntityExtraState,
     EntityState,
     MatchSetup,
     Placement,
+    ProjectileExtraState,
     ProjectileState,
+    SpellExtraState,
     SpellState,
     TowerSlot,
     calibration_digest,
@@ -1055,6 +1063,9 @@ class RustEngine:
         self._decode_state = msgspec.json.Decoder(BattleState)
         # Whether ``state`` asks for the engine's extra unit values (``set_entity_extras``).
         self._entity_extras = False
+        # The decoder of the engine's whole export, while ``state`` asks for it
+        # (``set_state_extras``), else None.
+        self._decode_extras: msgspec.json.Decoder[BattleExtraState] | None = None
         self._reset_called = False
         # Each side's (deck, forms) from the last reset, for an engine whose state does not
         # carry them (before royalesim 0.1.9). None after load_state: that battle's setup was
@@ -1219,6 +1230,39 @@ class RustEngine:
                 "0.1.53 on). Upgrade royalesim, or leave unit_extras off."
             )
         self._entity_extras = bool(on)
+
+    def set_state_extras(self, on: bool = True) -> None:
+        """Ask for EVERYTHING the engine says in every ``state()`` from now on, or stop (royalesim
+        0.1.73 on). ``state()`` then returns a ``protocol.BattleExtraState``: each unit's attack,
+        spawn, ability and landing clocks, its buffs by their own row names, each projectile's and
+        spell's damage, time left and id, the areas on the board that are none of these. Each value
+        is in its class in ``protocol``; ``state_extra_codes`` names the codes.
+
+        The same battle and the same plain values either way: only the rows grow, and a state takes
+        longer to read, which is why it is off by default. Much of it a player could not see; read
+        the note above ``protocol.BuffRow`` before feeding it to a policy that should play fair.
+        Refuses an engine that does not send every column ``protocol`` names."""
+        if on:
+            check_extra_layouts(_core)
+        self._decode_extras = msgspec.json.Decoder(BattleExtraState) if on else None
+
+    def state_extra_codes(self) -> dict[str, list[str]]:
+        """What each code in the engine's whole export means (``set_state_extras``): per coded
+        column, the names its value indexes. ``kind`` is ``projectile_kind`` for a projectile and
+        ``area_kind`` for an area. Only the lists this engine has; {} before royalesim 0.1.73."""
+        return {
+            column: [str(n) for n in getattr(_core, export)]
+            for column, export in EXTRA_CODE_LISTS.items()
+            if hasattr(_core, export)
+        }
+
+    def unit_bases(self) -> list[str] | None:
+        """Per entry of ``unit_types()``, the unit it is a version of, or itself: every plain
+        Skeleton reads "Skeleton" whichever card made it, and an evolution's or a hero's unit the
+        plain card's (``Battle.unit_bases_json``, royalesim 0.1.73 on). None from an engine that
+        does not say."""
+        fn = getattr(self._battle, "unit_bases_json", None)
+        return None if fn is None else [str(n) for n in json.loads(fn())]
 
     def unit_mana(self) -> dict[str, tuple[int, int, int, int]] | None:
         """What each unit type pays, as the loaded card table says: {unit type name: (one payout,
@@ -1445,8 +1489,10 @@ class RustEngine:
 
     def state(self) -> BattleState:
         battle = self._battle
-        raw = battle.state_json(extra=True) if self._entity_extras else battle.state_json()
-        state = self._decode_state.decode(raw)
+        full = self._decode_extras
+        ask = full is not None or self._entity_extras
+        raw = battle.state_json(extra=True) if ask else battle.state_json()
+        state = (full or self._decode_state).decode(raw)
         known = self._setup_cards
         if known is not None and not state.players[0].deck:
             state = msgspec.structs.replace(state, players=[
@@ -1673,9 +1719,10 @@ def check_field_order(core: Any) -> dict[str, bool]:
                 )
         checked[export] = True
     # The extra unit values trail the engine's OWN entity row (``state_json(extra=True)``), so
-    # they decode into the right fields only where that row ends here too: the engine's
-    # ENTITY_FIELDS then its ENTITY_EXTRA_FIELDS must be a prefix of ours. An engine whose row
-    # grows a column would put every extra one place late.
+    # they decode into the right fields only where that row ends here too. An engine whose row
+    # grows a column would put every extra one place late. Extras past the ones this package
+    # knows are fine: they are the last values of a row, only sent when asked, and the decoder
+    # drops them (``check_extra_layouts`` is for a reader that wants them).
     extras = getattr(core, "ENTITY_EXTRA_FIELDS", None)
     base = getattr(core, "ENTITY_FIELDS", None)
     if extras is None or base is None:
@@ -1683,8 +1730,7 @@ def check_field_order(core: Any) -> dict[str, bool]:
         return checked
     theirs = [str(f) for f in base] + [str(f) for f in extras]
     ours = list(EntityState.__struct_fields__)
-    for i, name in enumerate(theirs):
-        here = ours[i] if i < len(ours) else "<none>"
+    for i, (name, here) in enumerate(zip(theirs, ours, strict=False)):
         if name != here:
             raise RuntimeError(
                 f"the engine's extra unit values would decode column {i}, {name!r}, into "
@@ -1694,6 +1740,63 @@ def check_field_order(core: Any) -> dict[str, bool]:
             )
     checked["ENTITY_EXTRA_FIELDS"] = True
     return checked
+
+
+#: The rows of the engine's whole export (``RustEngine.set_state_extras``): the export that names
+#: the columns before them (None for a row of its own), the one that names them, and the type that
+#: reads both.
+EXTRA_LAYOUTS = (
+    ("ENTITY_FIELDS", "ENTITY_EXTRA_FIELDS", EntityExtraState),
+    ("PROJECTILE_FIELDS", "PROJECTILE_EXTRA_FIELDS", ProjectileExtraState),
+    ("SPELL_FIELDS", "SPELL_EXTRA_FIELDS", SpellExtraState),
+    (None, "BUFF_ROW_FIELDS", BuffRow),
+    (None, "ARROW_FIELDS", ArrowRow),
+    (None, "AREA_FIELDS", AreaRow),
+    (None, "ABILITY_WINDOW_FIELDS", ButtonWindow),
+)
+
+#: Per coded column of the whole export, the engine's list of names (``state_extra_codes``).
+EXTRA_CODE_LISTS = {
+    "dash_state": "DASH_STATES",
+    "spawner_state": "SPAWNER_STATES",
+    "ability_phase": "ABILITY_PHASES",
+    "hide_state": "HIDE_STATES",
+    "held_state": "HELD_STATES",
+    "projectile_kind": "PROJECTILE_KINDS",
+    "area_kind": "AREA_KINDS",
+    "tiebreak": "TIEBREAK_STATES",
+}
+
+
+def check_extra_layouts(core: Any) -> None:
+    """Refuse an engine whose whole export (``state_json(extra=True)``) this package would misread.
+
+    Its rows are arrays decoded by position, as ``check_field_order`` says, so each of our lists
+    must be the FIRST columns of the engine's, every one of them: a column the engine lacks would
+    read as "not said" on every row, and what asked for it would learn from nothing. Columns it has
+    past ours are dropped, so an engine that adds some at the end still runs."""
+    needed = [x for base, export, _ in EXTRA_LAYOUTS for x in (base, export) if x is not None]
+    missing = [x for x in needed if getattr(core, x, None) is None]
+    if missing:
+        raise ValueError(
+            f"this royalesim does not send the whole export (it has no {', '.join(missing)}; "
+            "royalesim 0.1.73 on). Upgrade royalesim, or leave set_state_extras off."
+        )
+    for base, export, struct in EXTRA_LAYOUTS:
+        theirs = [str(f) for x in (base, export) if x is not None for f in getattr(core, x)]
+        ours = list(struct.__struct_fields__)
+        if theirs[: len(ours)] != ours:
+            i = next(
+                (i for i, (a, b) in enumerate(zip(theirs, ours, strict=False)) if a != b),
+                len(theirs),
+            )
+            has = repr(theirs[i]) if i < len(theirs) else "nothing"
+            raise ValueError(
+                f"{struct.__name__} column {i} is {ours[i]!r} here and {has} in the engine's "
+                f"{export}. These rows are decoded BY POSITION, so it cannot be read. Use the "
+                f"royalesim this royalegym was made for, or newer.\n  engine: {theirs}\n"
+                f"  here:   {ours}"
+            )
 
 
 def rotation_probe(engine: RustEngine, tiles: Sequence[tuple[int, int]] = PROBE_TILES) -> list[str]:
