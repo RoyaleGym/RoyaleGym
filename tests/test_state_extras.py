@@ -46,7 +46,8 @@ from royalegym.rust_engine import (
 #: The columns whose value is not an integer, and one value of each as the engine writes it.
 OTHER = {
     "buff_rows": [["Rage", 1000, 0, 0], ["Poison", 0, 250, -7]],
-    "arrows": [[1, 2, 3, 4, 5, 70, -8], [6, 7, 8, 9, 10, 70, -8]],
+    # Heights: under the ground, and what a card table without the columns says.
+    "arrows": [[1, 2, 3, 4, 5, -70, -8], [6, 7, 8, 9, 10, None, None]],
     "buff_row": None,
     "facing": [3, 4],
     "buffs": [["Rage", 1000], ["Poison", 5]],
@@ -54,7 +55,7 @@ OTHER = {
 }
 READ = {
     "buff_rows": (BuffRow("Rage", 1000, 0, 0), BuffRow("Poison", 0, 250, -7)),
-    "arrows": (ArrowRow(1, 2, 3, 4, 5, 70, -8), ArrowRow(6, 7, 8, 9, 10, 70, -8)),
+    "arrows": (ArrowRow(1, 2, 3, 4, 5, -70, -8), ArrowRow(6, 7, 8, 9, 10, None, None)),
     "facing": (3, 4),
     "buffs": (("Rage", 1000), ("Poison", 5)),
 }

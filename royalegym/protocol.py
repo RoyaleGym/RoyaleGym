@@ -820,8 +820,8 @@ class BattleState(msgspec.Struct, frozen=True):
 #
 # "NOTHING" is 0 for a count, a clock, a code or a flag; -1 for a uid, an index or a point (0 is a
 # real one); None for a name; () for a list. None in any OTHER column is "not said", which the
-# engine never sends: a row built by hand, or from a plain one. (-1 cannot say it here: a pulse
-# that heals is a negative number.)
+# engine never sends, a height apart (below): a row built by hand, or from a plain one. (-1 cannot
+# say it here: a pulse that heals is a negative number.)
 # A CLOCK IN TICKS counts the tick its event falls on: 1 is the next tick. A clock in ms is the
 # engine's own and falls by ``tick_ms`` on a tick that runs it, but ``next_unit_ms`` and
 # ``payout_ms`` by ``spawn_speed_pct`` percent of that; ``attack_ms`` and ``king_wake_ms`` count up.
@@ -830,6 +830,8 @@ class BattleState(msgspec.Struct, frozen=True):
 # A CODE indexes the engine's list of names: ``RustEngine.state_extra_codes``.
 # A HEIGHT (``z``) is in the game's own units, 1000 to a tile and 0 on the ground, where every other
 # length is in subtiles; ``vz`` is what it gains over the next tick. No rule of the battle reads it.
+# It can be a little below 0: a knocked unit's last steps. A shot's, a spell's and an arrow's are
+# None on a card table without the columns they are worked out from (2018's and client 16.402's).
 
 
 class BuffRow(msgspec.Struct, frozen=True, array_like=True):
@@ -931,8 +933,8 @@ class ArrowRow(msgspec.Struct, frozen=True, array_like=True):
     aim_x: int
     aim_y: int
     ticks_left: int
-    z: int
-    vz: int
+    z: int | None
+    vz: int | None
 
 
 class SpellExtraState(SpellState, frozen=True, array_like=True):

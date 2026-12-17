@@ -735,8 +735,10 @@ TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456
 #: combat arms to both 17.456 clients (a shot at a lost target, a straight shot's range end), and
 #: 0.1.71 seven more: when a sub-tick delay rounds, a held unit's retarget wait, a scheduled or
 #: spawned unit's first update, a barrage's landing phase, the order of a level set's heal and
-#: rescale, and how long a projectile holds. Each names a rule; no unit's stats move with them,
-#: so no alias pair can split on them.
+#: rescale, and how long a projectile holds. 0.1.72 adds 32: when, where and from which point a
+#: pull, a dash, a warp, a spin, a splash, a ring of spawned units and the like happen (read one by
+#: one in its ledger). Each names a rule; no unit's stats move with them, so no alias pair can split
+#: on them.
 CLIENT_ARMS_WITHOUT_VALUES = {
     "cards.CARD_TABLE",
     "status.BUFF_PULSE_AMOUNT",
@@ -749,6 +751,39 @@ CLIENT_ARMS_WITHOUT_VALUES = {
     "spells.BARRAGE_LANDING_PHASE",
     "status.LEVEL_SET_HEAL_ORDER",
     "targeting.PROJECTILE_HOLD_SCOPE",
+    # royalesim 0.1.72
+    "collision.ARC_PULL_CONTACT",
+    "combat.CAGE_CAPTIVE_DRAG",
+    "combat.DASH_STAND_KNOCK",
+    "combat.HIT_STARTED_FLAG",
+    "combat.SIEGE_ENTRY_PICK",
+    "combat.SPIN_GUARD_START",
+    "combat.SURGE_END_WITHOUT_RECOVERY",
+    "combat.TROOP_SPLASH_BUILDING_REACH",
+    "combat.WARP_RETURN_FREE",
+    "combat.WARP_RETURN_START",
+    "combat.WARP_WALK_STEP",
+    "formation.EXPLICIT_OFFSETS_FRAME",
+    "formation.LINE_SIDE_MARGIN",
+    "hide.DRILL_PENDING_LINE",
+    "knockback.CREATION_KNOCK_BODY",
+    "pathfinding.REPLAN_DROP_SEGMENT",
+    "spawner.DEATH_RING_DIRECTION",
+    "spawner.FIRST_STEP_DYING_CONTACT",
+    "spawner.LIFE_STATE_AIM_FILTER",
+    "spawner.LIFE_STATE_AIM_ON_HOLD",
+    "spells.AREA_SPAWNED_AREA_START",
+    "spells.ATTACHED_AREA_TIMING",
+    "spells.CAPTURE_ROLL_STRIKES",
+    "status.ARC_PULL_CLOCK",
+    "status.ARC_PULL_LANDING",
+    "status.DAMAGE_MULTIPLIER_LAST_TICK",
+    "status.HIT_STUN_PRESS_START",
+    "status.LEVEL_SET_PHASE",
+    "status.SQUAD_MEMBER_CAST",
+    "targeting.KEEP_TARGET_CAST_SEARCH",
+    "targeting.NEWBORN_FIRST_TARGET",
+    "targeting.SIGHT_CLIP_BEHIND",
 }
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the
