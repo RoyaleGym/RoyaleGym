@@ -174,7 +174,8 @@ tile it is not allowed to deploy on.
 Legality is a property of the **pair**, the card and the tile together. Elixir depends on the
 card. Where you may place depends on the card too: most spells go anywhere, while troops and
 buildings need your own side, plus the pocket a fallen princess tower opens on the enemy's side.
-The Log, the Barbarian Barrel, the Royal Delivery and Heal follow the troops' rule. A mask that
+The Log, the Barbarian Barrel, the Royal Delivery and Heal follow the troops' rule, with one
+exception below. A mask that
 could only say "this card" or "that tile" separately would happily suggest putting a Knight on the
 enemy king. This one cannot.
 
@@ -182,7 +183,9 @@ What it covers: elixir, territory, water, the river band, the bodies of enemy bu
 no-deploy rectangle around each living enemy crown tower. Your own buildings and princess towers
 do not block a troop: the engine moves a troop or a Heal tapped on one off it, as the game does,
 and the mask offers that tap, unless there is nowhere to move it. The no-deploy block around your
-own king still refuses.
+own king still refuses Heal and every troop and building but the Miner and the Goblin Drill. From
+RoyaleSim 0.1.72 it takes the Log, the Barbarian Barrel and the Royal Delivery, which can go
+anywhere on your own side.
 
 On the first step of a battle only the wait is legal, because a match refuses every deploy for
 its first 90 ticks. That is why the program above prints 1 there. After that the number moves
