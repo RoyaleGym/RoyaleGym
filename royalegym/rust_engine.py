@@ -1223,7 +1223,11 @@ class RustEngine:
         ``EntityState`` spawn_ms .. jumping (``protocol.ENTITY_EXTRA_FIELDS``, royalesim 0.1.53
         on) and spawn_speed_pct (0.1.71 on; -1 from an older engine). Off by default, when they
         read -1, "not said". ``EntityListObsBuilder(
-        unit_extras=True)`` turns it on when it binds. Refuses an engine that has none."""
+        unit_extras=True)`` turns it on when it binds. Refuses an engine that has none.
+
+        royalesim has one switch for all it can add, so from 0.1.73 on, which adds far more than
+        these eight, a state asked for them takes about twice as long to read as it did on 0.1.72.
+        The values and the observation are the same."""
         if on and getattr(_core, "ENTITY_EXTRA_FIELDS", None) is None:
             raise ValueError(
                 "this royalesim sends no extra unit values (ENTITY_EXTRA_FIELDS, royalesim "

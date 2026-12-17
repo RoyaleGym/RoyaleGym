@@ -821,7 +821,8 @@ class BattleState(msgspec.Struct, frozen=True):
 # "NOTHING" is 0 for a count, a clock, a code or a flag; -1 for a uid, an index or a point (0 is a
 # real one); None for a name; () for a list. None in any OTHER column is "not said", which the
 # engine never sends, a height apart (below): a row built by hand, or from a plain one. (-1 cannot
-# say it here: a pulse that heals is a negative number.)
+# say it here: a pulse that heals is a negative number.) A player's ``ability_uids`` and
+# ``hand_plays`` say "nothing" with None, entry by entry.
 # A CLOCK IN TICKS counts the tick its event falls on: 1 is the next tick. A clock in ms is the
 # engine's own and falls by ``tick_ms`` on a tick that runs it, but ``next_unit_ms`` and
 # ``payout_ms`` by ``spawn_speed_pct`` percent of that; ``attack_ms`` and ``king_wake_ms`` count up.
@@ -830,8 +831,9 @@ class BattleState(msgspec.Struct, frozen=True):
 # A CODE indexes the engine's list of names: ``RustEngine.state_extra_codes``.
 # A HEIGHT (``z``) is in the game's own units, 1000 to a tile and 0 on the ground, where every other
 # length is in subtiles; ``vz`` is what it gains over the next tick. No rule of the battle reads it.
-# It can be a little below 0: a knocked unit's last steps. A shot's, a spell's and an arrow's are
-# None on a card table without the columns they are worked out from (2018's and client 16.402's).
+# It can be a little below 0: a knocked unit's last steps. A shot's, a spell's and an arrow's may be
+# None on a card table older than client 16.635's, such as ``client15535``: those lack columns the
+# height is worked out from.
 
 
 class BuffRow(msgspec.Struct, frozen=True, array_like=True):
@@ -987,14 +989,21 @@ class ButtonWindow(msgspec.Struct, frozen=True, array_like=True):
     closes_ticks: int  # for which a press is still taken, where the button closes
 
 
+class HandPlay(msgspec.Struct, frozen=True, array_like=True):
+    """What a play of one hand slot puts down (``PlayerExtraState.hand_plays``)."""
+
+    name: str  # the record's and not the catalogue card's: "Knight_hero"
+    form: int  # 0 plain, 1 evolution, 2 hero
+
+
 class PlayerExtraState(PlayerState, frozen=True):
     """``PlayerState`` with the engine's whole export (``RustEngine.set_state_extras``)."""
 
     queue: list[int] | None = None  # the draw queue, catalogue ids, next first
-    ability_uids: list[int | None] | None = None  # per button, the uid of the unit behind it
-    # Per hand slot, the (record name, form) a play of it puts down, None where none resolves. The
-    # record's name and not the catalogue card's: ("Knight_hero", 2).
-    hand_plays: list[tuple[str, int] | None] | None = None
+    # Per button, the uid of the unit behind it; None while no unit of it is on the board.
+    ability_uids: list[int | None] | None = None
+    # Per hand slot, what a play of it puts down; None where none resolves (an empty slot).
+    hand_plays: list[HandPlay | None] | None = None
     # ms since the king's wake was triggered, counting up and on past it; -1 before that
     king_wake_ms: int | None = None
     refill_ms: int | None = None  # until an empty hand slot is refilled

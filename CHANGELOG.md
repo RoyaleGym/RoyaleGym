@@ -20,8 +20,11 @@ change the observation's shape; each such change is listed here.
 
 ### Changed
 - `RustEngine()` runs on a royalesim that adds extra unit values past the ones this version knows,
-  and leaves them unread. royalegym 0.1.37 and older refuse such an engine, so **royalesim 0.1.73
-  needs royalegym 0.1.38**. Renamed or moved values are still refused.
+  and leaves them unread. royalegym 0.1.37 refuses such an engine, so **royalesim 0.1.73 needs
+  royalegym 0.1.38**. Renamed or moved values are still refused.
+- On royalesim 0.1.73, `EntityListObsBuilder(unit_extras=True)` and `set_entity_extras()` make
+  `state()` take about twice as long as on 0.1.72: the engine has one switch for everything it can
+  add and now adds much more. The values and the observation do not change.
 - With royalesim 0.1.72 the action mask offers the Log, the Barbarian Barrel and the Royal Delivery
   on their own side's no-deploy ground (the king's block, the back-row strips, the cells at the
   river's ends) on the default table and both 17.456 tables. That is the engine's new default,

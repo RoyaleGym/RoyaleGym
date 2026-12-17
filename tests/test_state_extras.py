@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import types
+import typing
 
 import msgspec
 import numpy as np
@@ -26,6 +27,7 @@ from royalegym.protocol import (
     ButtonWindow,
     EntityExtraState,
     EntityState,
+    HandPlay,
     PlayerExtraState,
     PlayerState,
     ProjectileExtraState,
@@ -108,6 +110,22 @@ def test_each_column_lands_in_its_own_field_and_the_plain_row_is_the_first_part(
     # A plain row read as the bigger one: every added value is "not said".
     bare = msgspec.json.decode(msgspec.json.encode(row[:n]), type=struct)
     assert all(getattr(bare, f) is None for f in struct.__struct_fields__[n:])
+
+
+def test_a_later_engine_may_add_to_the_rows_inside_a_row():
+    """Each small row below is inside another, where one value too many would stop every state()."""
+    for owner, field, row, want in (
+        (EntityExtraState, "buff_rows", ["Rage", 1000, 0, 0], BuffRow("Rage", 1000, 0, 0)),
+        (SpellExtraState, "arrows", [1, 2, 3, 4, 5, 6, 7], ArrowRow(1, 2, 3, 4, 5, 6, 7)),
+        (PlayerExtraState, "hand_plays", ["Knight_hero", 2], HandPlay("Knight_hero", 2)),
+        (PlayerExtraState, "ability_windows", [3, 0], ButtonWindow(3, 0)),
+    ):
+        kind = typing.get_type_hints(owner)[field]
+        for sent in (row, [*row, "later"]):
+            got = msgspec.json.decode(msgspec.json.encode([sent]), type=kind)
+            assert list(got) == [want], field
+    plays = typing.get_type_hints(PlayerExtraState)["hand_plays"]
+    assert msgspec.json.decode(b'[null,["Knight",0]]', type=plays) == [None, HandPlay("Knight", 0)]
 
 
 def test_the_layout_check_takes_what_it_can_read_and_refuses_the_rest():
