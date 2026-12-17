@@ -7,6 +7,8 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+## 0.1.38 (2026-12-16)
+
 ### Added
 - `RustEngine.set_state_extras()` (royalesim 0.1.73 on): `state()` returns everything the engine
   says about the battle, as a `protocol.BattleExtraState`. Each unit gains its attack, spawn,
@@ -22,6 +24,7 @@ change the observation's shape; each such change is listed here.
 - `RustEngine()` runs on a royalesim that adds extra unit values past the ones this version knows,
   and leaves them unread. royalegym 0.1.37 refuses such an engine, so **royalesim 0.1.73 needs
   royalegym 0.1.38**. Renamed or moved values are still refused.
+- `royalegym[sim]` and `[all]` need royalesim 0.1.71.
 - On royalesim 0.1.73, `EntityListObsBuilder(unit_extras=True)` and `set_entity_extras()` make
   `state()` take about twice as long as on 0.1.72: the engine has one switch for everything it can
   add and now adds much more. The values and the observation do not change.
