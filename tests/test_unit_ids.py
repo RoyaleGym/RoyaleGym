@@ -737,8 +737,9 @@ TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456
 #: spawned unit's first update, a barrage's landing phase, the order of a level set's heal and
 #: rescale, and how long a projectile holds. 0.1.72 adds 32: when, where and from which point a
 #: pull, a dash, a warp, a spin, a splash, a ring of spawned units and the like happen (read one by
-#: one in its ledger). Each names a rule; no unit's stats move with them, so no alias pair can split
-#: on them.
+#: one in its ledger). 0.1.73 adds 4 more: when a stunned Bandit steers round others, where a pushed
+#: leap lands, and when and which way a tunneller that has come up looks round. Each names a rule;
+#: no unit's stats move with them, so no alias pair can split on them.
 CLIENT_ARMS_WITHOUT_VALUES = {
     "cards.CARD_TABLE",
     "status.BUFF_PULSE_AMOUNT",
@@ -784,6 +785,11 @@ CLIENT_ARMS_WITHOUT_VALUES = {
     "targeting.KEEP_TARGET_CAST_SEARCH",
     "targeting.NEWBORN_FIRST_TARGET",
     "targeting.SIGHT_CLIP_BEHIND",
+    # royalesim 0.1.73
+    "collision.STUNNED_DASHER_AVOIDANCE",
+    "movement.PUSHED_JUMP_GOAL",
+    "movement.SPAWN_PATHFIND_SURFACE_AVOIDANCE",
+    "movement.SPAWN_PATHFIND_SURFACE_FACING",
 }
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the
