@@ -1021,6 +1021,73 @@ class BattleExtraState(BattleState, frozen=True):
     areas: list[AreaRow] | None = None
 
 
+# WHAT A STATE DOES NOT SAY. A program that builds states itself, such as a reader of a running
+# game, may not read every field yet. It fills such a field with the field's default, as an engine
+# without that field would, so every reader here (the mask, the observation builders, the rewards)
+# sees what it always has. And it declares the field in the header of its stream or recording:
+# ``UNREAD_FIELDS_KEY``, {a plain row type's name: [its field names]}, beside
+# ``UNREAD_FIELDS_BY_KEY``, the reader and its version that wrote the list. Whoever must tell what
+# was not read from a real value (a converter for a learner that takes None for it) reads the
+# declaration, never the value: 0 ticks of stun, no buffs and a game not over are real values.
+# Only the plain row types are declared. Every value an Extra row type adds is None when it is not
+# said (the note above ``BuffRow``).
+UNREAD_FIELDS_KEY = "unread_fields"
+UNREAD_FIELDS_BY_KEY = "unread_fields_by"
+#: The row types a declaration may name, by name.
+DECLARED_TYPES: dict[str, type] = {
+    t.__name__: t for t in (EntityState, ProjectileState, SpellState, PlayerState, BattleState)
+}
+#: For each plain field that has one, the value that means "did not say" and is never a real one:
+#: what an engine before the field sends, and MockEngine. A field missing here has no such value,
+#: so only a declaration can mark it unread. Left out on purpose: ``EntityState.mount_uid``,
+#: ``target_uid`` and ``dest_x``/``dest_y`` (-1 is also a real "none"), and ``PlayerState.deck``
+#: and ``forms`` (empty is also all a player knows of an opponent who has not played).
+NOT_SAID: dict[str, dict[str, Any]] = {
+    "EntityState": {
+        "attack_phase": -1, "status_flags": -1, "level": -1, "charge": -1, "ability_ticks": -1,
+        "unit_type": -1, **dict.fromkeys(ENTITY_EXTRA_FIELDS, -1),
+    },
+    "SpellState": {"ticks_flown": -1, "level": -1, "form": -1},
+    "PlayerState": {"hand_costs": []},
+}
+
+
+def check_unread_fields(declaration: Any) -> dict[str, tuple[str, ...]]:
+    """A declaration of unread fields (``UNREAD_FIELDS_KEY``) as {type name: field names}, or a
+    ValueError naming what is wrong in it: a type that is not a plain row type, a field that type
+    does not have, a field named twice. A field an Extra row type adds is refused by name: it says
+    "not said" with None itself."""
+    if not isinstance(declaration, dict):
+        raise ValueError(f"{UNREAD_FIELDS_KEY} must map row type names to field names, not "
+                         f"{type(declaration).__name__}")
+    extra_types = {t.__name__: t for t in (EntityExtraState, ProjectileExtraState,
+                                           SpellExtraState, PlayerExtraState, BattleExtraState)}
+    out: dict[str, tuple[str, ...]] = {}
+    for name, fields in declaration.items():
+        if name in extra_types:
+            raise ValueError(f"{UNREAD_FIELDS_KEY} names {name}: declare its plain fields under "
+                             f"{name.replace('Extra', '')}; what it adds is None when not said")
+        row = DECLARED_TYPES.get(name)
+        if row is None:
+            raise ValueError(f"{UNREAD_FIELDS_KEY} names {name!r}, which is not one of "
+                             f"{sorted(DECLARED_TYPES)}")
+        if isinstance(fields, str) or not isinstance(fields, (list, tuple)):
+            raise ValueError(f"{UNREAD_FIELDS_KEY}[{name!r}] must be a list of field names")
+        own = set(row.__struct_fields__)
+        added = set(extra_types[name.replace("State", "ExtraState")].__struct_fields__) - own
+        for f in fields:
+            if f in added:
+                raise ValueError(f"{UNREAD_FIELDS_KEY}[{name!r}] names {f!r}, a value only the "
+                                 "whole export has: it is None when not said, not declared")
+            if f not in own:
+                raise ValueError(f"{UNREAD_FIELDS_KEY}[{name!r}] names {f!r}, which {name} does "
+                                 "not have")
+        if len(set(fields)) != len(fields):
+            raise ValueError(f"{UNREAD_FIELDS_KEY}[{name!r}] names a field twice: {list(fields)}")
+        out[name] = tuple(fields)
+    return out
+
+
 def plain_rows(rows: list[Any], row_type: type) -> list[Any]:
     """``rows`` as ``row_type`` rows, whatever an extra row type adds dropped. The list itself when
     they already are: two structs of different types never compare equal, and a trace holds the

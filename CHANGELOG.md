@@ -7,6 +7,15 @@ change the observation's shape; each such change is listed here.
 
 ## Unreleased
 
+### Added
+- A program that builds states itself, such as a reader of a running game, can say which fields
+  it does not read yet: `protocol.UNREAD_FIELDS_KEY` in the header of its stream or recording,
+  {row type: [field names]}, with `UNREAD_FIELDS_BY_KEY` naming the reader that wrote it, and
+  `protocol.check_unread_fields()` to check one. It fills those fields with their defaults, so
+  the action mask, the observations and the rewards see what they always have.
+  `protocol.NOT_SAID` lists, for each field that has one, the value that means "did not say" and
+  is never a real one.
+
 ## 0.1.38 (2026-12-16)
 
 ### Added
