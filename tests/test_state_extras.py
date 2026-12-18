@@ -289,9 +289,35 @@ def _engine(**kw):
     return RustEngine(**kw)
 
 
-@pytest.mark.skipif(not core_available() or _has_073(), reason="an engine without the export")
-def test_an_engine_without_the_export_refuses_by_name_and_goes_on():
+#: What royalesim 0.1.71 and 0.1.72 lack of the whole export, which royalegym runs on too.
+ADDED_IN_073 = ("PROJECTILE_EXTRA_FIELDS", "SPELL_EXTRA_FIELDS", "BUFF_ROW_FIELDS", "ARROW_FIELDS",
+                "AREA_FIELDS", "ABILITY_WINDOW_FIELDS")
+
+
+class _WithoutUnitBases:
+    """A battle that answers as one before royalesim 0.1.73 does: no ``unit_bases_json``."""
+
+    def __init__(self, battle):
+        self._battle = battle
+
+    def __getattr__(self, name):
+        if name == "unit_bases_json":
+            raise AttributeError(name)
+        return getattr(self._battle, name)
+
+
+@pytest.mark.skipif(not core_available(), reason=str(CORE_IMPORT_ERROR))
+def test_an_engine_without_the_export_refuses_by_name_and_goes_on(monkeypatch):
     eng = _engine()
+    if _has_073():
+        # Every engine CI installs has the export now, so an older one is made of this one: the
+        # lists and the method royalesim 0.1.73 added are taken away, and the rest is the engine.
+        import royalegym.rust_engine as rust_engine
+
+        for name in ADDED_IN_073:
+            monkeypatch.delattr(rust_engine._core, name)
+        assert not _has_073()
+        eng._battle = _WithoutUnitBases(eng._battle)
     eng.reset(1, MatchSetup(decks=[list(range(8)), list(range(8))]))
     before = eng.state()
     with pytest.raises(ValueError, match=r"0\.1\.73"):
