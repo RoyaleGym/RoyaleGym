@@ -738,7 +738,10 @@ TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456
 #: rescale, and how long a projectile holds. 0.1.72 adds 32: when, where and from which point a
 #: pull, a dash, a warp, a spin, a splash, a ring of spawned units and the like happen (read one by
 #: one in its ledger). 0.1.73 adds 4 more: when a stunned Bandit steers round others, where a pushed
-#: leap lands, and when and which way a tunneller that has come up looks round. Each names a rule;
+#: leap lands, and when and which way a tunneller that has come up looks round. 0.1.74 adds 14 and
+#: 0.1.75 8 more, each read one by one in the ledger: when a timed jump, a warp, a spin, a chained
+#: hop, a hidden unit or a re-roll acts, what a knockback or a stun does to a jump, a slide or a
+#: spawner's clock, and when a death's units, copies or Spectrals come or go. Each names a rule;
 #: no unit's stats move with them, so no alias pair can split on them.
 CLIENT_ARMS_WITHOUT_VALUES = {
     "cards.CARD_TABLE",
@@ -790,6 +793,30 @@ CLIENT_ARMS_WITHOUT_VALUES = {
     "movement.PUSHED_JUMP_GOAL",
     "movement.SPAWN_PATHFIND_SURFACE_AVOIDANCE",
     "movement.SPAWN_PATHFIND_SURFACE_FACING",
+    # royalesim 0.1.74
+    "combat.SPIN_DEAD_TARGET_STEP",
+    "combat.TIMED_JUMP_ARRIVAL",
+    "combat.TIMED_JUMP_KNOCK",
+    "combat.WARP_HIDING",
+    "spawner.EVO_COPY_COUNT",
+    "spawner.HIT_HOLD_START",
+    "spawner.ICE_KILL_ON_FIND",
+    "spawner.SPECTRALS_AFTER_GENERAL",
+    "spells.CAPTURE_DRAG",
+    "spells.GHOST_PAIR_AREA_BIRTH",
+    "status.BUFF_DEATH_SPAWN_KAMIKAZE",
+    "status.WARP_BACK_LANDING",
+    "targeting.REHIDE_CANCEL_CLOCK",
+    "transform.SWITCH_AVOIDANCE_OFFSET",
+    # royalesim 0.1.75
+    "collision.SELF_PULL_BODY",
+    "combat.CHAIN_HOP_SPECTRAL",
+    "hide.HIDING_DAMAGE_WINDOW",
+    "knockback.DEATH_SLIDE_KNOCK",
+    "pathfinding.HELD_PRESS_ROUTE",
+    "spawner.FLAG_WATER_POINT",
+    "spells.REROLL_HIDE_WINDOW",
+    "spells.REROLL_MOVE_PHASE",
 }
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the
