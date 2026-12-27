@@ -741,8 +741,10 @@ TABLE_CLIENT = {"client172612006": "17.456", "client172612006_20261207": "17.456
 #: leap lands, and when and which way a tunneller that has come up looks round. 0.1.74 adds 14 and
 #: 0.1.75 8 more, each read one by one in the ledger: when a timed jump, a warp, a spin, a chained
 #: hop, a hidden unit or a re-roll acts, what a knockback or a stun does to a jump, a slide or a
-#: spawner's clock, and when a death's units, copies or Spectrals come or go. Each names a rule;
-#: no unit's stats move with them, so no alias pair can split on them.
+#: spawner's clock, and when a death's units, copies or Spectrals come or go. 0.1.76 adds 5: an
+#: Evo Battle Ram's run-up through its recoil, a dasher's retarget, a Hero Bowler's near shell, an
+#: Evo Tesla's ring and a Rage's lapse on a ghost. Each names a rule; no unit's stats move with
+#: them, so no alias pair can split on them.
 CLIENT_ARMS_WITHOUT_VALUES = {
     "cards.CARD_TABLE",
     "status.BUFF_PULSE_AMOUNT",
@@ -817,6 +819,12 @@ CLIENT_ARMS_WITHOUT_VALUES = {
     "spawner.FLAG_WATER_POINT",
     "spells.REROLL_HIDE_WINDOW",
     "spells.REROLL_MOVE_PHASE",
+    # royalesim 0.1.76
+    "charge.RAM_RECOIL_RUN_UP",
+    "combat.DASH_STAND_RETARGET",
+    "combat.SIEGE_NEAR_START",
+    "hide.RING_ON_RISE",
+    "status.RAGE_GHOST_LAPSE",
 }
 #: Each table's whole unit list as ``unit_ids_digest(list, None)``, by the release that first
 #: says it (the newest entry at or below the installed royalesim holds), measured on the
