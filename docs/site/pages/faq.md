@@ -31,6 +31,11 @@ them yourself: ask in the [Discord](https://discord.gg/we3z5SWdNj) for a 1v1.
 
 RoyaleGym never touches the game, your account or Supercell's servers, so there's nothing to ban.
 
+### Where can I ask about cheats for the real game?
+
+Not in our Discord, which is for building and training bots with RoyaleGym. Ask in the
+[Siegeworks Discord](https://discord.gg/siegeworks) instead.
+
 ### What computer do I need?
 
 - Windows 10 or 11, Linux, or a Mac with Apple silicon (M1 or newer), with Python 3.12.

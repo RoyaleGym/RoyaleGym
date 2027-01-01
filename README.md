@@ -40,5 +40,6 @@ follow the [Quick Start](https://royalegym.github.io/RoyaleGym/quickstart/): it 
 - A bot that copies human players: [Cloning a Bot](https://royalegym.github.io/RoyaleGym/clash-royale/cloning-a-bot/)
 - How it works inside (Advanced): [architecture](https://royalegym.github.io/RoyaleGym/repos/royalegym/architecture/)
 - Questions: [Discord](https://discord.gg/8BxaHHVT2u)
+- Cheats for the real game: not here. Ask in the [Siegeworks Discord](https://discord.gg/siegeworks)
 
 MIT licensed. See [LICENSE](LICENSE).

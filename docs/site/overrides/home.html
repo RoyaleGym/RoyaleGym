@@ -26,6 +26,7 @@
 
 {% set community = [
   ("fontawesome/brands/discord", "Discord", "Ask anything, show your bot, see what others are building. Beginner questions welcome.", "https://discord.gg/we3z5SWdNj"),
+  ("fontawesome/brands/discord", "Siegeworks", "Looking for cheats for the real game? Ask in the Siegeworks Discord, not ours.", "https://discord.gg/siegeworks"),
   ("simple/kofi", "Ko-fi", "RoyaleGym is free. If it's useful to you, you can buy the project a coffee.", "https://ko-fi.com/jinxthecat"),
   ("fontawesome/brands/github", "GitHub", "The code for all five packages. Issues and pull requests are open.", "https://github.com/RoyaleGym"),
 ] %}
@@ -43,7 +44,7 @@
       <span class="rg-card__title">{{ title }}</span>
     </span>
     <span class="rg-card__text">{{ text }}</span>
-    {%- if "discord" in href %}
+    {%- if "discord" in href and "siegeworks" not in href %}
     <span class="rg-card__live" data-discord-online="● {n} online now" hidden></span>
     {%- endif %}
   </a>
